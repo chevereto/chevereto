@@ -1,4 +1,4 @@
-Chevereto 5.0.0 (2026-12-14)
+Chevereto 5.0.0 (2026-12-15)
 
 - Added "Powered by Chevereto" on email footers (when enabled)
 - Added /api/account route
