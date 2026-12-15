@@ -7,24 +7,29 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to rebuild (e.g. 4.5.7)"
+        description: "Existing tag to rebuild (e.g. 5.0.0)"
         required: true
         type: string
+      test:
+        description: "Test run: push only ghcr.io/<repo>:ci-<run_id>, leave release tags untouched"
+        required: false
+        type: boolean
+        default: false
 
 env:
+  DOCKERHUB_SLUG: chevereto/chevereto
   GHCR_SLUG: ghcr.io/${{ github.repository }}
+  PHP_VERSION: "8.3"
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-22.04]
-        php: ["8.3"]
-    env:
-      tools: composer
-      ini-values: default_charset='UTF-8'
-    name: Build on PHP ${{ matrix.php }} ${{ matrix.os }}
+  prepare:
+    name: Prepare build context
+    runs-on: ubuntu-26.04
+    outputs:
+      names: ${{ steps.mode.outputs.names }}
+      tags: ${{ steps.meta.outputs.tags || steps.meta-test.outputs.tags }}
+      labels: ${{ steps.meta.outputs.labels || steps.meta-test.outputs.labels }}
+      version: ${{ steps.meta.outputs.version || steps.meta-test.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -36,21 +41,22 @@ jobs:
         run: |
           raw=$(git branch -r --contains HEAD)
           echo "branch=${raw##*/}" >> $GITHUB_OUTPUT
-      - run: echo ${{ steps.get-branch.outputs.branch }}
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ matrix.php }}
-          ini-values: ${{ env.ini-values }}
-          tools: ${{ env.tools }}
-        env:
-          fail-fast: true
+          echo "${raw##*/}"
+      - name: Select target images
+        id: mode
+        run: |
+          if [ "${{ inputs.test }}" = "true" ]; then
+            echo "names=${GHCR_SLUG}" >> "$GITHUB_OUTPUT"
+          else
+            echo "names=${DOCKERHUB_SLUG},${GHCR_SLUG}" >> "$GITHUB_OUTPUT"
+          fi
       - name: Docker meta
         id: meta
+        if: inputs.test != true
         uses: docker/metadata-action@v5
         with:
           images: |
-            chevereto/chevereto
+            ${{ env.DOCKERHUB_SLUG }}
             ${{ env.GHCR_SLUG }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
@@ -61,21 +67,26 @@ jobs:
             org.opencontainers.image.title=Chevereto V5
             org.opencontainers.image.description=Ultimate image and video sharing software
             org.opencontainers.image.vendor=Chevereto
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
+      - name: Docker meta (test)
+        id: meta-test
+        if: inputs.test == true
+        uses: docker/metadata-action@v5
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Login to GHCR
-        uses: docker/login-action@v3
+          images: ${{ env.GHCR_SLUG }}
+          flavor: latest=false
+          tags: type=raw,value=ci-${{ github.run_id }}
+          labels: |
+            org.opencontainers.image.title=Chevereto V5
+            org.opencontainers.image.description=Ultimate image and video sharing software
+            org.opencontainers.image.vendor=Chevereto
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          php-version: ${{ env.PHP_VERSION }}
+          ini-values: default_charset='UTF-8'
+          tools: composer
+        env:
+          fail-fast: true
       - name: Build dependencies
         run: composer install --no-progress
         working-directory: app
@@ -100,33 +111,119 @@ jobs:
           repository: chevereto/docker
           path: docker
           ref: ${{ steps.get-branch.outputs.branch }}
-      - run: |
+      - name: Assemble docker context
+        run: |
           mv docker ../docker
           mkdir -p ../docker/chevereto
-          ls -la ../docker
-      - name: Copy to docker folder
-        run: |
           cp -a ./. ../docker/chevereto/
-          ls -la ../docker/chevereto
-      - name: Build and push
+          ls -la ../docker ../docker/chevereto
+      - name: Archive docker context
+        run: tar -czf "$RUNNER_TEMP/docker-context.tar.gz" --exclude=./.git -C ../docker .
+      - name: Upload docker context
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-context
+          path: ${{ runner.temp }}/docker-context.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-26.04
+          - platform: linux/arm64
+            runner: ubuntu-26.04-arm
+    steps:
+      - name: Platform pair
+        run: |
+          platform=${{ matrix.platform }}
+          echo "PLATFORM_PAIR=${platform//\//-}" >> "$GITHUB_ENV"
+      - name: Download docker context
+        uses: actions/download-artifact@v4
+        with:
+          name: docker-context
+          path: ${{ runner.temp }}
+      - name: Extract docker context
+        run: |
+          mkdir -p "$RUNNER_TEMP/context"
+          tar -xzf "$RUNNER_TEMP/docker-context.tar.gz" -C "$RUNNER_TEMP/context"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push by digest
+        id: build
         uses: docker/build-push-action@v5
         with:
-          context: ../docker
-          platforms: linux/amd64,linux/arm64
-          push: true
+          context: ${{ runner.temp }}/context
+          platforms: ${{ matrix.platform }}
           pull: true
           provenance: false
-          cache-from: |
-            type=gha,scope=chevereto-docker-${{ matrix.php }}
-            type=registry,ref=${{ env.GHCR_SLUG }}:buildcache
-          cache-to: |
-            type=gha,scope=chevereto-docker-${{ matrix.php }},mode=max
-            type=registry,ref=${{ env.GHCR_SLUG }}:buildcache,mode=max
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-      - name: Check manifest
-        run: docker buildx imagetools inspect ${{ env.GHCR_SLUG }}:${{ steps.meta.outputs.version }}
-      - name: Inspect image
+          labels: ${{ needs.prepare.outputs.labels }}
+          outputs: type=image,"name=${{ needs.prepare.outputs.names }}",push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=registry,ref=${{ env.GHCR_SLUG }}:buildcache-${{ env.PLATFORM_PAIR }}
+          cache-to: type=registry,ref=${{ env.GHCR_SLUG }}:buildcache-${{ env.PLATFORM_PAIR }},mode=max
+      - name: Export digest
         run: |
-          docker pull ${{ env.GHCR_SLUG }}:${{ steps.meta.outputs.version }}
-          docker image inspect ${{ env.GHCR_SLUG }}:${{ steps.meta.outputs.version }}
+          mkdir -p "$RUNNER_TEMP/digests"
+          digest="${{ steps.build.outputs.digest }}"
+          touch "$RUNNER_TEMP/digests/${digest#sha256:}"
+      - name: Upload digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ env.PLATFORM_PAIR }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: Publish manifest
+    needs: [prepare, build]
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create manifest list and push
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          TAGS: ${{ needs.prepare.outputs.tags }}
+        run: |
+          args=()
+          while IFS= read -r tag; do
+            [ -n "$tag" ] && args+=(-t "$tag")
+          done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" $(printf "${GHCR_SLUG}@sha256:%s " *)
+      - name: Inspect manifest
+        run: docker buildx imagetools inspect "${GHCR_SLUG}:${{ needs.prepare.outputs.version }}"
