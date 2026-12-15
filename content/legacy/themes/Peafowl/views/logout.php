@@ -13,11 +13,11 @@ if (!defined('ACCESS') || !ACCESS) {
 <div class="center-box c24 margin-top-20">
 	<div class="content-width">
 		<div class="header default-margin-bottom">
-			<h1 class="header-title"><?php _se('Logged out'); ?></h1>
+			<h1 class="header-title"><?php echo _s('Logged out'); ?></h1>
 		</div>
 		<div>
-			<p><?php _se('You have been logged off %s. Hope to see you soon.', Handler::var('safe_html_website_name')); ?></p>
-			<div class="btn-container"><a href="<?php echo get_base_url(); ?>" class="btn btn-input default"><?php _se('Go to homepage'); ?></a></div>
+			<p><?php echo _s('You have been logged off %s. Hope to see you soon.', Handler::var('safe_html_website_name')); ?></p>
+			<div class="btn-container"><a href="<?php echo get_base_url(); ?>" class="btn btn-input default"><?php echo _s('Go to homepage'); ?></a></div>
 		</div>
 	</div>
 </div>

@@ -7,12 +7,12 @@ if (!defined('ACCESS') || !ACCESS) {
 } ?>
 <div class="input-label">
 	 <div class="c8">
-		<label for="form-threads"><?php _se('Threads'); ?></label>
+		<label for="form-threads"><?php echo _s('Threads'); ?></label>
 		<select name="form-threads" id="form-threads" class="text-input">
-			<option selected value="0">-- <?php _se('Select number of threads'); ?> --</option>
+			<option selected value="0">-- <?php echo _s('Select number of threads'); ?> --</option>
 		<?php
             echo get_select_options_html([1 => 1, 2 => 2, 3 => 3, 4 => 4], null); ?>
 		</select>
 	 </div>
-	 <div class="input-below font-size-small"><?php _se("This determines how intensive and fast will be the import process. Don't use more than %s threads on a shared server.", 2); ?></div>
+	 <div class="input-below font-size-small"><?php echo _s("This determines how intensive and fast will be the import process. Don't use more than %s threads on a shared server.", 2); ?></div>
 </div>

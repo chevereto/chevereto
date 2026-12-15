@@ -1,7 +1,7 @@
 <?php
 
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use function Chevereto\Legacy\G\get_base_url;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\require_theme_file;
@@ -48,22 +48,27 @@ if ($hasPrev == false) { ?>
 <?php if (Settings::get('homepage_style') == 'split') {
                 ?>
 
-<div class="top-sub-bar follow-scroll margin-bottom-5">
+<div class="top-sub-bar follow-scroll">
     <div class="content-width">
         <div class="header header-tabs">
             <h2 class="header-title"><strong><?php
                 echo isset($home_user)
-                    ? User::getStreamName($home_user['name_short'])
+                    ? UserService::getStreamName($home_user['name_short'])
                     : ('<span class="' . Handler::var('list')['icon'] . '"></span><span class="phone-hide margin-left-5">' . Handler::var('list')['label']); ?></span></strong></h1>
             <?php require_theme_file("snippets/tabs"); ?>
             <?php
                 if (Handler::cond('content_manager')) {
-                    require_theme_file("snippets/user_items_editor"); ?>
-            <div class="header-content-right">
-                <?php require_theme_file("snippets/listing_tools_editor"); ?>
+                    require_theme_file("snippets/user_items_editor");
+                }
+            ?>
+            <div class="header-content-right header--centering">
+                <?php require_theme_file("snippets/listing_slideshow"); ?>
+                <?php
+                    if (Handler::cond('content_manager')) {
+                        require_theme_file("snippets/listing_tools_editor");
+                    }
+                ?>
             </div>
-            <?php
-                } ?>
         </div>
     </div>
 </div>
@@ -84,9 +89,9 @@ if ($hasPrev == false) { ?>
         if (!Handler::var('logged_user') and getSetting('enable_signups')) {
             ?>
 	<div id="home-join" class="c20 fluid-column center-box text-align-center">
-		<h2><?php _se('Sign up to unlock all the features'); ?></h2>
-		<p><?php _se('Manage your content, create private albums, customize your profile and more.'); ?></p>
-		<div class="home-buttons"><a href="<?php echo get_base_url('signup'); ?>" class="btn btn-big accent"><?php _se('Create account'); ?></a></div>
+		<h2><?php echo _s('Sign up to unlock all the features'); ?></h2>
+		<p><?php echo _s('Manage your content, create private albums, customize your profile and more.'); ?></p>
+		<div class="home-buttons"><a href="<?php echo get_base_url('signup'); ?>" class="btn btn-big accent"><?php echo _s('Create account'); ?></a></div>
 	</div>
 	<?php
         } ?>

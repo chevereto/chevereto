@@ -9,12 +9,13 @@
  * file that was distributed with this source code.
  */
 
+use Chevereto\Legacy\Classes\CacheType;
 use Chevereto\Legacy\Classes\DB;
-use Chevereto\Legacy\Classes\Follow;
+use Chevereto\Legacy\Classes\FollowService;
 use Chevereto\Legacy\Classes\Listing;
 use Chevereto\Legacy\Classes\Login;
-use Chevereto\Legacy\Classes\Tag;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\TagService;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\encodeID;
 use function Chevereto\Legacy\G\get_current_url;
@@ -34,6 +35,12 @@ use function Chevereto\Vars\server;
 return function (Handler $handler) {
     $currentUrl = get_current_url();
     virtualRouteHandleRedirect('user', $handler->requestArray()[0]);
+    if ($handler::cond('private_gate')) {
+        headersNoCache();
+        redirect('login', 302);
+
+        return;
+    }
     $userIndex = (getSetting('root_route') === 'user'
         || getSetting('website_mode') === 'personal')
             ? 0
@@ -59,7 +66,7 @@ return function (Handler $handler) {
 
             return;
         }
-        $personal_mode_user = User::getSingle(getSetting('website_mode_personal_uid'));
+        $personal_mode_user = UserService::getSingle(getSetting('website_mode_personal_uid'));
         if ($personal_mode_user !== []) {
             $request_handle = [
                 0 => $personal_mode_user['username'],
@@ -85,10 +92,10 @@ return function (Handler $handler) {
         return;
     }
     $logged_user = Login::getUser();
-    User::statusRedirect($logged_user['status'] ?? null);
+    UserService::statusRedirect($logged_user['status'] ?? null);
     $userHandle = isset($id) ? 'id' : 'username';
     $user = $personal_mode_user
-        ?? User::getSingle(${$userHandle}, $userHandle);
+        ?? UserService::getSingle(${$userHandle}, $userHandle);
     $is_owner = false;
     if (isset($user['id'], $logged_user['id'])) {
         $is_owner = $user['id'] === $logged_user['id'];
@@ -129,14 +136,14 @@ return function (Handler $handler) {
             'title' => _s(
                 '%t by %s',
                 [
-                    '%t' => _n('File', 'Files', 20),
+                    '%t' => _s('Files'),
                 ]
             ),
             'title_short' => _s('Files'),
         ],
         'albums' => [
             'title' => _s('%t by %s', [
-                '%t' => _n('Album', 'Albums', 20),
+                '%t' => _s('Albums'),
             ]),
             'title_short' => _s('Albums'),
         ],
@@ -161,15 +168,11 @@ return function (Handler $handler) {
     }
     if (getSetting('enable_followers')) {
         $user_views['following'] = [
-            'title' => _s('%t followed by %s', [
-                '%t' => _n('User', 'Users', 20),
-            ]),
+            'title' => _s('Following'),
             'title_short' => _s('Following'),
         ];
         $user_views['followers'] = [
-            'title' => _s('%t following %s', [
-                '%t' => _n('User', 'Users', 20),
-            ]),
+            'title' => _s('Followers'),
             'title_short' => _s('Followers'),
         ];
         $user_routes[] = 'following';
@@ -229,12 +232,12 @@ return function (Handler $handler) {
         if ($logged_user !== []) {
             $user['followed'] = ($user['id'] === $logged_user['id'])
                 ? false
-                : Follow::doesFollow(
+                : FollowService::doesFollow(
                     (int) $logged_user['id'],
                     (int) $user['id']
                 );
             $show_follow_button = $user['id'] !== $logged_user['id']
-                && $logged_user['is_private'] == 0;
+                && !$logged_user['is_private'];
         }
     }
     $handler::setCond('show_follow_button', $show_follow_button);
@@ -246,7 +249,7 @@ return function (Handler $handler) {
         if ($v['current']) {
             $current_view = $k;
             if ($current_view !== $userHome) {
-                $base_user_url .= "/{$k}";
+                $base_user_url = rtrim($base_user_url, '/') . "/{$k}";
             }
         }
     }
@@ -322,7 +325,7 @@ return function (Handler $handler) {
                 [
                     'icon' => 'fas fa-images',
                     'type' => 'albums',
-                    'label' => _n('Album', 'Albums', 20),
+                    'label' => _s('Albums'),
                     'id' => 'list-user-albums',
                     'current' => $currentKey === 1,
                 ],
@@ -360,7 +363,7 @@ return function (Handler $handler) {
         && $isDisplayUsedTags
         && (get()['tag'] ?? '') !== ''
     ) {
-        $tags = Tag::get(get()['tag']);
+        $tags = TagService::get(get()['tag']);
         if ($tags !== []) {
             $tags_active = array_column($tags, 'name');
             $tags_id = array_column($tags, 'id');
@@ -378,7 +381,7 @@ return function (Handler $handler) {
     $userId = (int) $user['id'];
     $tags_display = [];
     if ($isDisplayUsedTags) {
-        $tagsSql = <<<MySQL
+        $tagsSql = <<<SQL
         SELECT DISTINCT t.tag_name name, tu.tag_user_count count
         FROM `{$tagsTable}` t
         INNER JOIN `{$tagsUsersTable}` tu
@@ -388,9 +391,9 @@ return function (Handler $handler) {
         ORDER BY `tag_user_count` DESC, `tag_name` ASC
         LIMIT 20;
 
-        MySQL;
+        SQL;
         if ($type === 'albums') {
-            $tagsSql = <<<MySQL
+            $tagsSql = <<<SQL
             SELECT DISTINCT t.tag_name name, ta.tag_album_count count
             FROM `{$tagsTable}` t
             INNER JOIN `{$tagsAlbumsTable}` ta
@@ -400,17 +403,19 @@ return function (Handler $handler) {
             ORDER BY `tag_album_count` DESC, `tag_name` ASC
             LIMIT 20;
 
-            MySQL;
+            SQL;
         }
         $tags_display = DB::queryFetchAll($tagsSql);
         foreach ($tags_display as &$tag) {
-            $base_tag_filter_url = $base_user_url . '/?tag=';
-            $tag = Tag::row($tag['name'], $base_tag_filter_url . '%s');
-            Tag::addUrlFilters($tag, $base_user_url, $tags_active);
+            $base_tag_filter_url = rtrim($base_user_url, '/') . '/?tag=';
+            $tag = TagService::row($tag['name'], $base_tag_filter_url . '%s');
+            TagService::addUrlFilters($tag, $base_user_url, $tags_active);
         }
     }
+    $listing = new Listing(CacheType::USER, $user['id']);
+    $listing->setParams(get());
     if (! isset($tabs)) {
-        $tabs = Listing::getTabs(
+        $listing->setTabs(
             args: [
                 'listing' => $type,
                 'basename' => $base_user_url,
@@ -422,6 +427,7 @@ return function (Handler $handler) {
             ],
             expanded: true
         );
+        $tabs = $listing->tabs();
         $currentKey = $tabs['currentKey'];
         $tabs = $tabs['tabs'];
     }
@@ -431,14 +437,12 @@ return function (Handler $handler) {
         }
         $v['disabled'] = $user[($user_views['files']['current'] ? 'image' : 'album') . '_count'] === 0 ? ! $v['current'] : false;
     }
-    $listing = new Listing();
     if ($user['image_count'] > 0
         || $user['album_count'] > 0
         || in_array($current_view, ['liked', 'following', 'followers'], true)) {
-        $getParams = Listing::getParams(request());
-        Listing::fillCurrentTabPeekSeek($tabs, $currentKey, $getParams);
-        $handler::setVar('list_params', $getParams);
-        if ($getParams['sort'][0] === 'likes' && ! getSetting('enable_likes')) {
+        Listing::fillCurrentTabPeekSeek($tabs, $currentKey, $listing->params());
+        $handler::setVar('list_params', $listing->params());
+        if ($listing->params()['sort'][0] === 'likes' && ! getSetting('enable_likes')) {
             $handler->issueError(404);
 
             return;
@@ -446,7 +450,9 @@ return function (Handler $handler) {
         $tpl = $type;
         switch ($current_view) {
             case 'liked':
-                $where = 'WHERE like_user_id=:user_id';
+                $where = <<<SQL
+                WHERE like_user_id=:user_id
+                SQL;
                 $tpl = 'liked/' . match ($type) {
                     'images' => 'image',
                     'albums' => 'album',
@@ -454,19 +460,29 @@ return function (Handler $handler) {
 
                 break;
             case 'following':
-                $where = 'WHERE follow_user_id=:user_id';
+                $where = <<<SQL
+                WHERE follow_user_id=:user_id
+                SQL;
 
                 break;
             case 'followers':
-                $where = 'WHERE follow_followed_user_id=:user_id';
+                $where = <<<SQL
+                WHERE follow_followed_user_id=:user_id
+                SQL;
 
                 break;
             default:
                 $where = $type === 'images'
-                    ? 'WHERE image_user_id=:user_id'
-                    : 'WHERE album_user_id=:user_id';
+                    ? <<<SQL
+                    WHERE image_user_id=:user_id
+                    SQL
+                    : <<<SQL
+                    WHERE album_user_id=:user_id
+                    SQL;
                 if ($type === 'albums' && $tags_active === []) {
-                    $where .= ' AND album_parent_id IS NULL';
+                    $where .= <<<SQL
+                     AND album_parent_id IS NULL
+                    SQL;
                 }
 
                 break;
@@ -475,8 +491,12 @@ return function (Handler $handler) {
         if ($user_views['search']['current']) {
             $type = $user['search']['type'];
             $where = $user['search']['type'] === 'images'
-                ? 'WHERE image_user_id=:user_id AND MATCH(image_name, image_title, image_description, image_original_filename) AGAINST (:q)'
-                : 'WHERE album_user_id=:user_id AND MATCH(album_name, album_description) AGAINST (:q)';
+                ? <<<SQL
+                WHERE image_user_id=:user_id AND MATCH(image_name, image_title, image_description, image_original_filename) AGAINST (:q)
+                SQL
+                : <<<SQL
+                WHERE album_user_id=:user_id AND MATCH(album_name, album_description) AGAINST (:q)
+                SQL;
         }
         $show_user_items_editor = Login::isLoggedUser();
         if ($type === 'albums') {
@@ -484,20 +504,9 @@ return function (Handler $handler) {
         }
 
         try {
-            $listing = new Listing();
-            $listing->setType($type); // images | users | albums
-            if (isset($getParams['reverse'])) {
-                $listing->setReverse($getParams['reverse']);
-            }
-            if (isset($getParams['seek'])) {
-                $listing->setSeek($getParams['seek']);
-            }
-            $listing->setOffset($getParams['offset']);
-            $listing->setLimit($getParams['limit']); // how many results?
-            $listing->setSortType($getParams['sort'][0]); // date | size | views | likes
-            $listing->setSortOrder($getParams['sort'][1]); // asc | desc
+            $listing->setType($type);
             $listing->setWhere($where);
-            $listing->setOwner((int) $user['id']);
+            $listing->setOwner($user['id']);
             $listing->setTagsIds(...$tags_id);
             $listing->setTagsString($tag_string_no_spaces);
             $listing->setRequester(Login::getUser());
@@ -536,7 +545,7 @@ return function (Handler $handler) {
         $pre_doctitle .= ' (' . $user['username'] . ')';
     }
     $handler::setVar('pre_doctitle', $pre_doctitle);
-    $handler::setCond('owner', (bool) $is_owner);
+    $handler::setCond('owner', $is_owner);
     $handler::setCond('show_user_items_editor', $show_user_items_editor ?? false);
     $handler::setVar('user', $user);
     $handler::setVar('safe_html_user', $safe_html_user);
@@ -559,7 +568,7 @@ return function (Handler $handler) {
     ]));
     if ($handler::cond('content_manager') || $is_owner) {
         $handler::setVar('user_items_editor', [
-            'user_albums' => User::getAlbums($user),
+            'user_albums' => UserService::getAlbums($user),
             'type' => $user_views['albums']['current'] ? 'albums' : 'images',
         ]);
     }

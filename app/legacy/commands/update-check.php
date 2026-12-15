@@ -17,7 +17,7 @@ if (cheveretoVersionInstalled() === '') {
     echo "[!] Chevereto is not installed.\n";
     exit(255);
 }
-if (! checkUpdates()) {
+if (checkUpdates() === null) {
     echo "[ERROR] Unable to check for updates\n";
     exit(255);
 }

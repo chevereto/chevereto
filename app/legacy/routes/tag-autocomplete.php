@@ -9,15 +9,14 @@
  * file that was distributed with this source code.
  */
 
-use Chevereto\Legacy\Classes\Tag;
+use Chevereto\Legacy\Classes\TagService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\json_output;
 use function Chevereto\Vars\get;
-use function Chevereto\Vars\request;
 
 return function (Handler $handler) {
     header('Content-type: application/json; charset=UTF-8');
-    if (! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if (! $handler::checkCSRFToken()) {
         json_output(401, [
             'error' => [
                 'error_msg' => _s('Request denied'),
@@ -40,7 +39,7 @@ return function (Handler $handler) {
         return;
     }
     $array = [
-        'items' => Tag::autocomplete($q),
+        'items' => TagService::autocomplete($q),
     ];
     json_output(200, $array);
 };

@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace Chevereto\Http\Middlewares;
 
+use Chevere\Http\Attributes\Response;
 use Chevere\Http\Interfaces\MiddlewareNameInterface;
+use Chevere\Http\Status;
 use Chevere\Http\Traits\MiddlewareNameWithArgumentsTrait;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
@@ -22,6 +24,9 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use function Chevereto\Legacy\isIpAllowed;
 
+#[Response(
+    new Status(400, 403)
+)]
 final class RestrictIpAccess implements MiddlewareInterface
 {
     use MiddlewareNameWithArgumentsTrait;

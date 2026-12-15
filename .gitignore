@@ -12,3 +12,6 @@
 !/images/.htaccess
 !/importing/.htaccess
 /_assets
+/content/legacy/themes/Peafowl/lib/js/chevereto.min.js
+/app/.psysh/psysh_history
+/app/.psysh/manual_update_check.json

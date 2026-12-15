@@ -1,0 +1,5126 @@
+api: chevereto-api
+name: 'Chevereto API'
+version: 5.0.0
+securitySchemes:
+  apiKey:
+    type: apiKey
+    description: 'User API key'
+    name: X-API-Key
+    in: header
+paths:
+  /api/account:
+    name: /api/account
+    regex: /api/account
+    endpoints:
+      GET:
+        description: 'Get the account information of the currently authenticated user.'
+        responses:
+          200:
+            - context: AccountGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  date:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  date_gmt:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  image_count:
+                    type: int
+                  album_count:
+                    type: int
+                  likes:
+                    type: int
+                  liked:
+                    type: int
+                  following:
+                    type: int
+                  followers:
+                    type: int
+                  content_views:
+                    type: int
+                  id_encoded:
+                    type: string
+                  url:
+                    type: string
+                  public_url:
+                    type: string
+                  url_images:
+                    type: string
+                  url_albums:
+                    type: string
+                  url_liked:
+                    type: string
+                  url_following:
+                    type: string
+                  url_followers:
+                    type: string
+                  firstname:
+                    type: string
+                  name_short:
+                    type: string
+                  bio:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  email:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  file_meta_tag_camera_model:
+                    type: bool
+                  image_expiration:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  image_keep_exif:
+                    type: bool
+                  is_admin:
+                    type: bool
+                  is_manager:
+                    type: bool
+                  is_private:
+                    type: bool
+                  language:
+                    type: string
+                  name:
+                    type: string
+                  newsletter_subscribe:
+                    type: bool
+                  palette_handle:
+                    type: string
+                  show_nsfw_listings:
+                    type: bool
+                  status:
+                    type: string
+                  timezone:
+                    type: string
+                  username:
+                    type: string
+                  website:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  avatar:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          url:
+                            type: string
+                  background:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          url:
+                            type: string
+                          medium:
+                            type: 'array#map'
+                            parameters:
+                              url:
+                                type: string
+                  notifications_unread:
+                    type: int
+          401:
+            - context: RequireAuthenticated
+          404:
+            - context: AccountGet
+  /api/categories:
+    name: /api/categories
+    regex: /api/categories
+    endpoints:
+      GET:
+        description: 'List all categories.'
+        responses:
+          200:
+            - context: CategoriesGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: iterable
+                parameters:
+                  K:
+                    type: int
+                  V:
+                    type: 'array#map'
+                    parameters:
+                      id:
+                        type: int
+                      name:
+                        type: string
+                      url_key:
+                        type: string
+                      description:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      url:
+                        type: string
+                      public_url:
+                        type: string
+          400:
+            - context: CategoriesGet
+      POST:
+        description: 'Create a category.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              name:
+                type: string
+                regex: '^(?!\s*$).{1,32}$'
+              url_key:
+                type: string
+                regex: '^(?!\s*$).{1,32}$'
+              description:
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+                    regex: '\S.*'
+        responses:
+          201:
+            - context: CategoriesPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: int
+                  name:
+                    type: string
+                  url_key:
+                    type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          409:
+            - context: CategoriesPost
+          422:
+            - context: CategoriesPost
+  '/api/categories/{id}':
+    name: '/api/categories/{id}'
+    regex: '^(?|/api/categories/(\d+))$'
+    variables:
+      id:
+        regex: \d+
+    endpoints:
+      DELETE:
+        description: 'Delete a category.'
+        responses:
+          204:
+            - context: CategoryDelete
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          404:
+            - context: CategoryDelete
+      GET:
+        description: 'Get a category.'
+        responses:
+          200:
+            - context: CategoryGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: int
+                  name:
+                    type: string
+                  url_key:
+                    type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url:
+                    type: string
+                  public_url:
+                    type: string
+          404:
+            - context: CategoryGet
+      PATCH:
+        description: 'Update a category.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              name:
+                required: false
+                type: string
+                regex: '^(?!\s*$).{1,32}$'
+              url_key:
+                required: false
+                type: string
+                regex: '^(?!\s*$).{1,32}$'
+              description:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+                    regex: '\S.*'
+        responses:
+          200:
+            - context: CategoryPatch
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: int
+                  name:
+                    type: string
+                  url_key:
+                    type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url:
+                    type: string
+                  public_url:
+                    type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          404:
+            - context: CategoryPatch
+          422:
+            - context: CategoryPatch
+  /api/files:
+    name: /api/files
+    regex: /api/files
+    endpoints:
+      POST:
+        description: 'Upload a file.'
+        request:
+          headers:
+            - 'Content-Type: multipart/form-data'
+          body:
+            type: 'array#map'
+            parameters:
+              url:
+                required: false
+                type: string
+              album_id:
+                required: false
+                type: string
+              category_id:
+                required: false
+                type: string
+                regex: ^\d+$
+              title:
+                required: false
+                type: string
+              description:
+                required: false
+                type: string
+              tags:
+                required: false
+                type: string
+              nsfw:
+                required: false
+                type: string
+                regex: '^[01]$'
+              expiration:
+                required: false
+                type: string
+              use_file_date:
+                required: false
+                type: string
+                regex: '^[01]$'
+              width:
+                required: false
+                type: string
+                regex: ^\d+$
+          files:
+            type: 'array#map'
+            parameters:
+              file:
+                required: false
+                type: 'array#map'
+                parameters:
+                  error:
+                    type: int
+                    accept:
+                      - 0
+                  name:
+                    type: string
+                  size:
+                    type: int
+                  type:
+                    type: string
+                  tmp_name:
+                    type: string
+        responses:
+          201:
+            - context: FilePost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  date:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  date_gmt:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  title:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  nsfw:
+                    type: bool
+                  checksum:
+                    type: string
+                  source_checksum:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  original_exifdata:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          Simple:
+                            type: 'array#map'
+                            parameters:
+                              Camera:
+                                type: string
+                              Capture:
+                                type: string
+                          Full:
+                            type: 'array#map'
+                  views:
+                    type: int
+                  category_id:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: int
+                  expiration_date_gmt:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                        description: 'YYYY-MM-DD hh:mm:ss'
+                        regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  likes:
+                    type: int
+                  is_animated:
+                    type: bool
+                  is_360:
+                    type: bool
+                  duration:
+                    type: int
+                  type:
+                    type: string
+                  liked:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: bool
+                  tags:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          id:
+                            type: int
+                          name:
+                            type: string
+                          url_key:
+                            type: string
+                          url_public:
+                            type: string
+                  tags_string:
+                    type: string
+                  id_encoded:
+                    type: string
+                  sizes:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: string
+                        regex: '^(?:frame|file|thumb|medium)$'
+                  duration_time:
+                    type: string
+                  url_viewer:
+                    type: string
+                  url_short:
+                    type: string
+                  display:
+                    type: 'array#map'
+                    parameters:
+                      url:
+                        type: string
+                      width:
+                        type: int
+                      height:
+                        type: int
+                      title:
+                        type: string
+                  file:
+                    type: 'array#map'
+                    parameters:
+                      filename:
+                        type: string
+                      name:
+                        type: string
+                      mime:
+                        type: string
+                      extension:
+                        type: string
+                      url:
+                        type: string
+                      size:
+                        type: int
+                      width:
+                        type: int
+                      height:
+                        type: int
+                      ratio:
+                        type: float
+                  thumb:
+                    type: 'array#map'
+                    parameters:
+                      filename:
+                        type: string
+                      name:
+                        type: string
+                      mime:
+                        type: string
+                      extension:
+                        type: string
+                      url:
+                        type: string
+                      size:
+                        type: int
+                  user:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          name:
+                            type: string
+                          username:
+                            type: string
+                          id_encoded:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          is_private:
+                            type: bool
+                          public_url:
+                            type: string
+                          firstname:
+                            type: string
+                          name_short:
+                            type: string
+                          avatar:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                          background:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                                  medium:
+                                    type: 'array#map'
+                                    parameters:
+                                      url:
+                                        type: string
+                  album:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          name:
+                            type: string
+                          cta_enable:
+                            type: bool
+                          id_encoded:
+                            type: string
+                          privacy:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          cta_buttons:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  label:
+                                    type: string
+                                  href:
+                                    type: string
+                                  icon:
+                                    type: string
+                                  icon_class:
+                                    type: string
+                                  emoji:
+                                    type: string
+                          slice:
+                            type: 'array#map'
+                            parameters:
+                              images:
+                                type: iterable
+                                parameters:
+                                  K:
+                                    type: int
+                                  V:
+                                    type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                              prev:
+                                type: union
+                                parameters:
+                                  - type: 'null'
+                                  - type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                              next:
+                                type: union
+                                parameters:
+                                  - type: 'null'
+                                  - type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                  frame:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          filename:
+                            type: string
+                          name:
+                            type: string
+                          mime:
+                            type: string
+                          extension:
+                            type: string
+                          url:
+                            type: string
+                          size:
+                            type: int
+                  medium:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          filename:
+                            type: string
+                          name:
+                            type: string
+                          mime:
+                            type: string
+                          extension:
+                            type: string
+                          url:
+                            type: string
+                          size:
+                            type: int
+                  is_approved:
+                    required: false
+                    type: bool
+                    description: 'Require role admin|manager'
+                  uploader_ip:
+                    required: false
+                    type: string
+                    description: 'Require role admin|manager'
+                  storage:
+                    required: false
+                    type: union
+                    description: 'Require role admin|manager'
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          id:
+                            type: int
+                          name:
+                            type: string
+                          api_name:
+                            type: string
+                          api_type:
+                            type: string
+                          is_active:
+                            type: bool
+                  delete_url:
+                    type: string
+          400:
+            - context: FilePost
+          403:
+            - context: FilePost
+          404:
+            - context: FilePost
+  '/api/files/{id}':
+    name: '/api/files/{id}'
+    regex: '^(?|/api/files/([^/]+))$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      DELETE:
+        description: 'Delete a file.'
+        responses:
+          204:
+            - context: FileDelete
+          403:
+            - context: FileDelete
+          404:
+            - context: FileDelete
+      GET:
+        description: 'Get a file.'
+        responses:
+          200:
+            - context: FileGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  date:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  date_gmt:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  title:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  nsfw:
+                    type: bool
+                  checksum:
+                    type: string
+                  source_checksum:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  original_exifdata:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          Simple:
+                            type: 'array#map'
+                            parameters:
+                              Camera:
+                                type: string
+                              Capture:
+                                type: string
+                          Full:
+                            type: 'array#map'
+                  views:
+                    type: int
+                  category_id:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: int
+                  expiration_date_gmt:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                        description: 'YYYY-MM-DD hh:mm:ss'
+                        regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  likes:
+                    type: int
+                  is_animated:
+                    type: bool
+                  is_360:
+                    type: bool
+                  duration:
+                    type: int
+                  type:
+                    type: string
+                  liked:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: bool
+                  tags:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          id:
+                            type: int
+                          name:
+                            type: string
+                          url_key:
+                            type: string
+                          url_public:
+                            type: string
+                  tags_string:
+                    type: string
+                  id_encoded:
+                    type: string
+                  sizes:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: string
+                        regex: '^(?:frame|file|thumb|medium)$'
+                  duration_time:
+                    type: string
+                  url_viewer:
+                    type: string
+                  url_short:
+                    type: string
+                  display:
+                    type: 'array#map'
+                    parameters:
+                      url:
+                        type: string
+                      width:
+                        type: int
+                      height:
+                        type: int
+                      title:
+                        type: string
+                  file:
+                    type: 'array#map'
+                    parameters:
+                      filename:
+                        type: string
+                      name:
+                        type: string
+                      mime:
+                        type: string
+                      extension:
+                        type: string
+                      url:
+                        type: string
+                      size:
+                        type: int
+                      width:
+                        type: int
+                      height:
+                        type: int
+                      ratio:
+                        type: float
+                  thumb:
+                    type: 'array#map'
+                    parameters:
+                      filename:
+                        type: string
+                      name:
+                        type: string
+                      mime:
+                        type: string
+                      extension:
+                        type: string
+                      url:
+                        type: string
+                      size:
+                        type: int
+                  user:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          name:
+                            type: string
+                          username:
+                            type: string
+                          id_encoded:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          is_private:
+                            type: bool
+                          public_url:
+                            type: string
+                          firstname:
+                            type: string
+                          name_short:
+                            type: string
+                          avatar:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                          background:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                                  medium:
+                                    type: 'array#map'
+                                    parameters:
+                                      url:
+                                        type: string
+                  album:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          name:
+                            type: string
+                          cta_enable:
+                            type: bool
+                          id_encoded:
+                            type: string
+                          privacy:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          cta_buttons:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  label:
+                                    type: string
+                                  href:
+                                    type: string
+                                  icon:
+                                    type: string
+                                  icon_class:
+                                    type: string
+                                  emoji:
+                                    type: string
+                          slice:
+                            type: 'array#map'
+                            parameters:
+                              images:
+                                type: iterable
+                                parameters:
+                                  K:
+                                    type: int
+                                  V:
+                                    type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                              prev:
+                                type: union
+                                parameters:
+                                  - type: 'null'
+                                  - type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                              next:
+                                type: union
+                                parameters:
+                                  - type: 'null'
+                                  - type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                  frame:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          filename:
+                            type: string
+                          name:
+                            type: string
+                          mime:
+                            type: string
+                          extension:
+                            type: string
+                          url:
+                            type: string
+                          size:
+                            type: int
+                  medium:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          filename:
+                            type: string
+                          name:
+                            type: string
+                          mime:
+                            type: string
+                          extension:
+                            type: string
+                          url:
+                            type: string
+                          size:
+                            type: int
+                  is_approved:
+                    required: false
+                    type: bool
+                    description: 'Require role admin|manager'
+                  uploader_ip:
+                    required: false
+                    type: string
+                    description: 'Require role admin|manager'
+                  storage:
+                    required: false
+                    type: union
+                    description: 'Require role admin|manager'
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          id:
+                            type: int
+                          name:
+                            type: string
+                          api_name:
+                            type: string
+                          api_type:
+                            type: string
+                          is_active:
+                            type: bool
+          404:
+            - context: FileGet
+      PATCH:
+        description: 'Update a file.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              category_id:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: int
+              title:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              tags:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              description:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              album_id:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              nsfw:
+                required: false
+                type: bool
+        responses:
+          200:
+            - context: FilePatch
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  date:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  date_gmt:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  title:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  nsfw:
+                    type: bool
+                  checksum:
+                    type: string
+                  source_checksum:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  original_exifdata:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          Simple:
+                            type: 'array#map'
+                            parameters:
+                              Camera:
+                                type: string
+                              Capture:
+                                type: string
+                          Full:
+                            type: 'array#map'
+                  views:
+                    type: int
+                  category_id:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: int
+                  expiration_date_gmt:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                        description: 'YYYY-MM-DD hh:mm:ss'
+                        regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  likes:
+                    type: int
+                  is_animated:
+                    type: bool
+                  is_360:
+                    type: bool
+                  duration:
+                    type: int
+                  type:
+                    type: string
+                  liked:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: bool
+                  tags:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          id:
+                            type: int
+                          name:
+                            type: string
+                          url_key:
+                            type: string
+                          url_public:
+                            type: string
+                  tags_string:
+                    type: string
+                  id_encoded:
+                    type: string
+                  sizes:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: string
+                        regex: '^(?:frame|file|thumb|medium)$'
+                  duration_time:
+                    type: string
+                  url_viewer:
+                    type: string
+                  url_short:
+                    type: string
+                  display:
+                    type: 'array#map'
+                    parameters:
+                      url:
+                        type: string
+                      width:
+                        type: int
+                      height:
+                        type: int
+                      title:
+                        type: string
+                  file:
+                    type: 'array#map'
+                    parameters:
+                      filename:
+                        type: string
+                      name:
+                        type: string
+                      mime:
+                        type: string
+                      extension:
+                        type: string
+                      url:
+                        type: string
+                      size:
+                        type: int
+                      width:
+                        type: int
+                      height:
+                        type: int
+                      ratio:
+                        type: float
+                  thumb:
+                    type: 'array#map'
+                    parameters:
+                      filename:
+                        type: string
+                      name:
+                        type: string
+                      mime:
+                        type: string
+                      extension:
+                        type: string
+                      url:
+                        type: string
+                      size:
+                        type: int
+                  user:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          name:
+                            type: string
+                          username:
+                            type: string
+                          id_encoded:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          is_private:
+                            type: bool
+                          public_url:
+                            type: string
+                          firstname:
+                            type: string
+                          name_short:
+                            type: string
+                          avatar:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                          background:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                                  medium:
+                                    type: 'array#map'
+                                    parameters:
+                                      url:
+                                        type: string
+                  album:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          name:
+                            type: string
+                          cta_enable:
+                            type: bool
+                          id_encoded:
+                            type: string
+                          privacy:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          cta_buttons:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  label:
+                                    type: string
+                                  href:
+                                    type: string
+                                  icon:
+                                    type: string
+                                  icon_class:
+                                    type: string
+                                  emoji:
+                                    type: string
+                          slice:
+                            type: 'array#map'
+                            parameters:
+                              images:
+                                type: iterable
+                                parameters:
+                                  K:
+                                    type: int
+                                  V:
+                                    type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                              prev:
+                                type: union
+                                parameters:
+                                  - type: 'null'
+                                  - type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                              next:
+                                type: union
+                                parameters:
+                                  - type: 'null'
+                                  - type: 'array#map'
+                                    parameters:
+                                      id_encoded:
+                                        type: string
+                                      title:
+                                        type: union
+                                        parameters:
+                                          - type: 'null'
+                                          - type: string
+                                      nsfw:
+                                        type: bool
+                                      type:
+                                        type: string
+                                      url_viewer:
+                                        type: string
+                                      display:
+                                        type: 'array#map'
+                                        parameters:
+                                          url:
+                                            type: string
+                                          width:
+                                            type: int
+                                          height:
+                                            type: int
+                                          title:
+                                            type: string
+                                      thumb:
+                                        type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                  frame:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          filename:
+                            type: string
+                          name:
+                            type: string
+                          mime:
+                            type: string
+                          extension:
+                            type: string
+                          url:
+                            type: string
+                          size:
+                            type: int
+                  medium:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          filename:
+                            type: string
+                          name:
+                            type: string
+                          mime:
+                            type: string
+                          extension:
+                            type: string
+                          url:
+                            type: string
+                          size:
+                            type: int
+                  is_approved:
+                    required: false
+                    type: bool
+                    description: 'Require role admin|manager'
+                  uploader_ip:
+                    required: false
+                    type: string
+                    description: 'Require role admin|manager'
+                  storage:
+                    required: false
+                    type: union
+                    description: 'Require role admin|manager'
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          id:
+                            type: int
+                          name:
+                            type: string
+                          api_name:
+                            type: string
+                          api_type:
+                            type: string
+                          is_active:
+                            type: bool
+          404:
+            - context: FilePatch
+  '/api/files/{id}/like':
+    name: '/api/files/{id}/like'
+    regex: '^(?|/api/files/([^/]+)/like)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      DELETE:
+        description: 'Unlike a file.'
+        responses:
+          200:
+            - context: FileLikeDelete
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  liked:
+                    type: bool
+                  count:
+                    type: int
+          401:
+            - context: RequireAuthenticated
+          403:
+            - context: "RequireUserAttribute code:403, message:Private users can't like content, attribute:array"
+            - context: FileLikeDelete
+          404:
+            - context: FileLikeDelete
+      PUT:
+        description: 'Like a file.'
+        responses:
+          200:
+            - context: FileLikePut
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  liked:
+                    type: bool
+                  count:
+                    type: int
+          401:
+            - context: RequireAuthenticated
+          403:
+            - context: "RequireUserAttribute code:403, message:Private users can't like content, attribute:array"
+            - context: FileLikePut
+          404:
+            - context: FileLikePut
+  /api/storage-apis:
+    name: /api/storage-apis
+    regex: /api/storage-apis
+    endpoints:
+      GET:
+        description: 'List the enabled storage APIs.'
+        responses:
+          200:
+            - context: StorageApisGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: iterable
+                parameters:
+                  K:
+                    type: int
+                  V:
+                    type: 'array#map'
+                    parameters:
+                      id:
+                        type: int
+                      name:
+                        type: string
+                      type:
+                        type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+  /api/tags:
+    name: /api/tags
+    regex: /api/tags
+    endpoints:
+      POST:
+        description: 'Create a tag.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              name:
+                type: string
+                regex: '^(?!\s*$).{1,32}$'
+              description:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+        responses:
+          201:
+            - context: TagsPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: int
+                  name:
+                    type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  user_id:
+                    type: int
+                  date_gmt:
+                    type: string
+                  files:
+                    type: int
+                  views:
+                    type: int
+                  url_key:
+                    type: string
+                  url:
+                    type: string
+                  url_public:
+                    type: string
+          403:
+            - context: 'RequireAnyRole 0:RoleName::Admin, 1:RoleName::Manager'
+          409:
+            - context: TagsPost
+  '/api/tags/{id}':
+    name: '/api/tags/{id}'
+    regex: '^(?|/api/tags/(\d+))$'
+    variables:
+      id:
+        regex: \d+
+    endpoints:
+      DELETE:
+        description: 'Delete a tag.'
+        responses:
+          204:
+            - context: TagDelete
+          403:
+            - context: 'RequireAnyRole 0:RoleName::Admin, 1:RoleName::Manager'
+          404:
+            - context: TagDelete
+      GET:
+        description: 'Get a tag.'
+        responses:
+          200:
+            - context: TagGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: int
+                  name:
+                    type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  user_id:
+                    type: int
+                  date_gmt:
+                    type: string
+                  files:
+                    type: int
+                  views:
+                    type: int
+                  url_key:
+                    type: string
+                  url:
+                    type: string
+                  url_public:
+                    type: string
+          403:
+            - context: 'RequireAnyRole 0:RoleName::Admin, 1:RoleName::Manager'
+          404:
+            - context: TagGet
+      PATCH:
+        description: 'Update a tag.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              name:
+                required: false
+                type: string
+                regex: '^(?!\s*$).{1,32}$'
+              description:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+        responses:
+          200:
+            - context: TagPatch
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: int
+                  name:
+                    type: string
+                  description:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  user_id:
+                    type: int
+                  date_gmt:
+                    type: string
+                  files:
+                    type: int
+                  views:
+                    type: int
+                  url_key:
+                    type: string
+                  url:
+                    type: string
+                  url_public:
+                    type: string
+          403:
+            - context: 'RequireAnyRole 0:RoleName::Admin, 1:RoleName::Manager'
+          404:
+            - context: TagPatch
+  /api/tools/email-test:
+    name: /api/tools/email-test
+    regex: /api/tools/email-test
+    endpoints:
+      POST:
+        description: 'Send a test email.'
+        request:
+          body:
+            type: string
+        responses:
+          200:
+            - context: EmailTestPost
+              headers:
+                - 'Content-Type: application/json'
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          422:
+            - context: EmailTestPost
+          500:
+            - context: EmailTestPost
+  '/api/tools/id-decode/{id}':
+    name: '/api/tools/id-decode/{id}'
+    regex: '^(?|/api/tools/id\-decode/([^/]+))$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'Decode a public encoded id into its numeric id.'
+        responses:
+          200:
+            - context: IdDecodeGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: int
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+  '/api/tools/id-encode/{id}':
+    name: '/api/tools/id-encode/{id}'
+    regex: '^(?|/api/tools/id\-encode/(\d+))$'
+    variables:
+      id:
+        regex: \d+
+    endpoints:
+      GET:
+        description: 'Encode a numeric id into its public encoded id.'
+        responses:
+          200:
+            - context: IdEncodeGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+  /api/tools/stats-totals-rebuild:
+    name: /api/tools/stats-totals-rebuild
+    regex: /api/tools/stats-totals-rebuild
+    endpoints:
+      POST:
+        description: 'Recalculate the site-wide stats totals.'
+        responses:
+          204:
+            - context: StatsTotalsRebuildPost
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+  /api/tools/update-check:
+    name: /api/tools/update-check
+    regex: /api/tools/update-check
+    endpoints:
+      POST:
+        description: 'Check chevereto.com for the latest release.'
+        responses:
+          200:
+            - context: UpdateCheckPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  current_version:
+                    type: string
+                  release_notes:
+                    type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          404:
+            - context: 'RequireEnvNot code:404, message:Not found, env:array'
+          503:
+            - context: UpdateCheckPost
+  '/api/tools/user/{username}/export':
+    name: '/api/tools/user/{username}/export'
+    regex: '^(?|/api/tools/user/([^/]+)/export)$'
+    variables:
+      username:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'Export a user as a downloadable JSON file.'
+        responses:
+          200:
+            - context: UserExportGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  bio:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  email:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  file_meta_tag_camera_model:
+                    type: bool
+                  image_expiration:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  image_keep_exif:
+                    type: bool
+                  is_admin:
+                    type: bool
+                  is_manager:
+                    type: bool
+                  is_private:
+                    type: bool
+                  language:
+                    type: string
+                  name:
+                    type: string
+                  newsletter_subscribe:
+                    type: bool
+                  palette_handle:
+                    type: string
+                  show_nsfw_listings:
+                    type: bool
+                  status:
+                    type: string
+                  timezone:
+                    type: string
+                  username:
+                    type: string
+                  website:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          404:
+            - context: UserExportGet
+  '/api/translations/{locale}':
+    name: '/api/translations/{locale}'
+    regex: '^(?|/api/translations/([^/]+))$'
+    variables:
+      locale:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'Get the translation strings for a locale.'
+        request:
+          headers:
+            - 'Content-Type: application/json'
+        responses:
+          200:
+            - context: TranslationGet
+              headers:
+                - 'Content-Type: application/json'
+                - 'Cache-Control: public, max-age=86400'
+              body:
+                type: string
+          404:
+            - context: TranslationGet
+  /api/upload-storages:
+    name: /api/upload-storages
+    regex: /api/upload-storages
+    endpoints:
+      GET:
+        description: 'List all upload storages.'
+        responses:
+          200:
+            - context: UploadStoragesGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: iterable
+                parameters:
+                  K:
+                    type: int
+                  V:
+                    type: 'array#map'
+                    parameters:
+                      id:
+                        type: int
+                      api_id:
+                        type: int
+                      name:
+                        type: string
+                      service:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      url:
+                        type: string
+                      bucket:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      region:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      server:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      account_id:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      account_name:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      key:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      secret:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      is_https:
+                        type: bool
+                      is_active:
+                        type: bool
+                      capacity:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: int
+                      capacity_formatted:
+                        type: string
+                      space_used:
+                        type: int
+                      space_used_readable:
+                        type: string
+                      is_image:
+                        type: bool
+                      is_video:
+                        type: bool
+                      use_path_style_endpoint:
+                        type: bool
+                      deleted_at:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      api_name:
+                        type: string
+                      api_type:
+                        type: string
+                      usage_label:
+                        type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+      POST:
+        description: 'Create an upload storage.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              api_id:
+                type: int
+              bucket:
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              name:
+                type: string
+              url:
+                type: string
+              secret:
+                required: false
+                type: string
+              key:
+                required: false
+                type: string
+              account_id:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              account_name:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              capacity_formatted:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+                    regex: '^[\d\.]+\s*[A-Za-z]{2}$'
+              is_active:
+                required: false
+                type: bool
+              region:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              server:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              service:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              is_image:
+                required: false
+                type: bool
+              is_video:
+                required: false
+                type: bool
+              use_path_style_endpoint:
+                required: false
+                type: bool
+        responses:
+          201:
+            - context: UploadStoragesPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: int
+                  api_id:
+                    type: int
+                  name:
+                    type: string
+                  service:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url:
+                    type: string
+                  bucket:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  region:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  server:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  account_id:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  account_name:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  key:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  secret:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  is_https:
+                    type: bool
+                  is_active:
+                    type: bool
+                  capacity:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: int
+                  capacity_formatted:
+                    type: string
+                  space_used:
+                    type: int
+                  space_used_readable:
+                    type: string
+                  is_image:
+                    type: bool
+                  is_video:
+                    type: bool
+                  use_path_style_endpoint:
+                    type: bool
+                  deleted_at:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  api_name:
+                    type: string
+                  api_type:
+                    type: string
+                  usage_label:
+                    type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          422:
+            - context: UploadStoragesPost
+  '/api/upload-storages/{id}':
+    name: '/api/upload-storages/{id}'
+    regex: '^(?|/api/upload\-storages/(\d+))$'
+    variables:
+      id:
+        regex: \d+
+    endpoints:
+      DELETE:
+        description: 'Delete an upload storage and every file stored on it.'
+        responses:
+          204:
+            - context: UploadStorageDelete
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          404:
+            - context: UploadStorageDelete
+      GET:
+        description: 'Get an upload storage.'
+        responses:
+          200:
+            - context: UploadStorageGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: int
+                  api_id:
+                    type: int
+                  name:
+                    type: string
+                  service:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url:
+                    type: string
+                  bucket:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  region:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  server:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  account_id:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  account_name:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  key:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  secret:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  is_https:
+                    type: bool
+                  is_active:
+                    type: bool
+                  capacity:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: int
+                  capacity_formatted:
+                    type: string
+                  space_used:
+                    type: int
+                  space_used_readable:
+                    type: string
+                  is_image:
+                    type: bool
+                  is_video:
+                    type: bool
+                  use_path_style_endpoint:
+                    type: bool
+                  deleted_at:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  api_name:
+                    type: string
+                  api_type:
+                    type: string
+                  usage_label:
+                    type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+          404:
+            - context: UploadStorageGet
+      PATCH:
+        description: 'Update an upload storage.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              account_id:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              account_name:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              api_id:
+                required: false
+                type: int
+              bucket:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              capacity_formatted:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+                    regex: '^[\d\.]+\s*[A-Za-z]{2}$'
+              is_active:
+                required: false
+                type: bool
+              key:
+                required: false
+                type: string
+              name:
+                required: false
+                type: string
+              region:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              secret:
+                required: false
+                type: string
+              server:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              service:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              is_image:
+                required: false
+                type: bool
+              is_video:
+                required: false
+                type: bool
+              url:
+                required: false
+                type: string
+              use_path_style_endpoint:
+                required: false
+                type: bool
+        responses:
+          200:
+            - context: UploadStoragePatch
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  account_id:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  account_name:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  api_id:
+                    type: int
+                  api_name:
+                    type: string
+                  api_type:
+                    type: string
+                  bucket:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  capacity:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: int
+                  capacity_formatted:
+                    type: string
+                  space_used:
+                    type: int
+                  space_used_readable:
+                    type: string
+                  deleted_at:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  id:
+                    type: int
+                  is_active:
+                    type: bool
+                  is_https:
+                    type: bool
+                  key:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  secret:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  name:
+                    type: string
+                  region:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  server:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  service:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  is_image:
+                    type: bool
+                  is_video:
+                    type: bool
+                  url:
+                    type: string
+                  usage_label:
+                    type: string
+                  use_path_style_endpoint:
+                    type: bool
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+  '/api/upload-storages/{id}/records/migrate':
+    name: '/api/upload-storages/{id}/records/migrate'
+    regex: '^(?|/api/upload\-storages/(\d+)/records/migrate)$'
+    variables:
+      id:
+        regex: \d+
+    endpoints:
+      POST:
+        description: "Reassign the file records of an upload storage to another upload storage. Files aren't moved."
+        request:
+          body:
+            type: int
+        responses:
+          200:
+            - context: UploadStorageRecordsMigratePost
+              headers:
+                - 'Content-Type: application/json'
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+  '/api/upload-storages/{id}/stats/rebuild':
+    name: '/api/upload-storages/{id}/stats/rebuild'
+    regex: '^(?|/api/upload\-storages/(\d+)/stats/rebuild)$'
+    variables:
+      id:
+        regex: \d+
+    endpoints:
+      POST:
+        description: 'Recalculate the space used by an upload storage.'
+        responses:
+          200:
+            - context: UploadStorageStatRebuildPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  bytes:
+                    type: int
+                  formatted:
+                    type: string
+          403:
+            - context: 'RequireRole 0:RoleName::Admin'
+  '/api/users/{id}':
+    name: '/api/users/{id}'
+    regex: '^(?|/api/users/([^/]+))$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'Get a user.'
+        responses:
+          200:
+            - context: UserGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  name:
+                    type: string
+                  username:
+                    type: string
+                  date:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  date_gmt:
+                    type: string
+                    description: 'YYYY-MM-DD hh:mm:ss'
+                    regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                  website:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  bio:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  image_count:
+                    type: int
+                  album_count:
+                    type: int
+                  likes:
+                    type: int
+                  liked:
+                    type: int
+                  following:
+                    type: int
+                  followers:
+                    type: int
+                  content_views:
+                    type: int
+                  id_encoded:
+                    type: string
+                  url:
+                    type: string
+                  public_url:
+                    type: string
+                  url_images:
+                    type: string
+                  url_albums:
+                    type: string
+                  url_liked:
+                    type: string
+                  url_following:
+                    type: string
+                  url_followers:
+                    type: string
+                  firstname:
+                    type: string
+                  name_short:
+                    type: string
+                  avatar:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          url:
+                            type: string
+                  background:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          url:
+                            type: string
+                          medium:
+                            type: 'array#map'
+                            parameters:
+                              url:
+                                type: string
+          404:
+            - context: UserGet
+  '/api/users/{id}/albums':
+    name: '/api/users/{id}/albums'
+    regex: '^(?|/api/users/([^/]+)/albums)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'List the albums of a user.'
+        request:
+          query:
+            page:
+              required: false
+              type: string
+            seek:
+              required: false
+              type: string
+            peek:
+              required: false
+              type: string
+            pagination:
+              required: false
+              type: string
+            offset:
+              required: false
+              type: string
+            sort:
+              required: false
+              type: string
+        responses:
+          200:
+            - context: UserAlbumsGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  page:
+                    type: int
+                  results:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          cover_id_encoded:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          cta_buttons:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  emoji:
+                                    type: string
+                                  href:
+                                    type: string
+                                  icon:
+                                    type: string
+                                  icon_class:
+                                    type: string
+                                  label:
+                                    type: string
+                          cta_enable:
+                            type: bool
+                          date:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          date_gmt:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          description:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          id_encoded:
+                            type: string
+                          image_count:
+                            type: int
+                          images_slice:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  checksum:
+                                    type: string
+                                  display:
+                                    type: 'array#map'
+                                    parameters:
+                                      height:
+                                        type: int
+                                      title:
+                                        type: string
+                                      url:
+                                        type: string
+                                      width:
+                                        type: int
+                                  duration:
+                                    type: int
+                                  duration_time:
+                                    type: string
+                                  file:
+                                    type: 'array#map'
+                                    parameters:
+                                      filename:
+                                        type: string
+                                      name:
+                                        type: string
+                                      mime:
+                                        type: string
+                                      extension:
+                                        type: string
+                                      url:
+                                        type: string
+                                      size:
+                                        type: int
+                                  filename:
+                                    type: string
+                                  frame:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                                  height:
+                                    type: int
+                                  id_encoded:
+                                    type: string
+                                  is_360:
+                                    type: bool
+                                  is_animated:
+                                    type: bool
+                                  is_approved:
+                                    type: bool
+                                  medium:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                                  mime:
+                                    type: string
+                                  nsfw:
+                                    type: bool
+                                  ratio:
+                                    type: float
+                                  sizes:
+                                    type: iterable
+                                    parameters:
+                                      K:
+                                        type: int
+                                      V:
+                                        type: string
+                                        regex: '^(?:file|thumb|medium|frame)$'
+                                  thumb:
+                                    type: 'array#map'
+                                    parameters:
+                                      filename:
+                                        type: string
+                                      name:
+                                        type: string
+                                      mime:
+                                        type: string
+                                      extension:
+                                        type: string
+                                      url:
+                                        type: string
+                                      size:
+                                        type: int
+                                  title:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: string
+                                  type:
+                                    type: string
+                                  url:
+                                    type: string
+                                  url_short:
+                                    type: string
+                                  url_viewer:
+                                    type: string
+                                  views:
+                                    type: int
+                                  width:
+                                    type: int
+                          likes:
+                            type: int
+                          name:
+                            type: string
+                          privacy:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          views:
+                            type: int
+                  url_next:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url_prev:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          404:
+            - context: UserAlbumsGet
+  '/api/users/{id}/api-key':
+    name: '/api/users/{id}/api-key'
+    regex: '^(?|/api/users/([^/]+)/api\-key)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      POST:
+        description: 'Create an API key for a user.'
+        request:
+          headers:
+            - 'Content-Type: application/json'
+          body:
+            type: union
+            parameters:
+              - type: 'null'
+              - type: string
+                description: 'Name or label'
+        responses:
+          200:
+            - context: UserApiKeyPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: string
+                  key:
+                    type: string
+          400:
+            - context: UserApiKeyPost
+          403:
+            - context: 'RequireNotSelf variable:id'
+            - context: UserApiKeyPost
+          404:
+            - context: UserApiKeyPost
+          409:
+            - context: UserApiKeyPost
+  '/api/users/{id}/api-key/{apiId}':
+    name: '/api/users/{id}/api-key/{apiId}'
+    regex: '^(?|/api/users/([^/]+)/api\-key/([^/]+))$'
+    variables:
+      apiId:
+        regex: '[^/]+'
+      id:
+        regex: '[^/]+'
+    endpoints:
+      DELETE:
+        description: 'Delete an API key of a user.'
+        request:
+          headers:
+            - 'Content-Type: application/json'
+        responses:
+          204:
+            - context: UserApiKeyDelete
+          400:
+            - context: UserApiKeyDelete
+          403:
+            - context: 'RequireNotSelf variable:id'
+            - context: UserApiKeyDelete
+          404:
+            - context: UserApiKeyDelete
+  '/api/users/{id}/authenticator-app':
+    name: '/api/users/{id}/authenticator-app'
+    regex: '^(?|/api/users/([^/]+)/authenticator\-app)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      DELETE:
+        description: 'Turn off two-factor authentication for a user.'
+        request:
+          headers:
+            - 'Content-Type: application/json'
+        responses:
+          204:
+            - context: UserAuthenticatorAppDelete
+          400:
+            - context: UserAuthenticatorAppDelete
+          403:
+            - context: 'RequireNotSelf variable:id'
+            - context: UserAuthenticatorAppDelete
+          404:
+            - context: UserAuthenticatorAppDelete
+      POST:
+        description: 'Turn on two-factor authentication for a user.'
+        request:
+          headers:
+            - 'Content-Type: application/json'
+        responses:
+          200:
+            - context: UserAuthenticatorAppPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: string
+          400:
+            - context: UserAuthenticatorAppPost
+          403:
+            - context: 'RequireNotSelf variable:id'
+            - context: UserAuthenticatorAppPost
+          404:
+            - context: UserAuthenticatorAppPost
+          409:
+            - context: UserAuthenticatorAppPost
+  '/api/users/{id}/avatar':
+    name: '/api/users/{id}/avatar'
+    regex: '^(?|/api/users/([^/]+)/avatar)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      DELETE:
+        description: 'Delete the avatar of a user.'
+        responses:
+          204:
+            - context: UserAvatarDelete
+          403:
+            - context: 'RequireNotSelf variable:id'
+          404:
+            - context: UserAvatarDelete
+      POST:
+        description: 'Upload an image as the avatar of a user.'
+        request:
+          files:
+            type: 'array#map'
+            parameters:
+              file:
+                type: 'array#map'
+                parameters:
+                  error:
+                    type: int
+                    accept:
+                      - 0
+                  name:
+                    type: string
+                  size:
+                    type: int
+                  type:
+                    type: string
+                    regex: '^image\/*'
+                  tmp_name:
+                    type: string
+        responses:
+          200:
+            - context: UserAvatarPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  url:
+                    type: string
+          403:
+            - context: 'RequireNotSelf variable:id'
+          404:
+            - context: UserAvatarPost
+  '/api/users/{id}/background':
+    name: '/api/users/{id}/background'
+    regex: '^(?|/api/users/([^/]+)/background)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      DELETE:
+        description: 'Delete the profile background image of a user.'
+        responses:
+          204:
+            - context: UserBackgroundDelete
+          403:
+            - context: 'RequireNotSelf variable:id'
+          404:
+            - context: UserBackgroundDelete
+      POST:
+        description: 'Upload an image as the profile background of a user.'
+        request:
+          files:
+            type: 'array#map'
+            parameters:
+              file:
+                type: 'array#map'
+                parameters:
+                  error:
+                    type: int
+                    accept:
+                      - 0
+                  name:
+                    type: string
+                  size:
+                    type: int
+                  type:
+                    type: string
+                    regex: '^image\/*'
+                  tmp_name:
+                    type: string
+        responses:
+          200:
+            - context: UserBackgroundPost
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  url:
+                    type: string
+                  medium:
+                    type: 'array#map'
+                    parameters:
+                      url:
+                        type: string
+          403:
+            - context: 'RequireNotSelf variable:id'
+          404:
+            - context: UserBackgroundPost
+  '/api/users/{id}/files':
+    name: '/api/users/{id}/files'
+    regex: '^(?|/api/users/([^/]+)/files)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'List the files of a user.'
+        request:
+          query:
+            page:
+              required: false
+              type: string
+            seek:
+              required: false
+              type: string
+            peek:
+              required: false
+              type: string
+            pagination:
+              required: false
+              type: string
+            offset:
+              required: false
+              type: string
+            sort:
+              required: false
+              type: string
+        responses:
+          200:
+            - context: UserFilesGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  page:
+                    type: int
+                  results:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          album:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  id_encoded:
+                                    type: string
+                                  name:
+                                    type: string
+                                  privacy:
+                                    type: string
+                                  url:
+                                    type: string
+                                  url_short:
+                                    type: string
+                          category:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  id:
+                                    type: int
+                                  name:
+                                    type: string
+                                  url_key:
+                                    type: string
+                          checksum:
+                            type: string
+                          date:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          date_gmt:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          description:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          display:
+                            type: 'array#map'
+                            parameters:
+                              height:
+                                type: int
+                              title:
+                                type: string
+                              url:
+                                type: string
+                              width:
+                                type: int
+                          duration:
+                            type: int
+                          duration_time:
+                            type: string
+                          expiration_date_gmt:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                                description: 'YYYY-MM-DD hh:mm:ss'
+                                regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          file:
+                            type: 'array#map'
+                            parameters:
+                              filename:
+                                type: string
+                              name:
+                                type: string
+                              mime:
+                                type: string
+                              extension:
+                                type: string
+                              url:
+                                type: string
+                              size:
+                                type: int
+                          filename:
+                            type: string
+                          frame:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  filename:
+                                    type: string
+                                  name:
+                                    type: string
+                                  mime:
+                                    type: string
+                                  extension:
+                                    type: string
+                                  url:
+                                    type: string
+                                  size:
+                                    type: int
+                          height:
+                            type: int
+                          id_encoded:
+                            type: string
+                          is_360:
+                            type: bool
+                          is_animated:
+                            type: bool
+                          is_approved:
+                            type: bool
+                          likes:
+                            type: int
+                          medium:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  filename:
+                                    type: string
+                                  name:
+                                    type: string
+                                  mime:
+                                    type: string
+                                  extension:
+                                    type: string
+                                  url:
+                                    type: string
+                                  size:
+                                    type: int
+                          mime:
+                            type: string
+                          nsfw:
+                            type: bool
+                          ratio:
+                            type: float
+                          sizes:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: string
+                                regex: '^(?:file|thumb|medium|frame)$'
+                          thumb:
+                            type: 'array#map'
+                            parameters:
+                              filename:
+                                type: string
+                              name:
+                                type: string
+                              mime:
+                                type: string
+                              extension:
+                                type: string
+                              url:
+                                type: string
+                              size:
+                                type: int
+                          title:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          type:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          url_viewer:
+                            type: string
+                          views:
+                            type: int
+                          width:
+                            type: int
+                  url_next:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url_prev:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          404:
+            - context: UserFilesGet
+  '/api/users/{id}/follow':
+    name: '/api/users/{id}/follow'
+    regex: '^(?|/api/users/([^/]+)/follow)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      DELETE:
+        description: 'Unfollow a user.'
+        responses:
+          200:
+            - context: UserFollowDelete
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id_encoded:
+                    type: string
+                  following:
+                    type: int
+                  followers:
+                    type: int
+          401:
+            - context: RequireAuthenticated
+          403:
+            - context: "RequireUserAttribute code:403, message:Private users can't follow other users, attribute:array"
+            - context: UserFollowDelete
+          404:
+            - context: UserFollowDelete
+      PUT:
+        description: 'Follow a user.'
+        responses:
+          200:
+            - context: UserFollowPut
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id_encoded:
+                    type: string
+                  following:
+                    type: int
+                  followers:
+                    type: int
+          401:
+            - context: RequireAuthenticated
+          403:
+            - context: "RequireUserAttribute code:403, message:Private users can't follow other users, attribute:array"
+            - context: UserFollowPut
+          404:
+            - context: UserFollowPut
+  '/api/users/{id}/followers':
+    name: '/api/users/{id}/followers'
+    regex: '^(?|/api/users/([^/]+)/followers)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'List the users who follow a user.'
+        request:
+          query:
+            page:
+              required: false
+              type: string
+            seek:
+              required: false
+              type: string
+            peek:
+              required: false
+              type: string
+            pagination:
+              required: false
+              type: string
+            offset:
+              required: false
+              type: string
+            sort:
+              required: false
+              type: string
+        responses:
+          200:
+            - context: UserFollowersGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  results:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          name:
+                            type: string
+                          username:
+                            type: string
+                          date:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          date_gmt:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          website:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          bio:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          image_count:
+                            type: int
+                          album_count:
+                            type: int
+                          likes:
+                            type: int
+                          liked:
+                            type: int
+                          following:
+                            type: int
+                          followers:
+                            type: int
+                          content_views:
+                            type: int
+                          id_encoded:
+                            type: string
+                          url:
+                            type: string
+                          public_url:
+                            type: string
+                          url_images:
+                            type: string
+                          url_albums:
+                            type: string
+                          url_liked:
+                            type: string
+                          url_following:
+                            type: string
+                          url_followers:
+                            type: string
+                          firstname:
+                            type: string
+                          name_short:
+                            type: string
+                          avatar:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                          background:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                                  medium:
+                                    type: 'array#map'
+                                    parameters:
+                                      url:
+                                        type: string
+                  page:
+                    type: int
+                  url_next:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url_prev:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          403:
+            - context: 'RequireSetting code:403, message:Followers are currently disabled, setting:array'
+          404:
+            - context: UserFollowersGet
+  '/api/users/{id}/following':
+    name: '/api/users/{id}/following'
+    regex: '^(?|/api/users/([^/]+)/following)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'List the users a user follows.'
+        request:
+          query:
+            page:
+              required: false
+              type: string
+            seek:
+              required: false
+              type: string
+            peek:
+              required: false
+              type: string
+            pagination:
+              required: false
+              type: string
+            offset:
+              required: false
+              type: string
+            sort:
+              required: false
+              type: string
+        responses:
+          200:
+            - context: UserFollowingGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  results:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          name:
+                            type: string
+                          username:
+                            type: string
+                          date:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          date_gmt:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          website:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          bio:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          image_count:
+                            type: int
+                          album_count:
+                            type: int
+                          likes:
+                            type: int
+                          liked:
+                            type: int
+                          following:
+                            type: int
+                          followers:
+                            type: int
+                          content_views:
+                            type: int
+                          id_encoded:
+                            type: string
+                          url:
+                            type: string
+                          public_url:
+                            type: string
+                          url_images:
+                            type: string
+                          url_albums:
+                            type: string
+                          url_liked:
+                            type: string
+                          url_following:
+                            type: string
+                          url_followers:
+                            type: string
+                          firstname:
+                            type: string
+                          name_short:
+                            type: string
+                          avatar:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                          background:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  url:
+                                    type: string
+                                  medium:
+                                    type: 'array#map'
+                                    parameters:
+                                      url:
+                                        type: string
+                  page:
+                    type: int
+                  url_next:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url_prev:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          403:
+            - context: 'RequireSetting code:403, message:Followers are currently disabled, setting:array'
+          404:
+            - context: UserFollowingGet
+  '/api/users/{id}/liked/albums':
+    name: '/api/users/{id}/liked/albums'
+    regex: '^(?|/api/users/([^/]+)/liked/albums)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'List the albums a user has liked.'
+        request:
+          query:
+            page:
+              required: false
+              type: string
+            seek:
+              required: false
+              type: string
+            peek:
+              required: false
+              type: string
+            pagination:
+              required: false
+              type: string
+            offset:
+              required: false
+              type: string
+            sort:
+              required: false
+              type: string
+        responses:
+          200:
+            - context: UserLikedAlbumsGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  page:
+                    type: int
+                  results:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          cover_id_encoded:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          cta_buttons:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  emoji:
+                                    type: string
+                                  href:
+                                    type: string
+                                  icon:
+                                    type: string
+                                  icon_class:
+                                    type: string
+                                  label:
+                                    type: string
+                          cta_enable:
+                            type: bool
+                          date:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          date_gmt:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          description:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          id_encoded:
+                            type: string
+                          image_count:
+                            type: int
+                          images_slice:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  checksum:
+                                    type: string
+                                  display:
+                                    type: 'array#map'
+                                    parameters:
+                                      height:
+                                        type: int
+                                      title:
+                                        type: string
+                                      url:
+                                        type: string
+                                      width:
+                                        type: int
+                                  duration:
+                                    type: int
+                                  duration_time:
+                                    type: string
+                                  file:
+                                    type: 'array#map'
+                                    parameters:
+                                      filename:
+                                        type: string
+                                      name:
+                                        type: string
+                                      mime:
+                                        type: string
+                                      extension:
+                                        type: string
+                                      url:
+                                        type: string
+                                      size:
+                                        type: int
+                                  filename:
+                                    type: string
+                                  frame:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                                  height:
+                                    type: int
+                                  id_encoded:
+                                    type: string
+                                  is_360:
+                                    type: bool
+                                  is_animated:
+                                    type: bool
+                                  is_approved:
+                                    type: bool
+                                  medium:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                                  mime:
+                                    type: string
+                                  nsfw:
+                                    type: bool
+                                  ratio:
+                                    type: float
+                                  sizes:
+                                    type: iterable
+                                    parameters:
+                                      K:
+                                        type: int
+                                      V:
+                                        type: string
+                                        regex: '^(?:file|thumb|medium|frame)$'
+                                  thumb:
+                                    type: 'array#map'
+                                    parameters:
+                                      filename:
+                                        type: string
+                                      name:
+                                        type: string
+                                      mime:
+                                        type: string
+                                      extension:
+                                        type: string
+                                      url:
+                                        type: string
+                                      size:
+                                        type: int
+                                  title:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: string
+                                  type:
+                                    type: string
+                                  url:
+                                    type: string
+                                  url_short:
+                                    type: string
+                                  url_viewer:
+                                    type: string
+                                  views:
+                                    type: int
+                                  width:
+                                    type: int
+                          likes:
+                            type: int
+                          name:
+                            type: string
+                          privacy:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          views:
+                            type: int
+                  url_next:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url_prev:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          403:
+            - context: 'RequireSetting code:403, message:Likes are currently disabled, setting:array'
+          404:
+            - context: UserLikedAlbumsGet
+  '/api/users/{id}/liked/files':
+    name: '/api/users/{id}/liked/files'
+    regex: '^(?|/api/users/([^/]+)/liked/files)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'List the files a user has liked.'
+        request:
+          query:
+            page:
+              required: false
+              type: string
+            seek:
+              required: false
+              type: string
+            peek:
+              required: false
+              type: string
+            pagination:
+              required: false
+              type: string
+            offset:
+              required: false
+              type: string
+            sort:
+              required: false
+              type: string
+        responses:
+          200:
+            - context: UserLikedFilesGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  page:
+                    type: int
+                  results:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          album:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  id_encoded:
+                                    type: string
+                                  name:
+                                    type: string
+                                  privacy:
+                                    type: string
+                                  url:
+                                    type: string
+                                  url_short:
+                                    type: string
+                          category:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  id:
+                                    type: int
+                                  name:
+                                    type: string
+                                  url_key:
+                                    type: string
+                          checksum:
+                            type: string
+                          date:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          date_gmt:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          description:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          display:
+                            type: 'array#map'
+                            parameters:
+                              height:
+                                type: int
+                              title:
+                                type: string
+                              url:
+                                type: string
+                              width:
+                                type: int
+                          duration:
+                            type: int
+                          duration_time:
+                            type: string
+                          expiration_date_gmt:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                                description: 'YYYY-MM-DD hh:mm:ss'
+                                regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          file:
+                            type: 'array#map'
+                            parameters:
+                              filename:
+                                type: string
+                              name:
+                                type: string
+                              mime:
+                                type: string
+                              extension:
+                                type: string
+                              url:
+                                type: string
+                              size:
+                                type: int
+                          filename:
+                            type: string
+                          frame:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  filename:
+                                    type: string
+                                  name:
+                                    type: string
+                                  mime:
+                                    type: string
+                                  extension:
+                                    type: string
+                                  url:
+                                    type: string
+                                  size:
+                                    type: int
+                          height:
+                            type: int
+                          id_encoded:
+                            type: string
+                          is_360:
+                            type: bool
+                          is_animated:
+                            type: bool
+                          is_approved:
+                            type: bool
+                          likes:
+                            type: int
+                          medium:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  filename:
+                                    type: string
+                                  name:
+                                    type: string
+                                  mime:
+                                    type: string
+                                  extension:
+                                    type: string
+                                  url:
+                                    type: string
+                                  size:
+                                    type: int
+                          mime:
+                            type: string
+                          nsfw:
+                            type: bool
+                          ratio:
+                            type: float
+                          sizes:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: string
+                                regex: '^(?:file|thumb|medium|frame)$'
+                          thumb:
+                            type: 'array#map'
+                            parameters:
+                              filename:
+                                type: string
+                              name:
+                                type: string
+                              mime:
+                                type: string
+                              extension:
+                                type: string
+                              url:
+                                type: string
+                              size:
+                                type: int
+                          title:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          type:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          url_viewer:
+                            type: string
+                          views:
+                            type: int
+                          width:
+                            type: int
+                  url_next:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url_prev:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          403:
+            - context: 'RequireSetting code:403, message:Likes are currently disabled, setting:array'
+          404:
+            - context: UserLikedFilesGet
+  '/api/users/{id}/password':
+    name: '/api/users/{id}/password'
+    regex: '^(?|/api/users/([^/]+)/password)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      PUT:
+        description: "Set or update a user's password"
+        request:
+          headers:
+            - 'Content-Type: application/json'
+          body:
+            type: string
+            regex: '^.{6,128}$'
+        responses:
+          204:
+            - context: UserPasswordPut
+          400:
+            - context: UserPasswordPut
+          403:
+            - context: 'RequireNotSelf variable:id'
+            - context: UserPasswordPut
+          404:
+            - context: UserPasswordPut
+  '/api/users/{id}/search/albums':
+    name: '/api/users/{id}/search/albums'
+    regex: '^(?|/api/users/([^/]+)/search/albums)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'Search the albums of a user.'
+        request:
+          query:
+            q:
+              type: string
+            page:
+              required: false
+              type: string
+            seek:
+              required: false
+              type: string
+            peek:
+              required: false
+              type: string
+            pagination:
+              required: false
+              type: string
+            offset:
+              required: false
+              type: string
+            sort:
+              required: false
+              type: string
+        responses:
+          200:
+            - context: UserSearchAlbumsGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  page:
+                    type: int
+                  results:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          cover_id_encoded:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          cta_buttons:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  emoji:
+                                    type: string
+                                  href:
+                                    type: string
+                                  icon:
+                                    type: string
+                                  icon_class:
+                                    type: string
+                                  label:
+                                    type: string
+                          cta_enable:
+                            type: bool
+                          date:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          date_gmt:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          description:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          id_encoded:
+                            type: string
+                          image_count:
+                            type: int
+                          images_slice:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: 'array#map'
+                                parameters:
+                                  checksum:
+                                    type: string
+                                  display:
+                                    type: 'array#map'
+                                    parameters:
+                                      height:
+                                        type: int
+                                      title:
+                                        type: string
+                                      url:
+                                        type: string
+                                      width:
+                                        type: int
+                                  duration:
+                                    type: int
+                                  duration_time:
+                                    type: string
+                                  file:
+                                    type: 'array#map'
+                                    parameters:
+                                      filename:
+                                        type: string
+                                      name:
+                                        type: string
+                                      mime:
+                                        type: string
+                                      extension:
+                                        type: string
+                                      url:
+                                        type: string
+                                      size:
+                                        type: int
+                                  filename:
+                                    type: string
+                                  frame:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                                  height:
+                                    type: int
+                                  id_encoded:
+                                    type: string
+                                  is_360:
+                                    type: bool
+                                  is_animated:
+                                    type: bool
+                                  is_approved:
+                                    type: bool
+                                  medium:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: 'array#map'
+                                        parameters:
+                                          filename:
+                                            type: string
+                                          name:
+                                            type: string
+                                          mime:
+                                            type: string
+                                          extension:
+                                            type: string
+                                          url:
+                                            type: string
+                                          size:
+                                            type: int
+                                  mime:
+                                    type: string
+                                  nsfw:
+                                    type: bool
+                                  ratio:
+                                    type: float
+                                  sizes:
+                                    type: iterable
+                                    parameters:
+                                      K:
+                                        type: int
+                                      V:
+                                        type: string
+                                        regex: '^(?:file|thumb|medium|frame)$'
+                                  thumb:
+                                    type: 'array#map'
+                                    parameters:
+                                      filename:
+                                        type: string
+                                      name:
+                                        type: string
+                                      mime:
+                                        type: string
+                                      extension:
+                                        type: string
+                                      url:
+                                        type: string
+                                      size:
+                                        type: int
+                                  title:
+                                    type: union
+                                    parameters:
+                                      - type: 'null'
+                                      - type: string
+                                  type:
+                                    type: string
+                                  url:
+                                    type: string
+                                  url_short:
+                                    type: string
+                                  url_viewer:
+                                    type: string
+                                  views:
+                                    type: int
+                                  width:
+                                    type: int
+                          likes:
+                            type: int
+                          name:
+                            type: string
+                          privacy:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          views:
+                            type: int
+                  url_next:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url_prev:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          404:
+            - context: UserSearchAlbumsGet
+  '/api/users/{id}/search/files':
+    name: '/api/users/{id}/search/files'
+    regex: '^(?|/api/users/([^/]+)/search/files)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'Search the files of a user.'
+        request:
+          query:
+            q:
+              type: string
+            page:
+              required: false
+              type: string
+            seek:
+              required: false
+              type: string
+            peek:
+              required: false
+              type: string
+            pagination:
+              required: false
+              type: string
+            offset:
+              required: false
+              type: string
+            sort:
+              required: false
+              type: string
+        responses:
+          200:
+            - context: UserSearchFilesGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  page:
+                    type: int
+                  results:
+                    type: iterable
+                    parameters:
+                      K:
+                        type: int
+                      V:
+                        type: 'array#map'
+                        parameters:
+                          album:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  id_encoded:
+                                    type: string
+                                  name:
+                                    type: string
+                                  privacy:
+                                    type: string
+                                  url:
+                                    type: string
+                                  url_short:
+                                    type: string
+                          category:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  id:
+                                    type: int
+                                  name:
+                                    type: string
+                                  url_key:
+                                    type: string
+                          checksum:
+                            type: string
+                          date:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          date_gmt:
+                            type: string
+                            description: 'YYYY-MM-DD hh:mm:ss'
+                            regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          description:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          display:
+                            type: 'array#map'
+                            parameters:
+                              height:
+                                type: int
+                              title:
+                                type: string
+                              url:
+                                type: string
+                              width:
+                                type: int
+                          duration:
+                            type: int
+                          duration_time:
+                            type: string
+                          expiration_date_gmt:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                                description: 'YYYY-MM-DD hh:mm:ss'
+                                regex: '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])\s{1}\d{2,3}:[0-5][0-9]:[0-5][0-9]$'
+                          file:
+                            type: 'array#map'
+                            parameters:
+                              filename:
+                                type: string
+                              name:
+                                type: string
+                              mime:
+                                type: string
+                              extension:
+                                type: string
+                              url:
+                                type: string
+                              size:
+                                type: int
+                          filename:
+                            type: string
+                          frame:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  filename:
+                                    type: string
+                                  name:
+                                    type: string
+                                  mime:
+                                    type: string
+                                  extension:
+                                    type: string
+                                  url:
+                                    type: string
+                                  size:
+                                    type: int
+                          height:
+                            type: int
+                          id_encoded:
+                            type: string
+                          is_360:
+                            type: bool
+                          is_animated:
+                            type: bool
+                          is_approved:
+                            type: bool
+                          likes:
+                            type: int
+                          medium:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: 'array#map'
+                                parameters:
+                                  filename:
+                                    type: string
+                                  name:
+                                    type: string
+                                  mime:
+                                    type: string
+                                  extension:
+                                    type: string
+                                  url:
+                                    type: string
+                                  size:
+                                    type: int
+                          mime:
+                            type: string
+                          nsfw:
+                            type: bool
+                          ratio:
+                            type: float
+                          sizes:
+                            type: iterable
+                            parameters:
+                              K:
+                                type: int
+                              V:
+                                type: string
+                                regex: '^(?:file|thumb|medium|frame)$'
+                          thumb:
+                            type: 'array#map'
+                            parameters:
+                              filename:
+                                type: string
+                              name:
+                                type: string
+                              mime:
+                                type: string
+                              extension:
+                                type: string
+                              url:
+                                type: string
+                              size:
+                                type: int
+                          title:
+                            type: union
+                            parameters:
+                              - type: 'null'
+                              - type: string
+                          type:
+                            type: string
+                          url:
+                            type: string
+                          url_short:
+                            type: string
+                          url_viewer:
+                            type: string
+                          views:
+                            type: int
+                          width:
+                            type: int
+                  url_next:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  url_prev:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          404:
+            - context: UserSearchFilesGet
+  '/api/users/{id}/settings':
+    name: '/api/users/{id}/settings'
+    regex: '^(?|/api/users/([^/]+)/settings)$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      GET:
+        description: 'Get the settings of a user.'
+        responses:
+          200:
+            - context: UserSettingsGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  bio:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  email:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  file_meta_tag_camera_model:
+                    type: bool
+                  image_expiration:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  image_keep_exif:
+                    type: bool
+                  is_admin:
+                    type: bool
+                  is_manager:
+                    type: bool
+                  is_private:
+                    type: bool
+                  language:
+                    type: string
+                  name:
+                    type: string
+                  newsletter_subscribe:
+                    type: bool
+                  palette_handle:
+                    type: string
+                  show_nsfw_listings:
+                    type: bool
+                  status:
+                    type: string
+                  timezone:
+                    type: string
+                  username:
+                    type: string
+                  website:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  avatar:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          url:
+                            type: string
+                  background:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          url:
+                            type: string
+                          medium:
+                            type: 'array#map'
+                            parameters:
+                              url:
+                                type: string
+          403:
+            - context: 'RequireNotSelf variable:id'
+          404:
+            - context: UserSettingsGet
+      PATCH:
+        description: 'Update user settings'
+        request:
+          headers:
+            - 'Content-Type: application/json'
+          body:
+            type: 'array#map'
+            parameters:
+              bio:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              email:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+              file_meta_tag_camera_model:
+                required: false
+                type: bool
+              image_expiration:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+                    regex: '^(?:PT5M|PT15M|PT30M|PT1H|PT3H|PT6H|PT12H|P1D|P2D|P3D|P4D|P5D|P6D|P1W|P2W|P3W|P1M|P2M|P3M|P4M|P5M|P6M|P1Y)$'
+              image_keep_exif:
+                required: false
+                type: bool
+              is_manager:
+                required: false
+                type: bool
+              is_private:
+                required: false
+                type: bool
+              language:
+                required: false
+                type: string
+              name:
+                required: false
+                type: string
+              newsletter_subscribe:
+                required: false
+                type: bool
+              palette_handle:
+                required: false
+                type: string
+                regex: '^(?:system|blanco|dark|flickr|imgur|deviantart|lush|graffiti|abstract|cheers|cmyk)$'
+              show_nsfw_listings:
+                required: false
+                type: bool
+              status:
+                required: false
+                type: string
+                regex: '^(?:valid|awaiting\-confirmation|awaiting\-email|banned)$'
+              timezone:
+                required: false
+                type: string
+              username:
+                required: false
+                type: string
+              website:
+                required: false
+                type: union
+                parameters:
+                  - type: 'null'
+                  - type: string
+        responses:
+          200:
+            - context: UserSettingsPatch
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  bio:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  email:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  file_meta_tag_camera_model:
+                    type: bool
+                  image_expiration:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  image_keep_exif:
+                    type: bool
+                  is_admin:
+                    type: bool
+                  is_manager:
+                    type: bool
+                  is_private:
+                    type: bool
+                  language:
+                    type: string
+                  name:
+                    type: string
+                  newsletter_subscribe:
+                    type: bool
+                  palette_handle:
+                    type: string
+                  show_nsfw_listings:
+                    type: bool
+                  status:
+                    type: string
+                  timezone:
+                    type: string
+                  username:
+                    type: string
+                  website:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  avatar:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          url:
+                            type: string
+                  background:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                        parameters:
+                          url:
+                            type: string
+                          medium:
+                            type: 'array#map'
+                            parameters:
+                              url:
+                                type: string
+          403:
+            - context: 'RequireNotSelf variable:id'
+            - context: UserSettingsPatch
+          404:
+            - context: UserSettingsPatch

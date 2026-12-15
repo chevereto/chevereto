@@ -10,6 +10,7 @@
  */
 
 use Chevereto\Legacy\G\Handler;
+use function Chevereto\Legacy\G\redirect;
 
 return function (Handler $handler) {
     if (! $handler::cond('api_enabled') || $handler->isRequestLevel(2)) {
@@ -17,5 +18,5 @@ return function (Handler $handler) {
 
         return;
     }
-    $handler::setVar('pre_doctitle', _s('API version %s', '1.1'));
+    redirect('/api.html');
 };

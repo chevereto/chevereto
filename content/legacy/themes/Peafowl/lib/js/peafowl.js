@@ -12,12 +12,19 @@ $(function () {
         url: PF.obj.config.json_api,
         cache: false,
         dataType: "json",
-        data: { auth_token: PF.obj.config.auth_token }
+        beforeSend: function(xhr) {
+            if (!this.crossDomain) {
+                xhr.setRequestHeader("X-CSRF-Token", PF.obj.config.csrf_token);
+            }
+        }
     };
     if (typeof PF.obj.config.session_id !== typeof undefined) {
         ajaxSetup.data.session_id = PF.obj.config.session_id;
     }
     $.ajaxSetup(ajaxSetup);
+
+    // Rich text editors outside modals (modal editors init on modal call)
+    PF.fn.richText.init(document, true);
 
     /**
      * WINDOW LISTENERS
@@ -169,7 +176,7 @@ $(function () {
 
     // Close the opened pop-boxes on HTML click
     $(document).on("click", "html", function () {
-        PF.fn.close_pops();
+        PF.fn.close_pops(PF.fn.isDevice(["phone", "phablet"]));
     });
 
     // Keydown numeric input (prevents non numeric keys)
@@ -223,14 +230,14 @@ $(function () {
         }
     });
 
-    // Fix the auth_token inputs
+    // Fix the csrf_token inputs
     $("form[method=post]").each(function () {
-        if (!$("input[name=auth_token]", this).exists()) {
+        if (!$("input[name=csrf_token]", this).exists()) {
             $(this).append(
                 $("<input>", {
                     type: "hidden",
-                    name: "auth_token",
-                    value: PF.obj.config.auth_token
+                    name: "csrf_token",
+                    value: PF.obj.config.csrf_token
                 })
             );
         }
@@ -280,6 +287,7 @@ $(function () {
             $combo.children(".switch-combo").hide();
         }
 
+        var comboValue = $("option:selected", this).attr("value") || "";
         var $combo_container = $(
             "#" +
             $(this)
@@ -287,7 +295,7 @@ $(function () {
                 .data("combo")
         ),
             $combo_target = $(
-                "[data-combo-value~=" + $("option:selected", this).attr("value") + "]",
+                '[data-combo-value~="' + comboValue + '"]',
                 $combo_container
             );
 
@@ -333,7 +341,7 @@ $(function () {
     $(document).on("keyup", ":input", function (e) {
         $(".input-warning", $(this).closest(".input-label")).html("");
     });
-    $(document).on("blur", ":input", function () {
+    $(document).on("blur", ":input:not(button)", function () {
         var this_val = $.trim($(this).prop("value"));
         $(this).prop("value", this_val);
     });
@@ -399,7 +407,6 @@ $(function () {
      * -------------------------------------------------------------------------------------------------
      */
 
-    // Call plain simple HTML modal
     $(document).on("click", "[data-modal=simple],[data-modal=html]", function () {
         var $target = $(
             "[data-modal=" + $(this).data("target") + "], #" + $(this).data("target")
@@ -407,11 +414,25 @@ $(function () {
         PF.fn.modal.call({ template: $target.html(), buttons: false });
     });
 
-    // Prevent modal submit form since we only use the form in the modal to trigger HTML5 validation
     $(document).on("submit", PF.obj.modal.selectors.root + " form", function (e) {
-        if ($(this).data("prevented")) return false; // Don't send the form if is prevented
-        if (typeof $(this).attr("method") !== "undefined") return; // Don't bind anything extra if is normal form
-        return false; // Prevent default form handling
+        if ($(this).data("prevented")) return false;
+        if (typeof $(this).attr("method") !== "undefined") {
+            $(this).data("beforeunload", "continue");
+            return;
+        }
+        return false;
+    });
+
+    $(document).on("change", PF.obj.modal.selectors.root + " :input", function (e) {
+        var error = $(this).data("validityError");
+        if (typeof error === "undefined") {
+            return;
+        }
+        this.setCustomValidity(
+            $(this).data("validityValue") === $(this).val()
+            ? error
+            : ""
+        );
     });
 
     // Form/editable/confirm modal
@@ -450,12 +471,20 @@ $(function () {
                 submit_done_msg = $target.data("submit-done"),
                 ajax = {
                     url:
-                        $target.data("ajax-url") ||
-                        (typeof $target.data("is-xhr") !== typeof undefined
+                        $this.data("ajax-url")
+                        || $target.data("ajax-url")
+                        || (typeof $target.data("is-xhr") !== typeof undefined
                             ? PF.obj.config.json_api
                             : null),
+                    type: $this.data("ajax-method")
+                        || $target.data("ajax-method")
+                        || null,
+                    // TODO: Pending take over to "application/json" default
+                    contentType: $this.data("ajax-content-type")
+                        || $target.data("ajax-content-type") || "application/x-www-form-urlencoded; charset=UTF-8",
                     deferred: window[$target.data("ajax-deferred")]
                 };
+                console.log('THE AJAX', ajax)
 
             if (typeof submit_function !== "function" && $target.data("submit-fn")) {
                 var submit_fn_split = $target.data("submit-fn").split(".");
@@ -740,9 +769,6 @@ $(function () {
      * -------------------------------------------------------------------------------------------------
      */
     $(document).on("click", "#menu-fullscreen .fullscreen, [data-action=top-bar-menu-full]", function (e) {
-        if($(e.target).is("#pop-box-mask")) {
-            return;
-        }
         var hasClass = $("[data-action=top-bar-menu-full]", "#top-bar").hasClass(
             "current"
         );
@@ -775,6 +801,30 @@ $(function () {
             $(".top-bar").css("position", "absolute");
         }
         $("[data-action=top-bar-search]", ".top-bar").addClass("hidden");
+    });
+
+    $(document).on("keydown", function (e) {
+        var event = e.originalEvent;
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+        if (
+            $(e.target).is(":input, [contenteditable], [contenteditable] *") ||
+            $("#fullscreen-modal:visible").exists()
+        ) {
+            return;
+        }
+        var $input = $("[data-action=top-bar-search-input]:visible input", ".top-bar").first();
+        if ($input.exists()) {
+            e.preventDefault();
+            $input.focus();
+            return;
+        }
+        var $button = $("[data-action=top-bar-search]:visible", ".top-bar").first();
+        if ($button.exists()) {
+            e.preventDefault();
+            $button.trigger("click");
+        }
     });
 
     $(document).on("click", ".input-search .icon--search", function (e) {
@@ -834,6 +884,12 @@ $(function () {
                 PF.fn.isDevice(["phone", "phablet"]) &&
                 (e.type == "mouseenter" || $(this).hasClass("pop-btn-desktop"))
             ) {
+                return;
+            }
+
+            // Clicks inside a closed pop-box are programmatic (keyboard shortcuts): don't open it
+            var $target_box = $(e.target).closest(".pop-box");
+            if ($target_box.exists() && !$target_box.is(":visible")) {
                 return;
             }
 
@@ -912,8 +968,7 @@ $(function () {
                 return;
             }
 
-            $(".pop-box:visible")
-                .not($pop_box)
+            PF.fn.popBoxLayer($(".pop-box:visible").not($pop_box), false)
                 .hide()
                 .closest(".pop-btn")
                 .removeClass("opened");
@@ -937,7 +992,7 @@ $(function () {
                                 $(".pop-box-inner", $pop_box)
                                     .toggleClass("pop-box-menucols", i > 1);
                                 fixMargin();
-                                if($pop_box.is_in_viewport() && $pop_box.height() < $(window).height()*.8) {
+                                if($pop_box.is_in_viewport() && $pop_box.height() < $(window).height()*.7) {
                                     break;
                                 }
                                 if(i !== max_cols) {
@@ -990,14 +1045,13 @@ $(function () {
                     parseInt($(".top-bar").css("margin-bottom")) +
                     "px";
                 if ($pop_box.is(":visible")) {
-                    $("#pop-box-mask").css({ opacity: 0 });
+                    $pop_box.addClass("pop-box--closing");
                     $pop_box.css({ transform: "none" });
                     if ($this.closest(PF.fn.topMenu.vars.menu).exists()) {
                         $(".top-bar").css({ transform: "none" });
                     }
                     setTimeout(function () {
-                        $pop_box.hide().attr("style", "");
-                        $("#pop-box-mask").remove();
+                        PF.fn.popBoxLayer($pop_box, false).hide().attr("style", "");
                         callback($pop_box);
                         if ($this.closest(PF.fn.topMenu.vars.menu).exists()) {
                             $(PF.fn.topMenu.vars.menu).css({
@@ -1018,21 +1072,10 @@ $(function () {
                         $pop_box.find(".pop-box-inner").css("height", "");
                     }, PF.obj.config.animation.normal);
                 } else {
-                    $("#pop-box-mask").remove();
-                    $pop_box.parent().prepend(
-                        $("<div/>", {
-                            id: "pop-box-mask",
-                            class: "fullscreen black"
-                        }).css({
-                            zIndex: 400,
-                            display: "block"
-                        })
-                    );
                     PF.fn.topMenu.vars.scrollTop = $(PF.fn.topMenu.vars.menu).scrollTop();
                     setTimeout(function () {
-                        $("#pop-box-mask").css({ opacity: 1 });
                         setTimeout(function () {
-                            $pop_box.show().css({
+                            PF.fn.popBoxLayer($pop_box, true).show().css({
                                 bottom: "-" + pop_box_h,
                                 maxHeight: "100%",
                                 zIndex: 1000,
@@ -1069,6 +1112,15 @@ $(function () {
                         }, 1);
                     }, 1);
                 }
+            } else if ($pop_box.closest(".list-item").exists()) {
+                // List items clip (overflow + contain: paint), lift to the top layer
+                if ($pop_box.is(":visible")) {
+                    PF.fn.popBoxLayer($pop_box, false).hide().attr("style", "");
+                } else {
+                    PF.fn.popBoxLayer($pop_box.addClass("pop-box--layer"), true).show();
+                    PF.fn.popBoxPlace($pop_box);
+                }
+                callback($pop_box);
             } else {
                 $pop_box[$pop_box.is(":visible") ? "hide" : "show"](0, function () {
                     callback($pop_box);
@@ -1090,7 +1142,7 @@ $(function () {
                 return;
             }
 
-            $pop_box
+            PF.fn.popBoxLayer($pop_box, false)
                 .hide()
                 .closest(".pop-btn")
                 .removeClass("opened");
@@ -1245,9 +1297,71 @@ $(function () {
     });
     Clipboard.on("success", function (e) {
         var $target = $(e.trigger.getAttribute("data-action-target"));
-        $target.highlight();
         e.clearSelection();
+        $target.highlight();
+        if ($target.is(":input")) {
+            $target.trigger("focus");
+            $target[0].select();
+        } else if ($target.exists()) {
+            var range = document.createRange();
+            range.selectNodeContents($target[0]);
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+        var $trigger = $(e.trigger);
+        if (!$trigger.is("[data-action=copy]")) {
+            return;
+        }
+        var $icon = $trigger.find("i").first();
+        if (!$icon.exists()) {
+            return;
+        }
+        if (typeof $icon.data("copy-icon") === typeof undefined) {
+            $icon.data("copy-icon", $icon.attr("class"));
+        }
+        clearTimeout($icon.data("copy-timeout"));
+        $icon.attr("class", "fa-regular fa-circle-check");
+        $icon.data("copy-timeout", setTimeout(function () {
+            $icon.attr("class", $icon.data("copy-icon"));
+        }, 1000));
     });
+
+    // Reserve room in the field for the overlaid .input-action button(s)
+    if (typeof ResizeObserver !== typeof undefined) {
+        var inputActionObserver = new ResizeObserver(function (entries) {
+            entries.forEach(function (entry) {
+                var $button = $(entry.target);
+                var $field = $button.prevAll("input, textarea").first();
+                if (!$field.exists()) {
+                    return;
+                }
+                var width = 0;
+                $button.parent().children(".input-action").each(function () {
+                    width = Math.max(width, this.offsetWidth);
+                });
+                if (width === 0) {
+                    return;
+                }
+                $field[0].style.setProperty("--inputActionSpace", width + 14 + "px");
+            });
+        });
+        var observeInputActions = function (context) {
+            $(context).find(".input-action").addBack(".input-action").each(function () {
+                inputActionObserver.observe(this);
+            });
+        };
+        observeInputActions(document.body);
+        new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                mutation.addedNodes.forEach(function (node) {
+                    if (node.nodeType === 1) {
+                        observeInputActions(node);
+                    }
+                });
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
 
     $(window).on("fullscreenchange", function () {
         $("html").toggleClass("--fullscreen", document.fullscreenElement !== null);
@@ -1292,24 +1406,11 @@ PF.obj.l10n = {};
  * Get lang string by key
  * @argument string (lang key string)
  */
-// pf: get_pf_lang
 PF.fn._s = function (string, s) {
-    var string;
     if (typeof string == "undefined") {
         return string;
     }
-    if (
-        typeof PF.obj.l10n !== "undefined" &&
-        typeof PF.obj.l10n[string] !== "undefined"
-    ) {
-        string = PF.obj.l10n[string][0];
-        if (typeof string == "undefined") {
-            string = string;
-        }
-    } else {
-        string = string;
-    }
-    string = string.toString();
+    string = PF.fn.translator().gettext(string).toString();
     if (typeof s !== "undefined") {
         string = sprintf(string, s);
     }
@@ -1317,15 +1418,7 @@ PF.fn._s = function (string, s) {
 };
 
 PF.fn._n = function (singular, plural, n) {
-    var string;
-    if (
-        typeof PF.obj.l10n !== "undefined" &&
-        typeof PF.obj.l10n[singular] !== "undefined"
-    ) {
-        string = PF.obj.l10n[singular][n == 1 ? 0 : 1];
-    } else {
-        string = n == 1 ? singular : plural;
-    }
+    var string = PF.fn.translator().ngettext(singular, plural, n);
     string = typeof string == "undefined" ? singular : string.toString();
     if (typeof n !== "undefined") {
         string = sprintf(string, n);
@@ -1334,24 +1427,231 @@ PF.fn._n = function (singular, plural, n) {
 };
 
 /**
- * Extend Peafowl lang
- * Useful to add or replace strings
- * @argument strings obj
+ * Get lang string by context and key
  */
-// pf: extend_pf_lang
-PF.fn.extend_lang = function (strings) {
-    $.each(PF.obj.lang_strings, function (i, v) {
-        if (typeof strings[i] !== "undefined") {
-            $.extend(PF.obj.lang_strings[i], strings[i]);
+PF.fn._p = function (context, string, s) {
+    if (typeof string == "undefined") {
+        return string;
+    }
+    string = PF.fn.translator().pgettext(context, string).toString();
+    if (typeof s !== "undefined") {
+        string = sprintf(string, s);
+    }
+    return string;
+};
+
+PF.fn._np = function (context, singular, plural, n) {
+    var string = PF.fn.translator().npgettext(context, singular, plural, n);
+    string = typeof string == "undefined" ? singular : string.toString();
+    if (typeof n !== "undefined") {
+        string = sprintf(string, n);
+    }
+    return string;
+};
+
+/**
+ * Translator
+ * -------------------------------------------------------------------------------------------------
+ * Port of gettext/translator (JS) adapted to the shape of Chevere\Translate\Translator::getIterator()
+ * { domain: string, "plural-forms": { domain: "nplurals=N; plural=EXPR;" }, dictionary: { domain: { context: { original: translation } } } }
+ */
+PF.fn.Translator = class {
+    constructor(l10n) {
+        this.dictionary = {};
+        this.plurals = {};
+        this.domain = undefined;
+        if (l10n) {
+            this.load(l10n);
         }
-    });
+    }
+
+    load(l10n) {
+        const dictionary = l10n.dictionary || {};
+        const pluralForms = l10n["plural-forms"] || {};
+        if (this.domain === undefined) {
+            this.domain = l10n.domain;
+        }
+        Object.keys(dictionary).forEach((domain) => {
+            if (this.dictionary[domain]) {
+                this.mergeTranslations(this.dictionary[domain], dictionary[domain]);
+                return;
+            }
+            this.dictionary[domain] = dictionary[domain];
+        });
+        Object.keys(pluralForms).forEach((domain) => {
+            if (!pluralForms[domain] || this.plurals[domain]) {
+                return;
+            }
+            const plural = pluralForms[domain].split(";", 2);
+            this.plurals[domain] = {
+                count: parseInt(plural[0].replace("nplurals=", "")),
+                code: plural[1].replace("plural=", "return ") + ";"
+            };
+        });
+        return this;
+    }
+
+    mergeTranslations(translations, newTranslations) {
+        for (let context in newTranslations) {
+            if (!translations[context]) {
+                translations[context] = newTranslations[context];
+                continue;
+            }
+            for (let original in newTranslations[context]) {
+                translations[context][original] = newTranslations[context][original];
+            }
+        }
+    }
+
+    defaultDomain(domain) {
+        this.domain = domain;
+        return this;
+    }
+
+    gettext(original, ...args) {
+        return this.format(this.translate(undefined, undefined, original), ...args);
+    }
+
+    ngettext(original, plural, counter, ...args) {
+        return this.format(this.translatePlural(undefined, undefined, original, plural, counter), ...args);
+    }
+
+    dngettext(domain, original, plural, counter, ...args) {
+        return this.format(this.translatePlural(domain, undefined, original, plural, counter), ...args);
+    }
+
+    npgettext(context, original, plural, counter, ...args) {
+        return this.format(this.translatePlural(undefined, context, original, plural, counter), ...args);
+    }
+
+    pgettext(context, original, ...args) {
+        return this.format(this.translate(undefined, context, original), ...args);
+    }
+
+    dgettext(domain, original, ...args) {
+        return this.format(this.translate(domain, undefined, original), ...args);
+    }
+
+    dpgettext(domain, context, original, ...args) {
+        return this.format(this.translate(domain, context, original), ...args);
+    }
+
+    dnpgettext(domain, context, original, plural, counter, ...args) {
+        return this.format(this.translatePlural(domain, context, original, plural, counter), ...args);
+    }
+
+    __(original, ...args) {
+        return this.gettext(original, ...args);
+    }
+
+    __n(original, plural, value, ...args) {
+        return this.ngettext(original, plural, value, ...args);
+    }
+
+    __p(context, original, ...args) {
+        return this.pgettext(context, original, ...args);
+    }
+
+    __d(domain, original, ...args) {
+        return this.dgettext(domain, original, ...args);
+    }
+
+    __dn(domain, original, plural, counter, ...args) {
+        return this.dngettext(domain, original, plural, counter, ...args);
+    }
+
+    __dp(domain, context, original, ...args) {
+        return this.dpgettext(domain, context, original, ...args);
+    }
+
+    __np(context, original, plural, value, ...args) {
+        return this.npgettext(context, original, plural, value, ...args);
+    }
+
+    __dnp(domain, context, original, plural, value, ...args) {
+        return this.dnpgettext(domain, context, original, plural, value, ...args);
+    }
+
+    format(text, ...args) {
+        if (!args.length) {
+            return text;
+        }
+        if (typeof args[0] === "object") {
+            Object.keys(args[0]).forEach((search) => {
+                text = text.split(search).join(args[0][search]);
+            });
+            return text;
+        }
+        return text.replace(/(%[sd])/g, function (match) {
+            if (!args.length) {
+                return match;
+            }
+            switch (match) {
+                case "%s":
+                    return args.shift();
+                case "%d":
+                    return parseFloat(args.shift());
+            }
+        });
+    }
+
+    translate(domain, context, original) {
+        const translation = this.getTranslation(domain, context, original);
+        return translation && translation[0] ? translation[0] : original;
+    }
+
+    translatePlural(domain, context, original, plural, counter) {
+        const translation = this.getTranslation(domain, context, original);
+        const index = this.getPluralIndex(domain, counter, translation === undefined);
+        return translation && translation[index]
+            ? translation[index]
+            : index === 0 ? original : plural;
+    }
+
+    getTranslation(domain, context, original) {
+        domain = domain || this.domain;
+        context = context || "";
+        if (
+            !this.dictionary[domain] ||
+            !this.dictionary[domain][context] ||
+            !this.dictionary[domain][context][original]
+        ) {
+            return undefined;
+        }
+        const translation = this.dictionary[domain][context][original];
+        return Array.isArray(translation) ? translation : [translation];
+    }
+
+    getPluralIndex(domain, value, fallback) {
+        domain = domain || this.domain;
+        if (fallback || !this.plurals[domain]) {
+            return value == 1 ? 0 : 1;
+        }
+        if (!this.plurals[domain].fn) {
+            this.plurals[domain].fn = new Function("n", this.plurals[domain].code);
+        }
+        return this.plurals[domain].fn.call(this, value) + 0;
+    }
+};
+
+/**
+ * Translator instance for PF.obj.l10n (rebuilt when PF.obj.l10n gets replaced)
+ */
+PF.fn.translator = function () {
+    if (
+        typeof PF.obj.translator === "undefined" ||
+        PF.obj.translator.source !== PF.obj.l10n
+    ) {
+        PF.obj.translator = new PF.fn.Translator(PF.obj.l10n);
+        PF.obj.translator.source = PF.obj.l10n;
+    }
+    return PF.obj.translator;
 };
 
 /**
  * HELPER FUNCTIONS
  * -------------------------------------------------------------------------------------------------
  */
-
 PF.fn.get_url_vars = function () {
     var match,
         pl = /\+/g, // Regex for replacing addition symbol with a space
@@ -1622,21 +1922,23 @@ Object.size = function (obj) {
 /**
  * Flatten an object
  */
-Object.flatten = function (obj, prefix) {
-    if (typeof prefix == "undefined") {
-        var prefix = "";
-    }
-    var result = {};
-    $.each(obj, function (key, value) {
-        if (value !== null && typeof value == "object") {
-            result = $.extend({}, result, Object.flatten(value, prefix + key + "_"));
-        } else {
-            result[prefix + key] = value;
-        }
-    });
+Object.defineProperty(Object.prototype, "flatten", {
+  value: function (sep = "_", prefix = "", result = {}) {
+    for (const [key, value] of Object.entries(this)) {
+      const newKey = prefix ? `${prefix}${sep}${key}` : key;
 
+      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+        value.flatten(sep, newKey, result);
+      } else {
+        result[newKey] = value;
+      }
+    }
     return result;
-};
+  },
+  enumerable: false,
+  configurable: true,
+  writable: true,
+});
 
 /**
  * Tells if the string is a number or not
@@ -1710,12 +2012,13 @@ String.prototype.getRounded = function (precision, mode) {
  */
 String.prototype.getBytes = function () {
     var units = ["KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"],
-        suffix = this.toUpperCase().substr(-2);
-    if (units.indexOf(suffix) == -1) {
-        return this;
+        suffix = this.toUpperCase().slice(-2),
+        index = units.indexOf(suffix);
+    if (index === -1) {
+        return undefined;
     }
-    var pow_factor = units.indexOf(suffix) + 1;
-    return parseFloat(this) * Math.pow(1000, pow_factor);
+
+    return parseFloat(this) * Math.pow(1000, index + 1);
 };
 
 /**
@@ -1779,6 +2082,25 @@ Array.prototype.array_unique = function () {
     });
     return result;
 };
+
+PF.fn.setMediaSessionMetadata = function(object) {
+    if (!('mediaSession' in navigator) || !object) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+        title: object.display.title,
+        artwork: [
+            {
+                src: object.thumb.url,
+                sizes: object.thumb.width + 'x' + object.thumb.height,
+                type: object.thumb.mime
+            },
+            {
+                src: object.display.url,
+                sizes: object.display.width + 'x' + object.display.height,
+                type: object.display.mime
+            }
+        ]
+    });
+}
 
 PF.fn.parseQueryString = function (querystring) {
     var obj = {};
@@ -2271,11 +2593,12 @@ PF.fn.bindtipTip = function ($target, options) {
  * Note: It relies in that you save a serialized data to the
  */
 PF.fn.form_modal_has_changed = function () {
-    if ($(PF.obj.modal.selectors.root).is(":hidden")) return;
-    if (typeof $("html").data("modal-form-values") == typeof undefined) return;
+    if ($(PF.obj.modal.selectors.root).is(":hidden")) return false;
+    if (!$("form", PF.obj.modal.selectors.root).exists()) return false;
+    if (typeof $("html").data("modal-form-values") == typeof undefined) return false;
     var data_stored = $("html").data("modal-form-values");
     var data_modal = PF.fn.parseQueryString(
-        $(":input:visible", PF.obj.modal.selectors.root).serialize()
+        $(":input:visible, " + PF.fn.richText.selector, PF.obj.modal.selectors.root).serialize()
     );
     var has_changed = false;
     var keys = $.extend({}, data_stored, data_modal);
@@ -2286,6 +2609,302 @@ PF.fn.form_modal_has_changed = function () {
         }
     }
     return has_changed;
+};
+
+/**
+ * Rich text editor (Quill) for textarea[data-rich-text]
+ * The textarea is kept (hidden) and synced with the editor semantic HTML,
+ * so forms keep reading its value.
+ * The server sanitizes the HTML on save and on display.
+ */
+PF.obj.richText = {
+    formats: ["header", "bold", "italic", "blockquote", "code-block", "link", "list"],
+    toolbar: [
+        [{ header: [3, 4, 5, 6, false] }],
+        ["bold", "italic"],
+        ["blockquote", "code-block", "link"],
+        [{ list: "ordered" }, { list: "bullet" }],
+        ["undo", "redo"],
+        ["clean"],
+    ],
+    icons: {
+        undo: '<svg viewbox="0 0 18 18"><polygon class="ql-fill ql-stroke" points="6 10 4 12 2 10 6 10"></polygon><path class="ql-stroke" d="M8.09,13.91A4.6,4.6,0,0,0,9,14,5,5,0,1,0,4,9"></path></svg>',
+        redo: '<svg viewbox="0 0 18 18"><polygon class="ql-fill ql-stroke" points="12 10 14 12 16 10 12 10"></polygon><path class="ql-stroke" d="M9.91,13.91A4.6,4.6,0,0,1,9,14a5,5,0,1,1,5-5"></path></svg>',
+    },
+};
+PF.fn.richText = {
+    selector: "textarea[data-rich-text]",
+    isReady: false,
+    isAvailable: function () {
+        return typeof Quill !== "undefined";
+    },
+    setup: function () {
+        if (this.isReady) {
+            return;
+        }
+        var icons = Quill.import("ui/icons");
+        $.each(PF.obj.richText.icons, function (name, svg) {
+            icons[name] = svg;
+        });
+        this.isReady = true;
+    },
+    // Same detection as the server: editor HTML always starts with a block
+    isHtml: function (value) {
+        return /^\s*<(?:p|h[1-6]|ol|ul|blockquote|pre)[\s>]/i.test(value || "");
+    },
+    getHtml: function (quill) {
+        if (quill.getText().trim().length === 0) {
+            return "";
+        }
+        var html = quill
+            .getSemanticHTML()
+            .replace(/&nbsp;|\u00a0/g, " ")
+            .trim();
+        return this.linkifyHtml(html);
+    },
+    // Links URLs left unlinked (e.g. a typed URL saved without a trailing space)
+    linkifyHtml: function (html) {
+        var template = document.createElement("template");
+        template.innerHTML = html;
+        var walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+        var nodes = [];
+        while (walker.nextNode()) {
+            if (!walker.currentNode.parentNode.closest("a, code, pre")) {
+                nodes.push(walker.currentNode);
+            }
+        }
+        var re = new RegExp(this.urlPattern.source, "gi");
+        nodes.forEach(function (node) {
+            var text = node.nodeValue;
+            var fragment = document.createDocumentFragment();
+            var last = 0;
+            var match;
+            re.lastIndex = 0;
+            while ((match = re.exec(text))) {
+                var url = match[0].replace(PF.fn.richText.urlTrailing, "");
+                fragment.appendChild(document.createTextNode(text.slice(last, match.index)));
+                var a = document.createElement("a");
+                a.href = PF.fn.richText.toHref(url);
+                a.rel = "noopener noreferrer";
+                a.target = "_blank";
+                a.textContent = url;
+                fragment.appendChild(a);
+                last = match.index + url.length;
+                re.lastIndex = last;
+            }
+            if (last === 0) {
+                return;
+            }
+            fragment.appendChild(document.createTextNode(text.slice(last)));
+            node.parentNode.replaceChild(fragment, node);
+        });
+        return template.innerHTML;
+    },
+    urlPattern: /(?:https?:\/\/|www\.)[^\s<>]+/gi,
+    urlTrailing: /[.,;:!?'")\]]+$/,
+    toHref: function (url) {
+        return /^www\./i.test(url) ? "http://" + url : url;
+    },
+    // Links URLs in pasted/loaded text (skips text already inside a link or code)
+    linkMatcher: function (node, delta) {
+        if (node.parentNode && node.parentNode.closest && node.parentNode.closest("a, code, pre")) {
+            return delta;
+        }
+        var Delta = Quill.import("delta");
+        var result = new Delta();
+        delta.ops.forEach(function (op) {
+            if (typeof op.insert !== "string" || (op.attributes && op.attributes.link)) {
+                result.push(op);
+                return;
+            }
+            var text = op.insert;
+            var last = 0;
+            var match;
+            var re = new RegExp(PF.fn.richText.urlPattern.source, "gi");
+            while ((match = re.exec(text))) {
+                var url = match[0].replace(PF.fn.richText.urlTrailing, "");
+                if (match.index > last) {
+                    result.insert(text.slice(last, match.index), op.attributes);
+                }
+                result.insert(url, $.extend({}, op.attributes, { link: PF.fn.richText.toHref(url) }));
+                last = match.index + url.length;
+                re.lastIndex = last;
+            }
+            if (last < text.length) {
+                result.insert(text.slice(last), op.attributes);
+            }
+        });
+        return result;
+    },
+    // Links the URL just before a typed whitespace/newline
+    autoLink: function (quill, delta, source) {
+        if (source !== "user") {
+            return;
+        }
+        var ops = delta.ops;
+        var last = ops[ops.length - 1];
+        if (!last || typeof last.insert !== "string" || !/^\s$/.test(last.insert)) {
+            return;
+        }
+        var index = ops.length > 1 && ops[0].retain ? ops[0].retain : 0;
+        var offset = quill.getLine(index)[1];
+        var before = quill.getText(index - offset, offset);
+        var match = /(?:^|\s)((?:https?:\/\/|www\.)\S+)$/i.exec(before);
+        if (!match) {
+            return;
+        }
+        var url = match[1].replace(this.urlTrailing, "");
+        var start = index - match[1].length;
+        if (url === "" || quill.getFormat(start, url.length).link) {
+            return;
+        }
+        quill.formatText(start, url.length, "link", this.toHref(url), "user");
+    },
+    init: function (context, onlyVisible) {
+        if (!this.isAvailable()) {
+            return;
+        }
+        this.setup();
+        var $textareas = $(this.selector, context || document);
+        if (onlyVisible) {
+            $textareas = $textareas.filter(":visible");
+        }
+        $textareas.each(function () {
+            PF.fn.richText.attach(this);
+        });
+    },
+    attach: function (textarea) {
+        var $textarea = $(textarea);
+        // Modal templates may carry the editor UI from a previous instance
+        $textarea.siblings("[data-rich-text-ui]").remove();
+        var $ui = $('<div class="rich-text-editor" data-rich-text-ui><div></div></div>');
+        $textarea
+            .addClass("rich-text-source")
+            .attr({ tabindex: "-1", "aria-hidden": "true" })
+            .after($ui);
+        var quill = new Quill($ui.children().get(0), {
+            theme: "snow",
+            formats: PF.obj.richText.formats,
+            placeholder: $textarea.attr("placeholder") || "",
+            modules: {
+                toolbar: {
+                    container: PF.obj.richText.toolbar,
+                    handlers: {
+                        undo: function () {
+                            this.quill.history.undo();
+                        },
+                        redo: function () {
+                            this.quill.history.redo();
+                        },
+                    },
+                },
+                history: {
+                    userOnly: true,
+                },
+            },
+        });
+        quill.clipboard.addMatcher(Node.TEXT_NODE, PF.fn.richText.linkMatcher);
+        var value = $textarea.val();
+        if (value !== "") {
+            if (this.isHtml(value)) {
+                quill.setContents(quill.clipboard.convert({ html: value }), "silent");
+            } else {
+                quill.setText(value, "silent");
+            }
+        }
+        quill.on("text-change", function (delta, oldDelta, source) {
+            PF.fn.richText.autoLink(quill, delta, source);
+            textarea.value = PF.fn.richText.getHtml(quill);
+            $textarea.trigger("input");
+        });
+        // Keep keys/paste inside the editor from reaching document handlers
+        // (hotkeys, modal Enter submit, paste upload). Ctrl/Cmd+Enter still submits.
+        $(quill.root).on("keydown keyup keypress paste", function (e) {
+            var event = e.originalEvent || e;
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                return;
+            }
+            if (e.type === "keyup" && event.key === "Escape") {
+                quill.blur();
+            }
+            e.stopPropagation();
+        });
+        if (textarea.id) {
+            $("label[for='" + textarea.id + "']", $textarea.closest("form, " + PF.obj.modal.selectors.root + ", body"))
+                .off("click.richText")
+                .on("click.richText", function (e) {
+                    e.preventDefault();
+                    quill.focus();
+                });
+        }
+        $textarea.data("quill", quill);
+        return quill;
+    },
+    // Safe HTML for displaying a (rich) text value: legacy plain text gets
+    // encoded, rich text gets rebuilt from an allowlist (the server sanitizes
+    // it too, this is defense in depth for responses rendered client side)
+    toSafeHtml: function (value) {
+        if (!value) {
+            return "";
+        }
+        if (!this.isHtml(value)) {
+            return PF.fn.nl2br(PF.fn.htmlEncode(value));
+        }
+        var allowed = /^(H3|H4|H5|H6|P|B|STRONG|I|EM|BLOCKQUOTE|CODE|PRE|A|UL|OL|LI|BR)$/;
+        var dropped = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|IFRAME|OBJECT|EMBED|SVG|MATH|TEXTAREA|SELECT)$/;
+        var source = new DOMParser().parseFromString(value, "text/html");
+        var target = document.implementation.createHTMLDocument("");
+        var walk = function (from, to) {
+            Array.prototype.forEach.call(from.childNodes, function (node) {
+                if (node.nodeType === 3) {
+                    to.appendChild(target.createTextNode(node.nodeValue));
+                    return;
+                }
+                if (node.nodeType !== 1) {
+                    return;
+                }
+                var name = node.nodeName.toUpperCase();
+                if (dropped.test(name)) {
+                    return;
+                }
+                if (!allowed.test(name)) {
+                    walk(node, to);
+                    return;
+                }
+                var element = target.createElement(name.toLowerCase());
+                if (name === "A") {
+                    var href = node.getAttribute("href") || "";
+                    if (/^mailto:/i.test(href)) {
+                        element.setAttribute("href", href);
+                    } else if (/^https?:\/\//i.test(href)) {
+                        element.setAttribute("href", href);
+                        element.setAttribute("target", "_blank");
+                        element.setAttribute("rel", "nofollow noopener noreferrer");
+                    }
+                }
+                walk(node, element);
+                to.appendChild(element);
+            });
+        };
+        var container = target.createElement("div");
+        walk(source.body, container);
+        return container.innerHTML;
+    },
+};
+
+// Plain text from (rich text) HTML, without rendering it in the document
+PF.fn.htmlToText = function (html) {
+    if (!html) {
+        return "";
+    }
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    $("br", doc.body).each(function () {
+        this.replaceWith(doc.createTextNode("\n"));
+    });
+    $("p, h1, h2, h3, h4, h5, h6, li, blockquote, pre", doc.body).each(function () {
+        this.appendChild(doc.createTextNode("\n"));
+    });
+    return $.trim(doc.body.textContent.replace(/\n{2,}/g, "\n"));
 };
 
 /**
@@ -2338,7 +2957,6 @@ jQuery.fn.shake = function (callback) {
 jQuery.fn.highlight = function (color) {
     if (this.is(":animated") || !this.exists()) return this;
     if (typeof color == "undefined") color = "yellow";
-
     var fadecolor = color;
     var forecolor = "#333";
     switch (color) {
@@ -2354,16 +2972,15 @@ jQuery.fn.highlight = function (color) {
     }
     var base_background_color = $(this).css("background-color");
     var base_foreground_color = $(this).css("color");
-
     $(this)
         .css({
             color: forecolor,
             backgroundColor: fadecolor
         })
-        .delay(100)
+        .delay(300)
         .animate(
             { backgroundColor: base_background_color, color: base_foreground_color },
-            150,
+            600,
             function () {
                 $(this).css({backgroundColor: base_background_color, color: base_foreground_color});
             }
@@ -2513,16 +3130,120 @@ PF.fn.scroll = function (target, callback) {
     );
 };
 
-PF.fn.close_pops = function (e) {
-    $(".pop-box:visible").each(function() {
-        $(this)
-            .hide()
-            .attr("style", "")
-            .closest(".pop-btn")
-            .removeClass("opened")
+/**
+ * Moves the pop-box to the top layer (Popover API) so it escapes any ancestor
+ * stacking context or containing block. Its ::backdrop acts as the mask.
+ */
+PF.fn.popBoxLayer = function ($pop_box, show) {
+    return $pop_box.each(function () {
+        if (typeof this.showPopover !== "function") {
+            return;
+        }
+        if (show) {
+            this.classList.remove("pop-box--closing");
+            this.setAttribute("popover", "manual");
+            if (!this.matches(":popover-open")) {
+                this.showPopover();
+            }
+            return;
+        }
+        if (this.matches(":popover-open")) {
+            this.hidePopover();
+        }
+        this.removeAttribute("popover");
+        this.classList.remove("pop-box--closing", "pop-box--layer", "pop-box--flip");
     });
-    $("body").removeClass("pop-box-show pop-box-show--top");
-    $("#pop-box-mask").remove();
+};
+
+/**
+ * Places a top layer pop-box next to its .pop-btn, flipping above it when
+ * there's no room below and keeping it inside the layout viewport.
+ * Uses document coordinates (absolute in the top layer = initial containing
+ * block) so pinch-zoom, which only moves the visual viewport, can't detach it.
+ */
+PF.fn.popBoxPlace = function ($pop_box) {
+    return $pop_box.each(function () {
+        if (typeof this.showPopover !== "function" || !this.matches(":popover-open")) {
+            return;
+        }
+        var $box = $(this);
+        var rect = $box.closest(".pop-btn")[0].getBoundingClientRect();
+        var sx = window.scrollX;
+        var sy = window.scrollY;
+        var gap = 5;
+        var w = this.offsetWidth;
+        var h = this.offsetHeight;
+        var vw = document.documentElement.clientWidth;
+        var vh = document.documentElement.clientHeight;
+        var alignRight = $box.hasClass("anchor-right") !== ($box.css("direction") === "rtl");
+        $box.css({ position: "absolute", inset: "auto", margin: 0 });
+        // Only !important margin utilities (margin-right-10...) survive the reset
+        var style = getComputedStyle(this);
+        var ml = parseFloat(style.marginLeft) || 0;
+        var mr = parseFloat(style.marginRight) || 0;
+        var left = $box.hasClass("anchor-center")
+            ? rect.left + rect.width / 2 - w / 2 - ml
+            : (alignRight ? rect.right - w - ml - mr : rect.left);
+        var top = rect.bottom + gap;
+        var flip = top + h > vh - gap && rect.top - gap - h >= gap;
+        if (flip) {
+            top = rect.top - gap - h;
+        }
+        $box.toggleClass("pop-box--flip", flip).css({
+            top: sy + top,
+            left: sx + Math.max(gap, Math.min(left, vw - w - ml - mr - gap))
+        });
+    });
+};
+
+// Keep top layer pop-boxes attached to their button on inner scroll/resize
+(function () {
+    var frame;
+    var place = function () {
+        if (frame) {
+            return;
+        }
+        frame = requestAnimationFrame(function () {
+            frame = null;
+            PF.fn.popBoxPlace($(".pop-box--layer:visible"));
+        });
+    };
+    // Document scroll is skipped: absolute top layer boxes already follow the page
+    window.addEventListener("scroll", function (e) {
+        if (e.target !== document) {
+            place();
+        }
+    }, { capture: true, passive: true });
+    window.addEventListener("resize", place, { passive: true });
+})();
+
+PF.fn.close_pops = function (animate) {
+    var $pop_boxes = $(".pop-box:visible");
+    var close = function () {
+        var hasPopOverflow = $("body").is(".pop-box-show, .pop-box-show--top");
+        $pop_boxes.each(function() {
+            PF.fn.popBoxLayer($(this), false)
+                .hide()
+                .attr("style", "")
+                .closest(".pop-btn")
+                .removeClass("opened");
+        });
+        $pop_boxes.find(".pop-box-inner").css("height", "");
+        $("body").removeClass("pop-box-show pop-box-show--top");
+        if (hasPopOverflow && !$(PF.obj.modal.selectors.root).exists()) {
+            $("html,body").removeClass("overflow-hidden");
+        }
+    };
+    if (!animate || !$pop_boxes.exists()) {
+        close();
+        return;
+    }
+    $pop_boxes = $pop_boxes.not(".pop-box--closing");
+    if (!$pop_boxes.exists()) {
+        return;
+    }
+    $pop_boxes.addClass("pop-box--closing").css({ transform: "none" });
+    setTimeout(close, PF.obj.config.animation.normal);
 };
 
 /**
@@ -2544,7 +3265,7 @@ PF.fn.growl = {
      */
     call: function (options) {
         if (typeof options == "undefined") return;
-        if (typeof options == "string") {
+        if (["string", "number"].includes(typeof options)) {
             options = { message: options };
         }
         if (typeof options.message == "undefined") return;
@@ -2693,7 +3414,9 @@ PF.obj.modal = {
         growl_placeholder: "#fullscreen-growl-placeholder"
     },
     ajax: {
-        url: "",
+        url: null,
+        method: "POST",
+        contentType: "application/x-www-form-urlencoded; charset=UTF-8",
         deferred: {}
     },
     locked: false,
@@ -2744,7 +3467,13 @@ PF.fn.modal = {
             button_submit: PF.fn._s("Submit"),
             txt_or: PF.fn._s("or"),
             button_cancel: PF.fn._s("cancel"),
-            ajax: { url: null, data: null, deferred: {} },
+            ajax: {
+                url: options.ajax?.url || null,
+                data: null,
+                type: options.ajax?.type || "POST",
+                contentType: options.ajax?.contentType || "application/x-www-form-urlencoded; charset=UTF-8",
+                deferred: {}
+            },
             confirm: function () { },
             cancel: function () {
                 PF.fn.modal.close();
@@ -2752,6 +3481,7 @@ PF.fn.modal = {
             load: function () { },
             callback: function () { }
         };
+        console.log("MODAL OPTIONS", modal_options)
 
         for (key in modal_options) {
             if (typeof options[key] !== "undefined") {
@@ -2852,11 +3582,11 @@ PF.fn.modal = {
             PF.fn.bindtipTip(this, { content: $(this).data("title") });
         });
 
+        $("html").removeData("modal-form-values");
+
         if (
-            $(
-                ":button, input[type=submit], input[type=reset]",
-                PF.obj.modal.selectors.root
-            ).length > 0
+            $(PF.obj.modal.selectors.btn_container, PF.obj.modal.selectors.root).exists()
+            || $("form", PF.obj.modal.selectors.root).exists()
         ) {
             var $form = $("form", PF.obj.modal.selectors.root);
             if ($form.exists()) {
@@ -2882,39 +3612,37 @@ PF.fn.modal = {
                 });
             } else {
                 $(PF.obj.modal.selectors.box, PF.obj.modal.selectors.root).wrapInner(
-                    "<form data-js><form />"
+                    "<form data-js></form>"
                 );
             }
         }
 
         modal_options.callback();
+        PF.fn.richText.init(PF.obj.modal.selectors.root);
 
-        $(PF.obj.modal.selectors.box).css({
-            transform: "scale(0.7)",
-            opacity: 0,
-            transition: PF.fn.modal.str.transition
-        });
-        $(PF.obj.modal.selectors.root).addClass("--show");
-        setTimeout(function () {
-            $(PF.obj.modal.selectors.root).css({ opacity: 1 });
-            $(PF.obj.modal.selectors.box).css({ transform: "scale(1)", opacity: 1 });
-            if (typeof PFrecaptchaCallback !== typeof undefined) {
-                PFrecaptchaCallback();
-            }
-            setTimeout(function () {
-                $("html").data(
-                    "modal-form-values",
-                    PF.fn.parseQueryString(
-                        $(":input:visible", PF.obj.modal.selectors.root).serialize()
-                    )
-                );
+        PF.fn.modal.animateIn(
+            PF.obj.modal.selectors.root,
+            PF.obj.modal.selectors.box,
+            function () {
+                if (typeof PFrecaptchaCallback !== typeof undefined) {
+                    PFrecaptchaCallback();
+                }
+                PF.fn.modal.styleAware();
+            },
+            function () {
+                if ($("form", PF.obj.modal.selectors.root).exists()) {
+                    $("html").data(
+                        "modal-form-values",
+                        PF.fn.parseQueryString(
+                            $(":input:visible, " + PF.fn.richText.selector, PF.obj.modal.selectors.root).serialize()
+                        )
+                    );
+                }
                 if (typeof modal_options.load == "function") {
                     modal_options.load();
                 }
-                $(PF.obj.modal.selectors.box).css({ transform: ""});
-            }, PF.obj.config.animation.fast);
-            PF.fn.modal.styleAware();
-        }, 10);
+            }
+        );
 
         $(PF.obj.modal.selectors.root).on("click", function (e) {
             var $this = $(e.target),
@@ -3005,22 +3733,32 @@ PF.fn.modal = {
                             );
 
                             $(PF.obj.modal.selectors.root).disableForm();
-
-                            if (
-                                !$.isEmptyObject(PF.obj.modal.form_data) ||
-                                (typeof options.ajax !== "undefined" &&
-                                    typeof options.ajax.data == "undefined")
-                            ) {
+                            if (typeof options.ajax !== "undefined" && typeof options.ajax.data == "undefined") {
                                 modal_options.ajax.data = PF.obj.modal.form_data;
                             }
+                            if(modal_options.ajax.contentType === "application/json") {
+                                if(typeof modal_options.ajax.data === "object") {
+                                    modal_options.ajax.data = JSON.stringify(modal_options.ajax.data);
+                                }
+                            }
+                            if(!modal_options.ajax.type) {
+                                modal_options.ajax.type = PF.obj.modal.ajax.method;
+                            }
+                            console.log('MODAL_OPTIONS_CALL', {
+                                url: modal_options.ajax.url,
+                                contentType: modal_options.ajax.contentType,
+                                type: modal_options.ajax.type,
+                                data: modal_options.ajax.data
+                            })
                             PF.obj.modal.XHR = $.ajax({
                                 url: modal_options.ajax.url,
-                                type: "POST",
-                                data: modal_options.ajax.data //PF.obj.modal.form_data // $.param ?
+                                contentType: modal_options.ajax.contentType,
+                                type: modal_options.ajax.type,
+                                data: modal_options.ajax.data
                             }).complete(function (XHR) {
+                                delete modal_options.ajax.data;
                                 PF.obj.modal.locked = false;
-
-                                if (XHR.status == 200) {
+                                if (XHR.status >= 200 && XHR.status < 300) {
                                     var success_fn =
                                         typeof modal_options.ajax.deferred !== "undefined" &&
                                             typeof modal_options.ajax.deferred.success !== "undefined"
@@ -3058,15 +3796,33 @@ PF.fn.modal = {
                                         var message = PF.fn._s(
                                             "An error occurred. Please try again later."
                                         );
-                                        if(XHR.responseJSON.error.message) {
+                                        if(XHR.responseJSON.error && XHR.responseJSON.error.message) {
                                             message = XHR.responseJSON.error.message;
                                         }
+                                        if(XHR.responseJSON.title) {
+                                            message = XHR.responseJSON.title;
+                                        }
                                         PF.fn.growl.call(message);
+                                        $.each(XHR.responseJSON.errors || [], function(index, error) {
+                                            let pointer = error.pointer;
+                                            let $input;
+                                            let input;
+                                            pointer = pointer.startsWith("/") ? pointer.slice(1) : pointer;
+                                            $input = $("[name='" + pointer + "']", PF.obj.modal.selectors.root);
+                                            $input.data(
+                                                {
+                                                    validityValue: $input.val(),
+                                                    validityError: error.detail
+                                                }
+                                            );
+                                            input = $input.get(0);
+                                            input.setCustomValidity(error.detail);
+                                            input.reportValidity();
+                                        });
                                     }
                                 }
                             });
                         } else {
-                            // No ajax behaviour
                             PF.fn.modal.close(modal_options.callback());
                         }
                     }
@@ -3134,6 +3890,49 @@ PF.fn.modal = {
     },
 
     /**
+     * Modal open animation: fades in the fullscreen mask and zooms in the box
+     * @argument root mask element or selector
+     * @argument box box element or selector
+     * @argument shown fn called once the animation starts
+     * @argument done fn called once the animation ends
+     */
+    animateIn: function (root, box, shown, done) {
+        var $root = $(root);
+        var $box = $(box);
+        $box.css({
+            transform: "scale(0.7)",
+            opacity: 0,
+            transition: PF.fn.modal.str.transition
+        });
+        $root.css({ opacity: 0 }).addClass("--show");
+        setTimeout(function () {
+            $root.css({ opacity: 1 });
+            $box.css({ transform: "scale(1)", opacity: 1 });
+            if (typeof shown == "function") shown();
+            setTimeout(function () {
+                if (typeof done == "function") done();
+                $box.css({ transform: "" });
+            }, PF.obj.config.animation.fast);
+        }, 10);
+    },
+
+    /**
+     * Modal close animation: fades out the fullscreen mask and zooms out the box
+     * @argument root mask element or selector
+     * @argument box box element or selector
+     * @argument done fn called once the animation ends
+     * @returns timeout id
+     */
+    animateOut: function (root, box, done) {
+        $(box).css({ transform: "scale(0.5)", opacity: 0 });
+        $(root).css({ opacity: 0 });
+
+        return setTimeout(function () {
+            if (typeof done == "function") done();
+        }, PF.obj.config.animation.normal);
+    },
+
+    /**
      * Closes the modal
      * @argument callback fn
      */
@@ -3143,9 +3942,7 @@ PF.fn.modal = {
         }
         PF.fn.growl.close(true);
         $("[rel=tooltip]", PF.obj.modal.selectors.root).tipTip("hide");
-        $(PF.obj.modal.selectors.box).css({ transform: "scale(0.5)", opacity: 0 });
-        $(PF.obj.modal.selectors.root).css({ opacity: 0 });
-        setTimeout(function () {
+        PF.fn.modal.animateOut(PF.obj.modal.selectors.root, PF.obj.modal.selectors.box, function () {
             if (PF.str.ScrollBarWidth > 0 && $("html").hasScrollbar().vertical) {
                 $(".fixed, .position-fixed").css({ paddingRight: "" });
             }
@@ -3156,7 +3953,7 @@ PF.fn.modal = {
             $("body").removeData("hasOverflowHidden");
             $(PF.obj.modal.selectors.root).remove();
             if (typeof callback == "function") callback();
-        }, PF.obj.config.animation.normal);
+        });
     }
 };
 
@@ -3315,9 +4112,10 @@ PF.fn.show_tab = function (tab) {
         .addClass("visible")
         .removeClass("hidden");
 
-    $("[data-content=list-selection]")
+    $("[data-content=list-selection], [data-content=list-slideshow]")
         .addClass("hidden");
-    $("[data-content=list-selection][data-tab=" + $this.data("tab") + "]")
+    $("[data-content=list-selection], [data-content=list-slideshow]")
+        .filter("[data-tab=" + $this.data("tab") + "]")
         .removeClass("hidden");
 
     if ($tab_content_group.exists()) {
@@ -3643,19 +4441,15 @@ PF.fn.listing.ajax = function () {
                 $content_listing
                     .data("empty", "true")
                     .html(PF.obj.listing.template.empty);
-                $(
-                    "[data-content=list-selection][data-tab=" +
-                    $content_listing.attr("id") +
-                    "]"
-                ).addClass("disabled");
+                $("[data-content=list-selection], [data-content=list-slideshow]")
+                    .filter("[data-tab=" + $content_listing.attr("id") + "]")
+                    .addClass("disabled");
             };
 
         if (XHR.readyState == 4 && typeof response !== "undefined") {
-            $(
-                "[data-content=list-selection][data-tab=" +
-                $content_listing.attr("id") +
-                "]"
-            ).removeClass("disabled");
+            $("[data-content=list-selection], [data-content=list-slideshow]")
+                .filter("[data-tab=" + $content_listing.attr("id") + "]")
+                .removeClass("disabled");
 
             if (XHR.status !== 200) {
                 var response_output =
@@ -4004,7 +4798,7 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
             );
         }
 
-        var new_top = PF.obj.listing.columns[PF.obj.listing.current_column] - (this.getBoundingClientRect().height + 1);
+        var new_top = PF.obj.listing.columns[PF.obj.listing.current_column] - (this.getBoundingClientRect().height + margin_bottom);
         if (parseFloat($(this).css("top")) != new_top) {
             animate_grid = true;
             $(this).animate(

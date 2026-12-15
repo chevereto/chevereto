@@ -1,6 +1,7 @@
 <?php
 
 use function Chevereto\Legacy\G\get_global;
+use function Chevereto\Legacy\G\safe_html;
 use Chevereto\Legacy\G\Handler;
 
 // @phpstan-ignore-next-line
@@ -15,6 +16,6 @@ if (is_array($image_album_slice) && is_array($image_album_slice["images"]) && co
             echo ' class="current"';
         } ?><?php if ($album_image['nsfw']) {
             echo ' data-flag="unsafe"';
-        } ?>><a href="<?php echo $album_image["path_viewer"]; ?>"><img class="image-container" src="<?php echo $album_image["thumb"]["url"] ?? ''; ?>" alt="<?php echo $album_image["name"]; ?>"></a></li><?php
-    } ?><li class="more-link"><a href="<?php echo $image_album_slice["url"]; ?>" title="<?php _se('view more'); ?>"><span class="fas fa-images"></span></a></li><?php
+        } ?>><a href="<?php echo $album_image["path_viewer"]; ?>"><img class="image-container" src="<?php echo $album_image["thumb"]["url"] ?? ''; ?>" alt="<?php echo safe_html($album_image["name"]); ?>"></a></li><?php
+    } ?><li class="more-link"><a href="<?php echo $image_album_slice["url"]; ?>" title="<?php echo _s('view more'); ?>"><span class="fas fa-images"></span></a></li><?php
 } ?>

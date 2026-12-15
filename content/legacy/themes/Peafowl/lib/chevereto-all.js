@@ -174,12 +174,19 @@ $(function () {
         url: PF.obj.config.json_api,
         cache: false,
         dataType: "json",
-        data: { auth_token: PF.obj.config.auth_token }
+        beforeSend: function(xhr) {
+            if (!this.crossDomain) {
+                xhr.setRequestHeader("X-CSRF-Token", PF.obj.config.csrf_token);
+            }
+        }
     };
     if (typeof PF.obj.config.session_id !== typeof undefined) {
         ajaxSetup.data.session_id = PF.obj.config.session_id;
     }
     $.ajaxSetup(ajaxSetup);
+
+    // Rich text editors outside modals (modal editors init on modal call)
+    PF.fn.richText.init(document, true);
 
     /**
      * WINDOW LISTENERS
@@ -331,7 +338,7 @@ $(function () {
 
     // Close the opened pop-boxes on HTML click
     $(document).on("click", "html", function () {
-        PF.fn.close_pops();
+        PF.fn.close_pops(PF.fn.isDevice(["phone", "phablet"]));
     });
 
     // Keydown numeric input (prevents non numeric keys)
@@ -385,14 +392,14 @@ $(function () {
         }
     });
 
-    // Fix the auth_token inputs
+    // Fix the csrf_token inputs
     $("form[method=post]").each(function () {
-        if (!$("input[name=auth_token]", this).exists()) {
+        if (!$("input[name=csrf_token]", this).exists()) {
             $(this).append(
                 $("<input>", {
                     type: "hidden",
-                    name: "auth_token",
-                    value: PF.obj.config.auth_token
+                    name: "csrf_token",
+                    value: PF.obj.config.csrf_token
                 })
             );
         }
@@ -442,6 +449,7 @@ $(function () {
             $combo.children(".switch-combo").hide();
         }
 
+        var comboValue = $("option:selected", this).attr("value") || "";
         var $combo_container = $(
             "#" +
             $(this)
@@ -449,7 +457,7 @@ $(function () {
                 .data("combo")
         ),
             $combo_target = $(
-                "[data-combo-value~=" + $("option:selected", this).attr("value") + "]",
+                '[data-combo-value~="' + comboValue + '"]',
                 $combo_container
             );
 
@@ -495,7 +503,7 @@ $(function () {
     $(document).on("keyup", ":input", function (e) {
         $(".input-warning", $(this).closest(".input-label")).html("");
     });
-    $(document).on("blur", ":input", function () {
+    $(document).on("blur", ":input:not(button)", function () {
         var this_val = $.trim($(this).prop("value"));
         $(this).prop("value", this_val);
     });
@@ -561,7 +569,6 @@ $(function () {
      * -------------------------------------------------------------------------------------------------
      */
 
-    // Call plain simple HTML modal
     $(document).on("click", "[data-modal=simple],[data-modal=html]", function () {
         var $target = $(
             "[data-modal=" + $(this).data("target") + "], #" + $(this).data("target")
@@ -569,11 +576,25 @@ $(function () {
         PF.fn.modal.call({ template: $target.html(), buttons: false });
     });
 
-    // Prevent modal submit form since we only use the form in the modal to trigger HTML5 validation
     $(document).on("submit", PF.obj.modal.selectors.root + " form", function (e) {
-        if ($(this).data("prevented")) return false; // Don't send the form if is prevented
-        if (typeof $(this).attr("method") !== "undefined") return; // Don't bind anything extra if is normal form
-        return false; // Prevent default form handling
+        if ($(this).data("prevented")) return false;
+        if (typeof $(this).attr("method") !== "undefined") {
+            $(this).data("beforeunload", "continue");
+            return;
+        }
+        return false;
+    });
+
+    $(document).on("change", PF.obj.modal.selectors.root + " :input", function (e) {
+        var error = $(this).data("validityError");
+        if (typeof error === "undefined") {
+            return;
+        }
+        this.setCustomValidity(
+            $(this).data("validityValue") === $(this).val()
+            ? error
+            : ""
+        );
     });
 
     // Form/editable/confirm modal
@@ -612,12 +633,20 @@ $(function () {
                 submit_done_msg = $target.data("submit-done"),
                 ajax = {
                     url:
-                        $target.data("ajax-url") ||
-                        (typeof $target.data("is-xhr") !== typeof undefined
+                        $this.data("ajax-url")
+                        || $target.data("ajax-url")
+                        || (typeof $target.data("is-xhr") !== typeof undefined
                             ? PF.obj.config.json_api
                             : null),
+                    type: $this.data("ajax-method")
+                        || $target.data("ajax-method")
+                        || null,
+                    // TODO: Pending take over to "application/json" default
+                    contentType: $this.data("ajax-content-type")
+                        || $target.data("ajax-content-type") || "application/x-www-form-urlencoded; charset=UTF-8",
                     deferred: window[$target.data("ajax-deferred")]
                 };
+                console.log('THE AJAX', ajax)
 
             if (typeof submit_function !== "function" && $target.data("submit-fn")) {
                 var submit_fn_split = $target.data("submit-fn").split(".");
@@ -902,9 +931,6 @@ $(function () {
      * -------------------------------------------------------------------------------------------------
      */
     $(document).on("click", "#menu-fullscreen .fullscreen, [data-action=top-bar-menu-full]", function (e) {
-        if($(e.target).is("#pop-box-mask")) {
-            return;
-        }
         var hasClass = $("[data-action=top-bar-menu-full]", "#top-bar").hasClass(
             "current"
         );
@@ -937,6 +963,30 @@ $(function () {
             $(".top-bar").css("position", "absolute");
         }
         $("[data-action=top-bar-search]", ".top-bar").addClass("hidden");
+    });
+
+    $(document).on("keydown", function (e) {
+        var event = e.originalEvent;
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+        if (
+            $(e.target).is(":input, [contenteditable], [contenteditable] *") ||
+            $("#fullscreen-modal:visible").exists()
+        ) {
+            return;
+        }
+        var $input = $("[data-action=top-bar-search-input]:visible input", ".top-bar").first();
+        if ($input.exists()) {
+            e.preventDefault();
+            $input.focus();
+            return;
+        }
+        var $button = $("[data-action=top-bar-search]:visible", ".top-bar").first();
+        if ($button.exists()) {
+            e.preventDefault();
+            $button.trigger("click");
+        }
     });
 
     $(document).on("click", ".input-search .icon--search", function (e) {
@@ -996,6 +1046,12 @@ $(function () {
                 PF.fn.isDevice(["phone", "phablet"]) &&
                 (e.type == "mouseenter" || $(this).hasClass("pop-btn-desktop"))
             ) {
+                return;
+            }
+
+            // Clicks inside a closed pop-box are programmatic (keyboard shortcuts): don't open it
+            var $target_box = $(e.target).closest(".pop-box");
+            if ($target_box.exists() && !$target_box.is(":visible")) {
                 return;
             }
 
@@ -1074,8 +1130,7 @@ $(function () {
                 return;
             }
 
-            $(".pop-box:visible")
-                .not($pop_box)
+            PF.fn.popBoxLayer($(".pop-box:visible").not($pop_box), false)
                 .hide()
                 .closest(".pop-btn")
                 .removeClass("opened");
@@ -1099,7 +1154,7 @@ $(function () {
                                 $(".pop-box-inner", $pop_box)
                                     .toggleClass("pop-box-menucols", i > 1);
                                 fixMargin();
-                                if($pop_box.is_in_viewport() && $pop_box.height() < $(window).height()*.8) {
+                                if($pop_box.is_in_viewport() && $pop_box.height() < $(window).height()*.7) {
                                     break;
                                 }
                                 if(i !== max_cols) {
@@ -1152,14 +1207,13 @@ $(function () {
                     parseInt($(".top-bar").css("margin-bottom")) +
                     "px";
                 if ($pop_box.is(":visible")) {
-                    $("#pop-box-mask").css({ opacity: 0 });
+                    $pop_box.addClass("pop-box--closing");
                     $pop_box.css({ transform: "none" });
                     if ($this.closest(PF.fn.topMenu.vars.menu).exists()) {
                         $(".top-bar").css({ transform: "none" });
                     }
                     setTimeout(function () {
-                        $pop_box.hide().attr("style", "");
-                        $("#pop-box-mask").remove();
+                        PF.fn.popBoxLayer($pop_box, false).hide().attr("style", "");
                         callback($pop_box);
                         if ($this.closest(PF.fn.topMenu.vars.menu).exists()) {
                             $(PF.fn.topMenu.vars.menu).css({
@@ -1180,21 +1234,10 @@ $(function () {
                         $pop_box.find(".pop-box-inner").css("height", "");
                     }, PF.obj.config.animation.normal);
                 } else {
-                    $("#pop-box-mask").remove();
-                    $pop_box.parent().prepend(
-                        $("<div/>", {
-                            id: "pop-box-mask",
-                            class: "fullscreen black"
-                        }).css({
-                            zIndex: 400,
-                            display: "block"
-                        })
-                    );
                     PF.fn.topMenu.vars.scrollTop = $(PF.fn.topMenu.vars.menu).scrollTop();
                     setTimeout(function () {
-                        $("#pop-box-mask").css({ opacity: 1 });
                         setTimeout(function () {
-                            $pop_box.show().css({
+                            PF.fn.popBoxLayer($pop_box, true).show().css({
                                 bottom: "-" + pop_box_h,
                                 maxHeight: "100%",
                                 zIndex: 1000,
@@ -1231,6 +1274,15 @@ $(function () {
                         }, 1);
                     }, 1);
                 }
+            } else if ($pop_box.closest(".list-item").exists()) {
+                // List items clip (overflow + contain: paint), lift to the top layer
+                if ($pop_box.is(":visible")) {
+                    PF.fn.popBoxLayer($pop_box, false).hide().attr("style", "");
+                } else {
+                    PF.fn.popBoxLayer($pop_box.addClass("pop-box--layer"), true).show();
+                    PF.fn.popBoxPlace($pop_box);
+                }
+                callback($pop_box);
             } else {
                 $pop_box[$pop_box.is(":visible") ? "hide" : "show"](0, function () {
                     callback($pop_box);
@@ -1252,7 +1304,7 @@ $(function () {
                 return;
             }
 
-            $pop_box
+            PF.fn.popBoxLayer($pop_box, false)
                 .hide()
                 .closest(".pop-btn")
                 .removeClass("opened");
@@ -1407,9 +1459,71 @@ $(function () {
     });
     Clipboard.on("success", function (e) {
         var $target = $(e.trigger.getAttribute("data-action-target"));
-        $target.highlight();
         e.clearSelection();
+        $target.highlight();
+        if ($target.is(":input")) {
+            $target.trigger("focus");
+            $target[0].select();
+        } else if ($target.exists()) {
+            var range = document.createRange();
+            range.selectNodeContents($target[0]);
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+        var $trigger = $(e.trigger);
+        if (!$trigger.is("[data-action=copy]")) {
+            return;
+        }
+        var $icon = $trigger.find("i").first();
+        if (!$icon.exists()) {
+            return;
+        }
+        if (typeof $icon.data("copy-icon") === typeof undefined) {
+            $icon.data("copy-icon", $icon.attr("class"));
+        }
+        clearTimeout($icon.data("copy-timeout"));
+        $icon.attr("class", "fa-regular fa-circle-check");
+        $icon.data("copy-timeout", setTimeout(function () {
+            $icon.attr("class", $icon.data("copy-icon"));
+        }, 1000));
     });
+
+    // Reserve room in the field for the overlaid .input-action button(s)
+    if (typeof ResizeObserver !== typeof undefined) {
+        var inputActionObserver = new ResizeObserver(function (entries) {
+            entries.forEach(function (entry) {
+                var $button = $(entry.target);
+                var $field = $button.prevAll("input, textarea").first();
+                if (!$field.exists()) {
+                    return;
+                }
+                var width = 0;
+                $button.parent().children(".input-action").each(function () {
+                    width = Math.max(width, this.offsetWidth);
+                });
+                if (width === 0) {
+                    return;
+                }
+                $field[0].style.setProperty("--inputActionSpace", width + 14 + "px");
+            });
+        });
+        var observeInputActions = function (context) {
+            $(context).find(".input-action").addBack(".input-action").each(function () {
+                inputActionObserver.observe(this);
+            });
+        };
+        observeInputActions(document.body);
+        new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                mutation.addedNodes.forEach(function (node) {
+                    if (node.nodeType === 1) {
+                        observeInputActions(node);
+                    }
+                });
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
 
     $(window).on("fullscreenchange", function () {
         $("html").toggleClass("--fullscreen", document.fullscreenElement !== null);
@@ -1454,24 +1568,11 @@ PF.obj.l10n = {};
  * Get lang string by key
  * @argument string (lang key string)
  */
-// pf: get_pf_lang
 PF.fn._s = function (string, s) {
-    var string;
     if (typeof string == "undefined") {
         return string;
     }
-    if (
-        typeof PF.obj.l10n !== "undefined" &&
-        typeof PF.obj.l10n[string] !== "undefined"
-    ) {
-        string = PF.obj.l10n[string][0];
-        if (typeof string == "undefined") {
-            string = string;
-        }
-    } else {
-        string = string;
-    }
-    string = string.toString();
+    string = PF.fn.translator().gettext(string).toString();
     if (typeof s !== "undefined") {
         string = sprintf(string, s);
     }
@@ -1479,15 +1580,7 @@ PF.fn._s = function (string, s) {
 };
 
 PF.fn._n = function (singular, plural, n) {
-    var string;
-    if (
-        typeof PF.obj.l10n !== "undefined" &&
-        typeof PF.obj.l10n[singular] !== "undefined"
-    ) {
-        string = PF.obj.l10n[singular][n == 1 ? 0 : 1];
-    } else {
-        string = n == 1 ? singular : plural;
-    }
+    var string = PF.fn.translator().ngettext(singular, plural, n);
     string = typeof string == "undefined" ? singular : string.toString();
     if (typeof n !== "undefined") {
         string = sprintf(string, n);
@@ -1496,24 +1589,231 @@ PF.fn._n = function (singular, plural, n) {
 };
 
 /**
- * Extend Peafowl lang
- * Useful to add or replace strings
- * @argument strings obj
+ * Get lang string by context and key
  */
-// pf: extend_pf_lang
-PF.fn.extend_lang = function (strings) {
-    $.each(PF.obj.lang_strings, function (i, v) {
-        if (typeof strings[i] !== "undefined") {
-            $.extend(PF.obj.lang_strings[i], strings[i]);
+PF.fn._p = function (context, string, s) {
+    if (typeof string == "undefined") {
+        return string;
+    }
+    string = PF.fn.translator().pgettext(context, string).toString();
+    if (typeof s !== "undefined") {
+        string = sprintf(string, s);
+    }
+    return string;
+};
+
+PF.fn._np = function (context, singular, plural, n) {
+    var string = PF.fn.translator().npgettext(context, singular, plural, n);
+    string = typeof string == "undefined" ? singular : string.toString();
+    if (typeof n !== "undefined") {
+        string = sprintf(string, n);
+    }
+    return string;
+};
+
+/**
+ * Translator
+ * -------------------------------------------------------------------------------------------------
+ * Port of gettext/translator (JS) adapted to the shape of Chevere\Translate\Translator::getIterator()
+ * { domain: string, "plural-forms": { domain: "nplurals=N; plural=EXPR;" }, dictionary: { domain: { context: { original: translation } } } }
+ */
+PF.fn.Translator = class {
+    constructor(l10n) {
+        this.dictionary = {};
+        this.plurals = {};
+        this.domain = undefined;
+        if (l10n) {
+            this.load(l10n);
         }
-    });
+    }
+
+    load(l10n) {
+        const dictionary = l10n.dictionary || {};
+        const pluralForms = l10n["plural-forms"] || {};
+        if (this.domain === undefined) {
+            this.domain = l10n.domain;
+        }
+        Object.keys(dictionary).forEach((domain) => {
+            if (this.dictionary[domain]) {
+                this.mergeTranslations(this.dictionary[domain], dictionary[domain]);
+                return;
+            }
+            this.dictionary[domain] = dictionary[domain];
+        });
+        Object.keys(pluralForms).forEach((domain) => {
+            if (!pluralForms[domain] || this.plurals[domain]) {
+                return;
+            }
+            const plural = pluralForms[domain].split(";", 2);
+            this.plurals[domain] = {
+                count: parseInt(plural[0].replace("nplurals=", "")),
+                code: plural[1].replace("plural=", "return ") + ";"
+            };
+        });
+        return this;
+    }
+
+    mergeTranslations(translations, newTranslations) {
+        for (let context in newTranslations) {
+            if (!translations[context]) {
+                translations[context] = newTranslations[context];
+                continue;
+            }
+            for (let original in newTranslations[context]) {
+                translations[context][original] = newTranslations[context][original];
+            }
+        }
+    }
+
+    defaultDomain(domain) {
+        this.domain = domain;
+        return this;
+    }
+
+    gettext(original, ...args) {
+        return this.format(this.translate(undefined, undefined, original), ...args);
+    }
+
+    ngettext(original, plural, counter, ...args) {
+        return this.format(this.translatePlural(undefined, undefined, original, plural, counter), ...args);
+    }
+
+    dngettext(domain, original, plural, counter, ...args) {
+        return this.format(this.translatePlural(domain, undefined, original, plural, counter), ...args);
+    }
+
+    npgettext(context, original, plural, counter, ...args) {
+        return this.format(this.translatePlural(undefined, context, original, plural, counter), ...args);
+    }
+
+    pgettext(context, original, ...args) {
+        return this.format(this.translate(undefined, context, original), ...args);
+    }
+
+    dgettext(domain, original, ...args) {
+        return this.format(this.translate(domain, undefined, original), ...args);
+    }
+
+    dpgettext(domain, context, original, ...args) {
+        return this.format(this.translate(domain, context, original), ...args);
+    }
+
+    dnpgettext(domain, context, original, plural, counter, ...args) {
+        return this.format(this.translatePlural(domain, context, original, plural, counter), ...args);
+    }
+
+    __(original, ...args) {
+        return this.gettext(original, ...args);
+    }
+
+    __n(original, plural, value, ...args) {
+        return this.ngettext(original, plural, value, ...args);
+    }
+
+    __p(context, original, ...args) {
+        return this.pgettext(context, original, ...args);
+    }
+
+    __d(domain, original, ...args) {
+        return this.dgettext(domain, original, ...args);
+    }
+
+    __dn(domain, original, plural, counter, ...args) {
+        return this.dngettext(domain, original, plural, counter, ...args);
+    }
+
+    __dp(domain, context, original, ...args) {
+        return this.dpgettext(domain, context, original, ...args);
+    }
+
+    __np(context, original, plural, value, ...args) {
+        return this.npgettext(context, original, plural, value, ...args);
+    }
+
+    __dnp(domain, context, original, plural, value, ...args) {
+        return this.dnpgettext(domain, context, original, plural, value, ...args);
+    }
+
+    format(text, ...args) {
+        if (!args.length) {
+            return text;
+        }
+        if (typeof args[0] === "object") {
+            Object.keys(args[0]).forEach((search) => {
+                text = text.split(search).join(args[0][search]);
+            });
+            return text;
+        }
+        return text.replace(/(%[sd])/g, function (match) {
+            if (!args.length) {
+                return match;
+            }
+            switch (match) {
+                case "%s":
+                    return args.shift();
+                case "%d":
+                    return parseFloat(args.shift());
+            }
+        });
+    }
+
+    translate(domain, context, original) {
+        const translation = this.getTranslation(domain, context, original);
+        return translation && translation[0] ? translation[0] : original;
+    }
+
+    translatePlural(domain, context, original, plural, counter) {
+        const translation = this.getTranslation(domain, context, original);
+        const index = this.getPluralIndex(domain, counter, translation === undefined);
+        return translation && translation[index]
+            ? translation[index]
+            : index === 0 ? original : plural;
+    }
+
+    getTranslation(domain, context, original) {
+        domain = domain || this.domain;
+        context = context || "";
+        if (
+            !this.dictionary[domain] ||
+            !this.dictionary[domain][context] ||
+            !this.dictionary[domain][context][original]
+        ) {
+            return undefined;
+        }
+        const translation = this.dictionary[domain][context][original];
+        return Array.isArray(translation) ? translation : [translation];
+    }
+
+    getPluralIndex(domain, value, fallback) {
+        domain = domain || this.domain;
+        if (fallback || !this.plurals[domain]) {
+            return value == 1 ? 0 : 1;
+        }
+        if (!this.plurals[domain].fn) {
+            this.plurals[domain].fn = new Function("n", this.plurals[domain].code);
+        }
+        return this.plurals[domain].fn.call(this, value) + 0;
+    }
+};
+
+/**
+ * Translator instance for PF.obj.l10n (rebuilt when PF.obj.l10n gets replaced)
+ */
+PF.fn.translator = function () {
+    if (
+        typeof PF.obj.translator === "undefined" ||
+        PF.obj.translator.source !== PF.obj.l10n
+    ) {
+        PF.obj.translator = new PF.fn.Translator(PF.obj.l10n);
+        PF.obj.translator.source = PF.obj.l10n;
+    }
+    return PF.obj.translator;
 };
 
 /**
  * HELPER FUNCTIONS
  * -------------------------------------------------------------------------------------------------
  */
-
 PF.fn.get_url_vars = function () {
     var match,
         pl = /\+/g, // Regex for replacing addition symbol with a space
@@ -1784,21 +2084,23 @@ Object.size = function (obj) {
 /**
  * Flatten an object
  */
-Object.flatten = function (obj, prefix) {
-    if (typeof prefix == "undefined") {
-        var prefix = "";
-    }
-    var result = {};
-    $.each(obj, function (key, value) {
-        if (value !== null && typeof value == "object") {
-            result = $.extend({}, result, Object.flatten(value, prefix + key + "_"));
-        } else {
-            result[prefix + key] = value;
-        }
-    });
+Object.defineProperty(Object.prototype, "flatten", {
+  value: function (sep = "_", prefix = "", result = {}) {
+    for (const [key, value] of Object.entries(this)) {
+      const newKey = prefix ? `${prefix}${sep}${key}` : key;
 
+      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+        value.flatten(sep, newKey, result);
+      } else {
+        result[newKey] = value;
+      }
+    }
     return result;
-};
+  },
+  enumerable: false,
+  configurable: true,
+  writable: true,
+});
 
 /**
  * Tells if the string is a number or not
@@ -1872,12 +2174,13 @@ String.prototype.getRounded = function (precision, mode) {
  */
 String.prototype.getBytes = function () {
     var units = ["KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"],
-        suffix = this.toUpperCase().substr(-2);
-    if (units.indexOf(suffix) == -1) {
-        return this;
+        suffix = this.toUpperCase().slice(-2),
+        index = units.indexOf(suffix);
+    if (index === -1) {
+        return undefined;
     }
-    var pow_factor = units.indexOf(suffix) + 1;
-    return parseFloat(this) * Math.pow(1000, pow_factor);
+
+    return parseFloat(this) * Math.pow(1000, index + 1);
 };
 
 /**
@@ -1941,6 +2244,25 @@ Array.prototype.array_unique = function () {
     });
     return result;
 };
+
+PF.fn.setMediaSessionMetadata = function(object) {
+    if (!('mediaSession' in navigator) || !object) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+        title: object.display.title,
+        artwork: [
+            {
+                src: object.thumb.url,
+                sizes: object.thumb.width + 'x' + object.thumb.height,
+                type: object.thumb.mime
+            },
+            {
+                src: object.display.url,
+                sizes: object.display.width + 'x' + object.display.height,
+                type: object.display.mime
+            }
+        ]
+    });
+}
 
 PF.fn.parseQueryString = function (querystring) {
     var obj = {};
@@ -2433,11 +2755,12 @@ PF.fn.bindtipTip = function ($target, options) {
  * Note: It relies in that you save a serialized data to the
  */
 PF.fn.form_modal_has_changed = function () {
-    if ($(PF.obj.modal.selectors.root).is(":hidden")) return;
-    if (typeof $("html").data("modal-form-values") == typeof undefined) return;
+    if ($(PF.obj.modal.selectors.root).is(":hidden")) return false;
+    if (!$("form", PF.obj.modal.selectors.root).exists()) return false;
+    if (typeof $("html").data("modal-form-values") == typeof undefined) return false;
     var data_stored = $("html").data("modal-form-values");
     var data_modal = PF.fn.parseQueryString(
-        $(":input:visible", PF.obj.modal.selectors.root).serialize()
+        $(":input:visible, " + PF.fn.richText.selector, PF.obj.modal.selectors.root).serialize()
     );
     var has_changed = false;
     var keys = $.extend({}, data_stored, data_modal);
@@ -2448,6 +2771,302 @@ PF.fn.form_modal_has_changed = function () {
         }
     }
     return has_changed;
+};
+
+/**
+ * Rich text editor (Quill) for textarea[data-rich-text]
+ * The textarea is kept (hidden) and synced with the editor semantic HTML,
+ * so forms keep reading its value.
+ * The server sanitizes the HTML on save and on display.
+ */
+PF.obj.richText = {
+    formats: ["header", "bold", "italic", "blockquote", "code-block", "link", "list"],
+    toolbar: [
+        [{ header: [3, 4, 5, 6, false] }],
+        ["bold", "italic"],
+        ["blockquote", "code-block", "link"],
+        [{ list: "ordered" }, { list: "bullet" }],
+        ["undo", "redo"],
+        ["clean"],
+    ],
+    icons: {
+        undo: '<svg viewbox="0 0 18 18"><polygon class="ql-fill ql-stroke" points="6 10 4 12 2 10 6 10"></polygon><path class="ql-stroke" d="M8.09,13.91A4.6,4.6,0,0,0,9,14,5,5,0,1,0,4,9"></path></svg>',
+        redo: '<svg viewbox="0 0 18 18"><polygon class="ql-fill ql-stroke" points="12 10 14 12 16 10 12 10"></polygon><path class="ql-stroke" d="M9.91,13.91A4.6,4.6,0,0,1,9,14a5,5,0,1,1,5-5"></path></svg>',
+    },
+};
+PF.fn.richText = {
+    selector: "textarea[data-rich-text]",
+    isReady: false,
+    isAvailable: function () {
+        return typeof Quill !== "undefined";
+    },
+    setup: function () {
+        if (this.isReady) {
+            return;
+        }
+        var icons = Quill.import("ui/icons");
+        $.each(PF.obj.richText.icons, function (name, svg) {
+            icons[name] = svg;
+        });
+        this.isReady = true;
+    },
+    // Same detection as the server: editor HTML always starts with a block
+    isHtml: function (value) {
+        return /^\s*<(?:p|h[1-6]|ol|ul|blockquote|pre)[\s>]/i.test(value || "");
+    },
+    getHtml: function (quill) {
+        if (quill.getText().trim().length === 0) {
+            return "";
+        }
+        var html = quill
+            .getSemanticHTML()
+            .replace(/&nbsp;|\u00a0/g, " ")
+            .trim();
+        return this.linkifyHtml(html);
+    },
+    // Links URLs left unlinked (e.g. a typed URL saved without a trailing space)
+    linkifyHtml: function (html) {
+        var template = document.createElement("template");
+        template.innerHTML = html;
+        var walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+        var nodes = [];
+        while (walker.nextNode()) {
+            if (!walker.currentNode.parentNode.closest("a, code, pre")) {
+                nodes.push(walker.currentNode);
+            }
+        }
+        var re = new RegExp(this.urlPattern.source, "gi");
+        nodes.forEach(function (node) {
+            var text = node.nodeValue;
+            var fragment = document.createDocumentFragment();
+            var last = 0;
+            var match;
+            re.lastIndex = 0;
+            while ((match = re.exec(text))) {
+                var url = match[0].replace(PF.fn.richText.urlTrailing, "");
+                fragment.appendChild(document.createTextNode(text.slice(last, match.index)));
+                var a = document.createElement("a");
+                a.href = PF.fn.richText.toHref(url);
+                a.rel = "noopener noreferrer";
+                a.target = "_blank";
+                a.textContent = url;
+                fragment.appendChild(a);
+                last = match.index + url.length;
+                re.lastIndex = last;
+            }
+            if (last === 0) {
+                return;
+            }
+            fragment.appendChild(document.createTextNode(text.slice(last)));
+            node.parentNode.replaceChild(fragment, node);
+        });
+        return template.innerHTML;
+    },
+    urlPattern: /(?:https?:\/\/|www\.)[^\s<>]+/gi,
+    urlTrailing: /[.,;:!?'")\]]+$/,
+    toHref: function (url) {
+        return /^www\./i.test(url) ? "http://" + url : url;
+    },
+    // Links URLs in pasted/loaded text (skips text already inside a link or code)
+    linkMatcher: function (node, delta) {
+        if (node.parentNode && node.parentNode.closest && node.parentNode.closest("a, code, pre")) {
+            return delta;
+        }
+        var Delta = Quill.import("delta");
+        var result = new Delta();
+        delta.ops.forEach(function (op) {
+            if (typeof op.insert !== "string" || (op.attributes && op.attributes.link)) {
+                result.push(op);
+                return;
+            }
+            var text = op.insert;
+            var last = 0;
+            var match;
+            var re = new RegExp(PF.fn.richText.urlPattern.source, "gi");
+            while ((match = re.exec(text))) {
+                var url = match[0].replace(PF.fn.richText.urlTrailing, "");
+                if (match.index > last) {
+                    result.insert(text.slice(last, match.index), op.attributes);
+                }
+                result.insert(url, $.extend({}, op.attributes, { link: PF.fn.richText.toHref(url) }));
+                last = match.index + url.length;
+                re.lastIndex = last;
+            }
+            if (last < text.length) {
+                result.insert(text.slice(last), op.attributes);
+            }
+        });
+        return result;
+    },
+    // Links the URL just before a typed whitespace/newline
+    autoLink: function (quill, delta, source) {
+        if (source !== "user") {
+            return;
+        }
+        var ops = delta.ops;
+        var last = ops[ops.length - 1];
+        if (!last || typeof last.insert !== "string" || !/^\s$/.test(last.insert)) {
+            return;
+        }
+        var index = ops.length > 1 && ops[0].retain ? ops[0].retain : 0;
+        var offset = quill.getLine(index)[1];
+        var before = quill.getText(index - offset, offset);
+        var match = /(?:^|\s)((?:https?:\/\/|www\.)\S+)$/i.exec(before);
+        if (!match) {
+            return;
+        }
+        var url = match[1].replace(this.urlTrailing, "");
+        var start = index - match[1].length;
+        if (url === "" || quill.getFormat(start, url.length).link) {
+            return;
+        }
+        quill.formatText(start, url.length, "link", this.toHref(url), "user");
+    },
+    init: function (context, onlyVisible) {
+        if (!this.isAvailable()) {
+            return;
+        }
+        this.setup();
+        var $textareas = $(this.selector, context || document);
+        if (onlyVisible) {
+            $textareas = $textareas.filter(":visible");
+        }
+        $textareas.each(function () {
+            PF.fn.richText.attach(this);
+        });
+    },
+    attach: function (textarea) {
+        var $textarea = $(textarea);
+        // Modal templates may carry the editor UI from a previous instance
+        $textarea.siblings("[data-rich-text-ui]").remove();
+        var $ui = $('<div class="rich-text-editor" data-rich-text-ui><div></div></div>');
+        $textarea
+            .addClass("rich-text-source")
+            .attr({ tabindex: "-1", "aria-hidden": "true" })
+            .after($ui);
+        var quill = new Quill($ui.children().get(0), {
+            theme: "snow",
+            formats: PF.obj.richText.formats,
+            placeholder: $textarea.attr("placeholder") || "",
+            modules: {
+                toolbar: {
+                    container: PF.obj.richText.toolbar,
+                    handlers: {
+                        undo: function () {
+                            this.quill.history.undo();
+                        },
+                        redo: function () {
+                            this.quill.history.redo();
+                        },
+                    },
+                },
+                history: {
+                    userOnly: true,
+                },
+            },
+        });
+        quill.clipboard.addMatcher(Node.TEXT_NODE, PF.fn.richText.linkMatcher);
+        var value = $textarea.val();
+        if (value !== "") {
+            if (this.isHtml(value)) {
+                quill.setContents(quill.clipboard.convert({ html: value }), "silent");
+            } else {
+                quill.setText(value, "silent");
+            }
+        }
+        quill.on("text-change", function (delta, oldDelta, source) {
+            PF.fn.richText.autoLink(quill, delta, source);
+            textarea.value = PF.fn.richText.getHtml(quill);
+            $textarea.trigger("input");
+        });
+        // Keep keys/paste inside the editor from reaching document handlers
+        // (hotkeys, modal Enter submit, paste upload). Ctrl/Cmd+Enter still submits.
+        $(quill.root).on("keydown keyup keypress paste", function (e) {
+            var event = e.originalEvent || e;
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                return;
+            }
+            if (e.type === "keyup" && event.key === "Escape") {
+                quill.blur();
+            }
+            e.stopPropagation();
+        });
+        if (textarea.id) {
+            $("label[for='" + textarea.id + "']", $textarea.closest("form, " + PF.obj.modal.selectors.root + ", body"))
+                .off("click.richText")
+                .on("click.richText", function (e) {
+                    e.preventDefault();
+                    quill.focus();
+                });
+        }
+        $textarea.data("quill", quill);
+        return quill;
+    },
+    // Safe HTML for displaying a (rich) text value: legacy plain text gets
+    // encoded, rich text gets rebuilt from an allowlist (the server sanitizes
+    // it too, this is defense in depth for responses rendered client side)
+    toSafeHtml: function (value) {
+        if (!value) {
+            return "";
+        }
+        if (!this.isHtml(value)) {
+            return PF.fn.nl2br(PF.fn.htmlEncode(value));
+        }
+        var allowed = /^(H3|H4|H5|H6|P|B|STRONG|I|EM|BLOCKQUOTE|CODE|PRE|A|UL|OL|LI|BR)$/;
+        var dropped = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|IFRAME|OBJECT|EMBED|SVG|MATH|TEXTAREA|SELECT)$/;
+        var source = new DOMParser().parseFromString(value, "text/html");
+        var target = document.implementation.createHTMLDocument("");
+        var walk = function (from, to) {
+            Array.prototype.forEach.call(from.childNodes, function (node) {
+                if (node.nodeType === 3) {
+                    to.appendChild(target.createTextNode(node.nodeValue));
+                    return;
+                }
+                if (node.nodeType !== 1) {
+                    return;
+                }
+                var name = node.nodeName.toUpperCase();
+                if (dropped.test(name)) {
+                    return;
+                }
+                if (!allowed.test(name)) {
+                    walk(node, to);
+                    return;
+                }
+                var element = target.createElement(name.toLowerCase());
+                if (name === "A") {
+                    var href = node.getAttribute("href") || "";
+                    if (/^mailto:/i.test(href)) {
+                        element.setAttribute("href", href);
+                    } else if (/^https?:\/\//i.test(href)) {
+                        element.setAttribute("href", href);
+                        element.setAttribute("target", "_blank");
+                        element.setAttribute("rel", "nofollow noopener noreferrer");
+                    }
+                }
+                walk(node, element);
+                to.appendChild(element);
+            });
+        };
+        var container = target.createElement("div");
+        walk(source.body, container);
+        return container.innerHTML;
+    },
+};
+
+// Plain text from (rich text) HTML, without rendering it in the document
+PF.fn.htmlToText = function (html) {
+    if (!html) {
+        return "";
+    }
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    $("br", doc.body).each(function () {
+        this.replaceWith(doc.createTextNode("\n"));
+    });
+    $("p, h1, h2, h3, h4, h5, h6, li, blockquote, pre", doc.body).each(function () {
+        this.appendChild(doc.createTextNode("\n"));
+    });
+    return $.trim(doc.body.textContent.replace(/\n{2,}/g, "\n"));
 };
 
 /**
@@ -2500,7 +3119,6 @@ jQuery.fn.shake = function (callback) {
 jQuery.fn.highlight = function (color) {
     if (this.is(":animated") || !this.exists()) return this;
     if (typeof color == "undefined") color = "yellow";
-
     var fadecolor = color;
     var forecolor = "#333";
     switch (color) {
@@ -2516,16 +3134,15 @@ jQuery.fn.highlight = function (color) {
     }
     var base_background_color = $(this).css("background-color");
     var base_foreground_color = $(this).css("color");
-
     $(this)
         .css({
             color: forecolor,
             backgroundColor: fadecolor
         })
-        .delay(100)
+        .delay(300)
         .animate(
             { backgroundColor: base_background_color, color: base_foreground_color },
-            150,
+            600,
             function () {
                 $(this).css({backgroundColor: base_background_color, color: base_foreground_color});
             }
@@ -2675,16 +3292,120 @@ PF.fn.scroll = function (target, callback) {
     );
 };
 
-PF.fn.close_pops = function (e) {
-    $(".pop-box:visible").each(function() {
-        $(this)
-            .hide()
-            .attr("style", "")
-            .closest(".pop-btn")
-            .removeClass("opened")
+/**
+ * Moves the pop-box to the top layer (Popover API) so it escapes any ancestor
+ * stacking context or containing block. Its ::backdrop acts as the mask.
+ */
+PF.fn.popBoxLayer = function ($pop_box, show) {
+    return $pop_box.each(function () {
+        if (typeof this.showPopover !== "function") {
+            return;
+        }
+        if (show) {
+            this.classList.remove("pop-box--closing");
+            this.setAttribute("popover", "manual");
+            if (!this.matches(":popover-open")) {
+                this.showPopover();
+            }
+            return;
+        }
+        if (this.matches(":popover-open")) {
+            this.hidePopover();
+        }
+        this.removeAttribute("popover");
+        this.classList.remove("pop-box--closing", "pop-box--layer", "pop-box--flip");
     });
-    $("body").removeClass("pop-box-show pop-box-show--top");
-    $("#pop-box-mask").remove();
+};
+
+/**
+ * Places a top layer pop-box next to its .pop-btn, flipping above it when
+ * there's no room below and keeping it inside the layout viewport.
+ * Uses document coordinates (absolute in the top layer = initial containing
+ * block) so pinch-zoom, which only moves the visual viewport, can't detach it.
+ */
+PF.fn.popBoxPlace = function ($pop_box) {
+    return $pop_box.each(function () {
+        if (typeof this.showPopover !== "function" || !this.matches(":popover-open")) {
+            return;
+        }
+        var $box = $(this);
+        var rect = $box.closest(".pop-btn")[0].getBoundingClientRect();
+        var sx = window.scrollX;
+        var sy = window.scrollY;
+        var gap = 5;
+        var w = this.offsetWidth;
+        var h = this.offsetHeight;
+        var vw = document.documentElement.clientWidth;
+        var vh = document.documentElement.clientHeight;
+        var alignRight = $box.hasClass("anchor-right") !== ($box.css("direction") === "rtl");
+        $box.css({ position: "absolute", inset: "auto", margin: 0 });
+        // Only !important margin utilities (margin-right-10...) survive the reset
+        var style = getComputedStyle(this);
+        var ml = parseFloat(style.marginLeft) || 0;
+        var mr = parseFloat(style.marginRight) || 0;
+        var left = $box.hasClass("anchor-center")
+            ? rect.left + rect.width / 2 - w / 2 - ml
+            : (alignRight ? rect.right - w - ml - mr : rect.left);
+        var top = rect.bottom + gap;
+        var flip = top + h > vh - gap && rect.top - gap - h >= gap;
+        if (flip) {
+            top = rect.top - gap - h;
+        }
+        $box.toggleClass("pop-box--flip", flip).css({
+            top: sy + top,
+            left: sx + Math.max(gap, Math.min(left, vw - w - ml - mr - gap))
+        });
+    });
+};
+
+// Keep top layer pop-boxes attached to their button on inner scroll/resize
+(function () {
+    var frame;
+    var place = function () {
+        if (frame) {
+            return;
+        }
+        frame = requestAnimationFrame(function () {
+            frame = null;
+            PF.fn.popBoxPlace($(".pop-box--layer:visible"));
+        });
+    };
+    // Document scroll is skipped: absolute top layer boxes already follow the page
+    window.addEventListener("scroll", function (e) {
+        if (e.target !== document) {
+            place();
+        }
+    }, { capture: true, passive: true });
+    window.addEventListener("resize", place, { passive: true });
+})();
+
+PF.fn.close_pops = function (animate) {
+    var $pop_boxes = $(".pop-box:visible");
+    var close = function () {
+        var hasPopOverflow = $("body").is(".pop-box-show, .pop-box-show--top");
+        $pop_boxes.each(function() {
+            PF.fn.popBoxLayer($(this), false)
+                .hide()
+                .attr("style", "")
+                .closest(".pop-btn")
+                .removeClass("opened");
+        });
+        $pop_boxes.find(".pop-box-inner").css("height", "");
+        $("body").removeClass("pop-box-show pop-box-show--top");
+        if (hasPopOverflow && !$(PF.obj.modal.selectors.root).exists()) {
+            $("html,body").removeClass("overflow-hidden");
+        }
+    };
+    if (!animate || !$pop_boxes.exists()) {
+        close();
+        return;
+    }
+    $pop_boxes = $pop_boxes.not(".pop-box--closing");
+    if (!$pop_boxes.exists()) {
+        return;
+    }
+    $pop_boxes.addClass("pop-box--closing").css({ transform: "none" });
+    setTimeout(close, PF.obj.config.animation.normal);
 };
 
 /**
@@ -2706,7 +3427,7 @@ PF.fn.growl = {
      */
     call: function (options) {
         if (typeof options == "undefined") return;
-        if (typeof options == "string") {
+        if (["string", "number"].includes(typeof options)) {
             options = { message: options };
         }
         if (typeof options.message == "undefined") return;
@@ -2855,7 +3576,9 @@ PF.obj.modal = {
         growl_placeholder: "#fullscreen-growl-placeholder"
     },
     ajax: {
-        url: "",
+        url: null,
+        method: "POST",
+        contentType: "application/x-www-form-urlencoded; charset=UTF-8",
         deferred: {}
     },
     locked: false,
@@ -2906,7 +3629,13 @@ PF.fn.modal = {
             button_submit: PF.fn._s("Submit"),
             txt_or: PF.fn._s("or"),
             button_cancel: PF.fn._s("cancel"),
-            ajax: { url: null, data: null, deferred: {} },
+            ajax: {
+                url: options.ajax?.url || null,
+                data: null,
+                type: options.ajax?.type || "POST",
+                contentType: options.ajax?.contentType || "application/x-www-form-urlencoded; charset=UTF-8",
+                deferred: {}
+            },
             confirm: function () { },
             cancel: function () {
                 PF.fn.modal.close();
@@ -2914,6 +3643,7 @@ PF.fn.modal = {
             load: function () { },
             callback: function () { }
         };
+        console.log("MODAL OPTIONS", modal_options)
 
         for (key in modal_options) {
             if (typeof options[key] !== "undefined") {
@@ -3014,11 +3744,11 @@ PF.fn.modal = {
             PF.fn.bindtipTip(this, { content: $(this).data("title") });
         });
 
+        $("html").removeData("modal-form-values");
+
         if (
-            $(
-                ":button, input[type=submit], input[type=reset]",
-                PF.obj.modal.selectors.root
-            ).length > 0
+            $(PF.obj.modal.selectors.btn_container, PF.obj.modal.selectors.root).exists()
+            || $("form", PF.obj.modal.selectors.root).exists()
         ) {
             var $form = $("form", PF.obj.modal.selectors.root);
             if ($form.exists()) {
@@ -3044,39 +3774,37 @@ PF.fn.modal = {
                 });
             } else {
                 $(PF.obj.modal.selectors.box, PF.obj.modal.selectors.root).wrapInner(
-                    "<form data-js><form />"
+                    "<form data-js></form>"
                 );
             }
         }
 
         modal_options.callback();
+        PF.fn.richText.init(PF.obj.modal.selectors.root);
 
-        $(PF.obj.modal.selectors.box).css({
-            transform: "scale(0.7)",
-            opacity: 0,
-            transition: PF.fn.modal.str.transition
-        });
-        $(PF.obj.modal.selectors.root).addClass("--show");
-        setTimeout(function () {
-            $(PF.obj.modal.selectors.root).css({ opacity: 1 });
-            $(PF.obj.modal.selectors.box).css({ transform: "scale(1)", opacity: 1 });
-            if (typeof PFrecaptchaCallback !== typeof undefined) {
-                PFrecaptchaCallback();
-            }
-            setTimeout(function () {
-                $("html").data(
-                    "modal-form-values",
-                    PF.fn.parseQueryString(
-                        $(":input:visible", PF.obj.modal.selectors.root).serialize()
-                    )
-                );
+        PF.fn.modal.animateIn(
+            PF.obj.modal.selectors.root,
+            PF.obj.modal.selectors.box,
+            function () {
+                if (typeof PFrecaptchaCallback !== typeof undefined) {
+                    PFrecaptchaCallback();
+                }
+                PF.fn.modal.styleAware();
+            },
+            function () {
+                if ($("form", PF.obj.modal.selectors.root).exists()) {
+                    $("html").data(
+                        "modal-form-values",
+                        PF.fn.parseQueryString(
+                            $(":input:visible, " + PF.fn.richText.selector, PF.obj.modal.selectors.root).serialize()
+                        )
+                    );
+                }
                 if (typeof modal_options.load == "function") {
                     modal_options.load();
                 }
-                $(PF.obj.modal.selectors.box).css({ transform: ""});
-            }, PF.obj.config.animation.fast);
-            PF.fn.modal.styleAware();
-        }, 10);
+            }
+        );
 
         $(PF.obj.modal.selectors.root).on("click", function (e) {
             var $this = $(e.target),
@@ -3167,22 +3895,32 @@ PF.fn.modal = {
                             );
 
                             $(PF.obj.modal.selectors.root).disableForm();
-
-                            if (
-                                !$.isEmptyObject(PF.obj.modal.form_data) ||
-                                (typeof options.ajax !== "undefined" &&
-                                    typeof options.ajax.data == "undefined")
-                            ) {
+                            if (typeof options.ajax !== "undefined" && typeof options.ajax.data == "undefined") {
                                 modal_options.ajax.data = PF.obj.modal.form_data;
                             }
+                            if(modal_options.ajax.contentType === "application/json") {
+                                if(typeof modal_options.ajax.data === "object") {
+                                    modal_options.ajax.data = JSON.stringify(modal_options.ajax.data);
+                                }
+                            }
+                            if(!modal_options.ajax.type) {
+                                modal_options.ajax.type = PF.obj.modal.ajax.method;
+                            }
+                            console.log('MODAL_OPTIONS_CALL', {
+                                url: modal_options.ajax.url,
+                                contentType: modal_options.ajax.contentType,
+                                type: modal_options.ajax.type,
+                                data: modal_options.ajax.data
+                            })
                             PF.obj.modal.XHR = $.ajax({
                                 url: modal_options.ajax.url,
-                                type: "POST",
-                                data: modal_options.ajax.data //PF.obj.modal.form_data // $.param ?
+                                contentType: modal_options.ajax.contentType,
+                                type: modal_options.ajax.type,
+                                data: modal_options.ajax.data
                             }).complete(function (XHR) {
+                                delete modal_options.ajax.data;
                                 PF.obj.modal.locked = false;
-
-                                if (XHR.status == 200) {
+                                if (XHR.status >= 200 && XHR.status < 300) {
                                     var success_fn =
                                         typeof modal_options.ajax.deferred !== "undefined" &&
                                             typeof modal_options.ajax.deferred.success !== "undefined"
@@ -3220,15 +3958,33 @@ PF.fn.modal = {
                                         var message = PF.fn._s(
                                             "An error occurred. Please try again later."
                                         );
-                                        if(XHR.responseJSON.error.message) {
+                                        if(XHR.responseJSON.error && XHR.responseJSON.error.message) {
                                             message = XHR.responseJSON.error.message;
                                         }
+                                        if(XHR.responseJSON.title) {
+                                            message = XHR.responseJSON.title;
+                                        }
                                         PF.fn.growl.call(message);
+                                        $.each(XHR.responseJSON.errors || [], function(index, error) {
+                                            let pointer = error.pointer;
+                                            let $input;
+                                            let input;
+                                            pointer = pointer.startsWith("/") ? pointer.slice(1) : pointer;
+                                            $input = $("[name='" + pointer + "']", PF.obj.modal.selectors.root);
+                                            $input.data(
+                                                {
+                                                    validityValue: $input.val(),
+                                                    validityError: error.detail
+                                                }
+                                            );
+                                            input = $input.get(0);
+                                            input.setCustomValidity(error.detail);
+                                            input.reportValidity();
+                                        });
                                     }
                                 }
                             });
                         } else {
-                            // No ajax behaviour
                             PF.fn.modal.close(modal_options.callback());
                         }
                     }
@@ -3296,6 +4052,49 @@ PF.fn.modal = {
     },
 
     /**
+     * Modal open animation: fades in the fullscreen mask and zooms in the box
+     * @argument root mask element or selector
+     * @argument box box element or selector
+     * @argument shown fn called once the animation starts
+     * @argument done fn called once the animation ends
+     */
+    animateIn: function (root, box, shown, done) {
+        var $root = $(root);
+        var $box = $(box);
+        $box.css({
+            transform: "scale(0.7)",
+            opacity: 0,
+            transition: PF.fn.modal.str.transition
+        });
+        $root.css({ opacity: 0 }).addClass("--show");
+        setTimeout(function () {
+            $root.css({ opacity: 1 });
+            $box.css({ transform: "scale(1)", opacity: 1 });
+            if (typeof shown == "function") shown();
+            setTimeout(function () {
+                if (typeof done == "function") done();
+                $box.css({ transform: "" });
+            }, PF.obj.config.animation.fast);
+        }, 10);
+    },
+
+    /**
+     * Modal close animation: fades out the fullscreen mask and zooms out the box
+     * @argument root mask element or selector
+     * @argument box box element or selector
+     * @argument done fn called once the animation ends
+     * @returns timeout id
+     */
+    animateOut: function (root, box, done) {
+        $(box).css({ transform: "scale(0.5)", opacity: 0 });
+        $(root).css({ opacity: 0 });
+
+        return setTimeout(function () {
+            if (typeof done == "function") done();
+        }, PF.obj.config.animation.normal);
+    },
+
+    /**
      * Closes the modal
      * @argument callback fn
      */
@@ -3305,9 +4104,7 @@ PF.fn.modal = {
         }
         PF.fn.growl.close(true);
         $("[rel=tooltip]", PF.obj.modal.selectors.root).tipTip("hide");
-        $(PF.obj.modal.selectors.box).css({ transform: "scale(0.5)", opacity: 0 });
-        $(PF.obj.modal.selectors.root).css({ opacity: 0 });
-        setTimeout(function () {
+        PF.fn.modal.animateOut(PF.obj.modal.selectors.root, PF.obj.modal.selectors.box, function () {
             if (PF.str.ScrollBarWidth > 0 && $("html").hasScrollbar().vertical) {
                 $(".fixed, .position-fixed").css({ paddingRight: "" });
             }
@@ -3318,7 +4115,7 @@ PF.fn.modal = {
             $("body").removeData("hasOverflowHidden");
             $(PF.obj.modal.selectors.root).remove();
             if (typeof callback == "function") callback();
-        }, PF.obj.config.animation.normal);
+        });
     }
 };
 
@@ -3477,9 +4274,10 @@ PF.fn.show_tab = function (tab) {
         .addClass("visible")
         .removeClass("hidden");
 
-    $("[data-content=list-selection]")
+    $("[data-content=list-selection], [data-content=list-slideshow]")
         .addClass("hidden");
-    $("[data-content=list-selection][data-tab=" + $this.data("tab") + "]")
+    $("[data-content=list-selection], [data-content=list-slideshow]")
+        .filter("[data-tab=" + $this.data("tab") + "]")
         .removeClass("hidden");
 
     if ($tab_content_group.exists()) {
@@ -3805,19 +4603,15 @@ PF.fn.listing.ajax = function () {
                 $content_listing
                     .data("empty", "true")
                     .html(PF.obj.listing.template.empty);
-                $(
-                    "[data-content=list-selection][data-tab=" +
-                    $content_listing.attr("id") +
-                    "]"
-                ).addClass("disabled");
+                $("[data-content=list-selection], [data-content=list-slideshow]")
+                    .filter("[data-tab=" + $content_listing.attr("id") + "]")
+                    .addClass("disabled");
             };
 
         if (XHR.readyState == 4 && typeof response !== "undefined") {
-            $(
-                "[data-content=list-selection][data-tab=" +
-                $content_listing.attr("id") +
-                "]"
-            ).removeClass("disabled");
+            $("[data-content=list-selection], [data-content=list-slideshow]")
+                .filter("[data-tab=" + $content_listing.attr("id") + "]")
+                .removeClass("disabled");
 
             if (XHR.status !== 200) {
                 var response_output =
@@ -4166,7 +4960,7 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
             );
         }
 
-        var new_top = PF.obj.listing.columns[PF.obj.listing.current_column] - (this.getBoundingClientRect().height + 1);
+        var new_top = PF.obj.listing.columns[PF.obj.listing.current_column] - (this.getBoundingClientRect().height + margin_bottom);
         if (parseFloat($(this).css("top")) != new_top) {
             animate_grid = true;
             $(this).animate(
@@ -9560,6 +10354,12 @@ if (window.opener) {
     CHV.obj.opener = {
         uploadPlugin: {},
     }
+    if (window.name) {
+        CHV.obj.opener.uploadPlugin[window.name] = {
+            autoInsert: false,
+            autoClose: true,
+        };
+    }
 }
 
 CHV.fn.ctaButtons = {
@@ -9691,7 +10491,7 @@ CHV.fn.album = {
             data: {
                 action: "get-album-contents",
                 albumid: CHV.obj.resource.id,
-                auth_token: PF.obj.config.auth_token
+                csrf_token: PF.obj.config.csrf_token
             },
             cache: false,
         }).always(function (XHR) {
@@ -9790,7 +10590,7 @@ CHV.fn.listingViewer = {
         edit: ["E", PF.fn._s("Edit")],
         flag: ["F", PF.fn._s("Toggle flag")],
         like: ["L", PF.fn._s("Like")],
-        move: ["M", PF.fn._n("Move")],
+        move: ["M", PF.fn._s("Move")],
         next: ["►", PF.fn._s("Next")],
         prev: ["◄", PF.fn._s("Previous")],
         select: [".", PF.fn._s("Toggle select")],
@@ -9903,6 +10703,7 @@ CHV.fn.listingViewer = {
     },
     getParsedTemplate: function () {
         var object = this.getObject(true);
+        PF.fn.setMediaSessionMetadata(object);
         var template = this.getEl("template").html();
         var matches = template.match(/%(\S+)%/g);
         if (matches) {
@@ -9968,24 +10769,24 @@ CHV.fn.listingViewer = {
         this.$item = $item;
     },
     trickyLoad: function () {
-        if (this.object.image.url == this.object.display_url) {
+        if (this.object.file.url == this.object.display.url) {
             return;
         }
         var srcHtml = this.getEl("src").parent().html();
-        var $src = $(srcHtml).attr("src", this.object.image.url);
+        var $src = $(srcHtml).attr("src", this.object.file.url);
         $src.insertBefore(this.getEl("src"));
         var mediaTarget = $src.eq(0);
         var isVideo = mediaTarget.attr("data-media") == "video";
         if(isVideo) {
             mediaTarget.replaceWith(
-                '<video draggable="false" class="viewer-src no-select animate" autoplay controls loop playsinline src="'+this.object.image.url+'" poster="'+this.object.display_url+'"></video>'
+                '<video draggable="false" class="viewer-src no-select animate" autoplay controls loop playsinline src="'+this.object.file.url+'" poster="'+this.object.display.url+'"></video>'
             );
             $src.next().css("opacity", 0);
             setTimeout(function() {
                 $src.next().remove();
             }, 200);
         } else {
-            mediaTarget.attr("src", this.object.image.url);
+            mediaTarget.attr("src", this.object.file.url);
         }
         $src.imagesLoaded(function () {
             if(!isVideo) {
@@ -10046,6 +10847,479 @@ CHV.fn.listingViewer = {
     },
 };
 
+CHV.fn.slideshow = {
+    interval: 5000,
+    selectors: {
+        template: "#slideshow-template",
+        stage: ".slideshow-stage",
+        progress: ".slideshow-progress",
+        title: "[data-content=slideshow-title]",
+        timeline: ".slideshow-timeline-track",
+        timelineFill: ".slideshow-timeline-fill",
+        elapsed: "[data-content=slideshow-elapsed]",
+        duration: "[data-content=slideshow-duration]",
+    },
+    $root: null,
+    $listing: null,
+    $item: null,
+    hammer: null,
+    paused: false,
+    muted: true,
+    storageKey: "slideshowMuted",
+    positions: {},
+    timer: 0,
+    idleTimer: 0,
+    frame: 0,
+    seconds: -1,
+    startedAt: 0,
+    remaining: 0,
+    waits: 0,
+    token: 0,
+    isShown: function () {
+        return this.$root !== null;
+    },
+    getItems: function () {
+        return $(PF.obj.listing.selectors.list_item, this.$listing);
+    },
+    getObject: function ($item) {
+        try {
+            return JSON.parse(decodeURIComponent($item.attr("data-object")));
+        } catch (e) {
+            return null;
+        }
+    },
+    getSrc: function (object) {
+        var maxSize = CHV.obj.config.image.load_max_filesize.getBytes();
+        return object.file && object.file.url && object.file.size <= maxSize
+            ? object.file.url
+            : object.display.url;
+    },
+    start: function ($listing, direction) {
+        if (this.isShown()) {
+            return;
+        }
+        this.$listing = $listing;
+        var $items = this.getItems();
+        if (!$items.exists()) {
+            return;
+        }
+        this.$root = $($(this.selectors.template).html()).appendTo("body");
+        this.$root.css("--slideshow-interval", this.interval + "ms");
+        this.paused = false;
+        this.waits = 0;
+        this.restoreMuted();
+        $("html").addClass("--slideshow-shown");
+        this.bind();
+        this.requestFullscreen();
+        this.wake();
+        this.show(direction === "prev" ? $items.last() : $items.first());
+    },
+    bind: function () {
+        var _this = this;
+        this.$root.on("click", "[data-slideshow]", function (e) {
+            e.preventDefault();
+            var action = $(this).attr("data-slideshow");
+            if (action === "prev" || action === "next") {
+                _this.go(action, false);
+            } else if (action in _this) {
+                _this[action]();
+            }
+        });
+        this.$root.on("mousemove touchstart", function () {
+            _this.wake();
+        });
+        $(document).on("keydown.slideshow", function (e) {
+            if ($(e.target).is(":input") || e.ctrlKey || e.metaKey || e.altKey) {
+                return;
+            }
+            var keys = {
+                ArrowLeft: function () { _this.go("prev", false); },
+                ArrowRight: function () { _this.go("next", false); },
+                Space: function () { _this.toggle(); },
+                KeyM: function () { _this.toggleMute(); },
+                Escape: function () { _this.close(); },
+            };
+            var code = e.originalEvent.code;
+            if (!(code in keys)) {
+                return;
+            }
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            keys[code]();
+            _this.wake();
+        });
+        $(document).on("fullscreenchange.slideshow", function () {
+            if (!document.fullscreenElement && _this.wasFullscreen) {
+                _this.close();
+                return;
+            }
+            _this.wasFullscreen = document.fullscreenElement === _this.$root.get(0);
+            // Safari freezes the progress animation started during the fullscreen transition
+            if (_this.$root.find(_this.selectors.progress).hasClass("--run")) {
+                _this.runProgress();
+            }
+        });
+        var $timeline = this.$root.find(this.selectors.timeline);
+        // Keep timeline drags away from Hammer swipe detection
+        $timeline.on("pointerdown touchstart mousedown", function (e) {
+            e.stopPropagation();
+        });
+        $timeline.on("pointerdown", function (e) {
+            this.setPointerCapture(e.originalEvent.pointerId);
+            _this.seek(e.originalEvent.clientX);
+        });
+        $timeline.on("pointermove", function (e) {
+            if (this.hasPointerCapture(e.originalEvent.pointerId)) {
+                _this.seek(e.originalEvent.clientX);
+            }
+        });
+        if (typeof Hammer !== "undefined") {
+            this.hammer = new Hammer(this.$root.get(0));
+            this.hammer.on("swipeleft swiperight", function (e) {
+                _this.go(e.type === "swipeleft" ? "next" : "prev", false);
+            });
+        }
+    },
+    restoreMuted: function () {
+        var stored = null;
+        try {
+            stored = localStorage.getItem(this.storageKey);
+        } catch (e) {}
+        this.setMuted(stored !== "0");
+    },
+    setMuted: function (muted) {
+        this.muted = muted;
+        this.$root.toggleClass("--muted", muted);
+        this.$root.find("video").prop("muted", muted);
+    },
+    toggleMute: function () {
+        this.setMuted(!this.muted);
+        try {
+            localStorage.setItem(this.storageKey, this.muted ? "1" : "0");
+        } catch (e) {}
+        if (!this.muted && !this.paused) {
+            this.playVideo(this.$root.find("video.--in").get(0));
+        }
+    },
+    playVideo: function (video) {
+        if (!video) {
+            return;
+        }
+        var _this = this;
+        var request = video.play();
+        if (!request || !request.catch) {
+            return;
+        }
+        request.catch(function (e) {
+            // Autoplay with sound blocked, fall back to muted (not persisted)
+            if (e.name === "NotAllowedError" && !video.muted && _this.isShown()) {
+                _this.setMuted(true);
+                video.play().catch(function () {});
+            }
+        });
+    },
+    seek: function (clientX) {
+        var video = this.$root.find("video.--in").get(0);
+        if (!video || !isFinite(video.duration)) {
+            return;
+        }
+        var track = this.$root.find(this.selectors.timeline).get(0);
+        var rect = track.getBoundingClientRect();
+        var ratio = (clientX - rect.left) / rect.width;
+        if (getComputedStyle(track).direction === "rtl") {
+            ratio = 1 - ratio;
+        }
+        video.currentTime = Math.min(1, Math.max(0, ratio)) * video.duration;
+        this.renderTimeline(video);
+        this.wake();
+    },
+    trackTimeline: function (video, token) {
+        var _this = this;
+        var update = function () {
+            if (token !== _this.token) {
+                return;
+            }
+            _this.renderTimeline(video);
+            _this.frame = requestAnimationFrame(update);
+        };
+        cancelAnimationFrame(this.frame);
+        update();
+    },
+    renderTimeline: function (video) {
+        var duration = video && isFinite(video.duration) ? video.duration : 0;
+        var current = video ? video.currentTime : 0;
+        var ratio = duration > 0 ? Math.min(1, current / duration) : 0;
+        this.$root.find(this.selectors.timelineFill).get(0).style.width = ratio * 100 + "%";
+        var seconds = Math.floor(current);
+        if (seconds === this.seconds && video) {
+            return;
+        }
+        this.seconds = video ? seconds : -1;
+        this.$root.find(this.selectors.timeline).attr("aria-valuenow", Math.round(ratio * 100));
+        this.$root.find(this.selectors.elapsed).text(video ? this.formatTime(current) : "");
+        this.$root.find(this.selectors.duration).text(video ? this.formatTime(duration) : "");
+    },
+    formatTime: function (value) {
+        value = Math.floor(value || 0);
+        var hours = Math.floor(value / 3600);
+        var minutes = Math.floor((value % 3600) / 60);
+        var seconds = value % 60;
+        var pad = function (n) {
+            return (n < 10 ? "0" : "") + n;
+        };
+        return (hours ? hours + ":" + pad(minutes) : minutes) + ":" + pad(seconds);
+    },
+    requestFullscreen: function () {
+        var el = this.$root.get(0);
+        if (document.fullscreenElement || typeof el.requestFullscreen !== "function") {
+            return;
+        }
+        var _this = this;
+        var request = el.requestFullscreen();
+        if (!request || !request.catch) {
+            return;
+        }
+        request.catch(function () {
+            _this.$root.one("pointerdown", function (e) {
+                if (!$(e.target).closest("[data-slideshow=close]").exists()) {
+                    _this.requestFullscreen();
+                }
+            });
+        });
+    },
+    wake: function () {
+        if (!this.isShown()) {
+            return;
+        }
+        var _this = this;
+        this.$root.removeClass("--idle");
+        clearTimeout(this.idleTimer);
+        this.idleTimer = setTimeout(function () {
+            if (_this.isShown()) {
+                _this.$root.addClass("--idle");
+            }
+        }, 3000);
+    },
+    show: function ($item) {
+        var _this = this;
+        var object = this.getObject($item);
+        if (object === null) {
+            return;
+        }
+        this.savePosition();
+        this.$item = $item;
+        this.stopTimer();
+        this.remaining = this.interval;
+        var token = ++this.token;
+        var isVideo = object.type === "video";
+        var $media = isVideo
+            ? $('<video class="slideshow-media" playsinline></video>').prop("muted", this.muted)
+            : $('<img class="slideshow-media" draggable="false" alt="">');
+        $media.attr("src", isVideo ? object.file.url : this.getSrc(object));
+        if (isVideo) {
+            $media.attr("poster", object.display.url);
+            var position = this.positions[object.file.url];
+            if (position) {
+                $media.one("loadedmetadata", function () {
+                    this.currentTime = position;
+                });
+            }
+        }
+        this.$root.addClass("--loading").toggleClass("--video", isVideo);
+        this.$root.find(this.selectors.progress).removeClass("--run");
+        cancelAnimationFrame(this.frame);
+        this.renderTimeline(null);
+        // data-object values are HTML-encoded server side
+        var decoder = document.createElement("textarea");
+        decoder.innerHTML = object.title || object.filename || "";
+        this.$root.find(this.selectors.title)
+            .attr("href", object.path_viewer)
+            .text(decoder.value);
+        var ready = function () {
+            if (token !== _this.token) {
+                return;
+            }
+            var $old = $media.siblings();
+            $old.removeClass("--in");
+            $old.filter("video").each(function () {
+                this.pause();
+            });
+            void $media.get(0).offsetWidth;
+            $media.addClass("--in");
+            setTimeout(function () {
+                $old.remove();
+            }, 800);
+            _this.$root.removeClass("--loading");
+            if (isVideo) {
+                _this.trackTimeline($media.get(0), token);
+                if (!_this.paused) {
+                    _this.playVideo($media.get(0));
+                }
+                $media.on("ended", function () {
+                    if (token === _this.token && !_this.paused) {
+                        _this.go("next", true);
+                    }
+                });
+                return;
+            }
+            _this.runProgress();
+            if (!_this.paused) {
+                _this.schedule(_this.interval);
+            }
+        };
+        $media.one(isVideo ? "loadeddata error" : "load error", ready);
+        $media.appendTo(this.$root.find(this.selectors.stage));
+        this.preload();
+    },
+    savePosition: function () {
+        var video = this.$root.find("video.--in").get(0);
+        if (!video) {
+            return;
+        }
+        var src = video.getAttribute("src");
+        var current = video.currentTime;
+        // Forget finished or barely started videos
+        if (video.ended || !isFinite(video.duration) || current < 1 || video.duration - current < 1) {
+            delete this.positions[src];
+            return;
+        }
+        this.positions[src] = current;
+    },
+    preload: function () {
+        var $next = this.$item.nextAll(PF.obj.listing.selectors.list_item);
+        var $loadMore = this.$listing.find("[data-action=load-more]");
+        if ($next.length <= 3 && $loadMore.exists() && !PF.obj.listing.calling) {
+            $loadMore.trigger("click");
+        }
+        var object = $next.exists() ? this.getObject($next.first()) : null;
+        if (object !== null && object.type !== "video") {
+            (new Image()).src = this.getSrc(object);
+        }
+    },
+    runProgress: function () {
+        var $progress = this.$root.find(this.selectors.progress);
+        var elapsed = this.interval - this.remaining
+            + (this.startedAt ? Date.now() - this.startedAt : 0);
+        $progress.removeClass("--run").css("animation-delay", -Math.max(0, elapsed) + "ms");
+        void $progress.get(0).offsetWidth;
+        $progress.addClass("--run");
+    },
+    schedule: function (delay) {
+        var _this = this;
+        this.stopTimer();
+        this.startedAt = Date.now();
+        this.remaining = delay;
+        this.timer = setTimeout(function () {
+            _this.startedAt = 0;
+            _this.go("next", true);
+        }, delay);
+    },
+    stopTimer: function () {
+        clearTimeout(this.timer);
+        if (this.startedAt) {
+            this.remaining -= Date.now() - this.startedAt;
+            this.startedAt = 0;
+        }
+    },
+    go: function (direction, auto) {
+        var _this = this;
+        if (!this.isShown()) {
+            return;
+        }
+        clearTimeout(this.timer);
+        this.startedAt = 0;
+        var $target = this.$item[direction + "All"](PF.obj.listing.selectors.list_item).first();
+        if ($target.exists()) {
+            this.waits = 0;
+            this.show($target);
+            return;
+        }
+        var $loadMore = this.$listing.find("[data-action=load-more]");
+        if (direction === "next" && (PF.obj.listing.calling || $loadMore.exists()) && this.waits < 40) {
+            if (!PF.obj.listing.calling) {
+                $loadMore.trigger("click");
+            }
+            this.waits++;
+            this.$root.addClass("--loading");
+            this.timer = setTimeout(function () {
+                _this.go(direction, auto);
+            }, 250);
+            return;
+        }
+        this.waits = 0;
+        this.$root.removeClass("--loading");
+        var href = $(
+            "[data-pagination=" + direction + "]",
+            PF.obj.listing.selectors.content_listing_pagination + ":visible"
+        ).attr("href");
+        if (href) {
+            window.location.href = href + (href.indexOf("?") === -1 ? "?" : "&") + "slideshow=" + direction;
+            return;
+        }
+        if (auto) {
+            this.pause();
+        }
+    },
+    pause: function () {
+        if (this.paused) {
+            return;
+        }
+        this.paused = true;
+        this.stopTimer();
+        this.$root.addClass("--paused");
+        this.$root.find("video.--in").each(function () {
+            this.pause();
+        });
+    },
+    play: function () {
+        if (!this.paused) {
+            return;
+        }
+        this.paused = false;
+        this.$root.removeClass("--paused");
+        var $video = this.$root.find("video.--in");
+        if ($video.exists()) {
+            this.playVideo($video.get(0));
+            return;
+        }
+        if (!this.$root.hasClass("--loading")) {
+            this.schedule(Math.max(0, this.remaining));
+        }
+    },
+    toggle: function () {
+        this[this.paused ? "play" : "pause"]();
+    },
+    close: function () {
+        if (!this.isShown()) {
+            return;
+        }
+        this.savePosition();
+        this.token++;
+        clearTimeout(this.timer);
+        clearTimeout(this.idleTimer);
+        cancelAnimationFrame(this.frame);
+        this.startedAt = 0;
+        $(document).off(".slideshow");
+        if (this.hammer !== null) {
+            this.hammer.destroy();
+            this.hammer = null;
+        }
+        if (document.fullscreenElement === this.$root.get(0)) {
+            var exit = document.exitFullscreen();
+            if (exit && exit.catch) {
+                exit.catch(function () {});
+            }
+        }
+        this.wasFullscreen = false;
+        this.$root.remove();
+        this.$root = null;
+        $("html").removeClass("--slideshow-shown");
+        if (this.$item !== null && this.$item.exists()) {
+            $(window).scrollTop(this.$item.offset().top - $(window).height() / 3);
+        }
+    },
+};
+
 CHV.obj.image_viewer = {
     selector: "#image-viewer",
     container: "#image-viewer",
@@ -10066,8 +11340,8 @@ if (!CHV.obj.image_viewerReady.promise) {
 CHV.fn.system = {
     checkUpdates: function (callback) {
         $.ajax({
-            url: CHEVERETO.api.get.info + "/",
-            data: { id: CHEVERETO.id },
+            url: PF.obj.config.base_url + "api/tools/update-check",
+            type: "POST",
             cache: false,
         }).always(function (data, status, XHR) {
             if (typeof callback == "function") {
@@ -10150,7 +11424,9 @@ CHV.fn.viewerLoadImage = async function () {
         CHV.obj.image_viewer.$container.find(".media").eq(0).remove();
         return;
     }
-    CHV.obj.image_viewer.image.html = CHV.obj.image_viewer.$container.html();
+    var $viewerClone = CHV.obj.image_viewer.$container.clone();
+    $viewerClone.find(CHV.fn.viewerResizer.selector).remove();
+    CHV.obj.image_viewer.image.html = $viewerClone.html();
     CHV.obj.image_viewer.$container
         .css("height", CHV.obj.image_viewer.$container.height())
         .prepend(
@@ -10167,7 +11443,7 @@ CHV.fn.viewerLoadImage = async function () {
     var height = mediaTarget.css("height");
     if(mediaTarget.attr('data-media') === 'video') {
         mediaTarget.replaceWith(
-            '<video class="media animate" autoplay controls loop playsinline width="'+width+'" height="'+height+'" src="'+CHV.obj.image_viewer.image.url+'" poster="'+CHV.obj.image_viewer.image.display_url+'" style="opacity: 0;"></video>'
+            '<video class="media animate" autoplay controls loop playsinline width="'+width+'" height="'+height+'" src="'+CHV.obj.image_viewer.image.url+'" poster="'+CHV.obj.image_viewer.image.display.url+'" style="opacity: 0;"></video>'
         );
         mediaTarget.src = CHV.obj.image_viewer.image.url;
     } else {
@@ -10182,6 +11458,101 @@ CHV.fn.viewerLoadImage = async function () {
             // CHV.obj.image_viewer.$container.find("video.media").get(0).play();
         });
 };
+
+CHV.fn.viewerResizer = {
+    selector: "#image-viewer-resizer",
+    storageKey: "viewerMediaMax",
+    min: 80,
+    step: 20,
+    getViewer: function () {
+        return document.querySelector(CHV.obj.image_viewer.container);
+    },
+    getMax: function () {
+        return Math.max(this.min, window.innerHeight - 110);
+    },
+    getHeight: function () {
+        var media = this.getViewer().querySelector(".media");
+        return media ? media.getBoundingClientRect().height : 0;
+    },
+    set: function (height) {
+        height = Math.round(Math.min(Math.max(height, this.min), this.getMax()));
+        this.getViewer().style.setProperty("--sticky-media-max", height + "px");
+        return height;
+    },
+    save: function (height) {
+        try {
+            localStorage.setItem(this.storageKey, height / window.innerHeight);
+        } catch (e) {}
+    },
+    reset: function () {
+        this.getViewer().style.removeProperty("--sticky-media-max");
+        try {
+            localStorage.removeItem(this.storageKey);
+        } catch (e) {}
+    },
+    restore: function () {
+        var ratio = 0;
+        try {
+            ratio = parseFloat(localStorage.getItem(this.storageKey));
+        } catch (e) {}
+        if (ratio > 0) {
+            this.set(ratio * window.innerHeight);
+        }
+    },
+    init: function () {
+        var self = this;
+        var handle = document.querySelector(this.selector);
+        if (!handle) {
+            return;
+        }
+        this.restore();
+        var dragging = false;
+        var startY = 0;
+        var startHeight = 0;
+        var height = 0;
+        handle.addEventListener("pointerdown", function (e) {
+            if (e.button !== 0) {
+                return;
+            }
+            e.preventDefault();
+            dragging = true;
+            startY = e.clientY;
+            startHeight = height = self.getHeight();
+            handle.setPointerCapture(e.pointerId);
+            document.documentElement.classList.add("--viewer-resizing");
+        });
+        handle.addEventListener("pointermove", function (e) {
+            if (!dragging) {
+                return;
+            }
+            height = self.set(startHeight + e.clientY - startY);
+        });
+        var end = function () {
+            if (!dragging) {
+                return;
+            }
+            dragging = false;
+            document.documentElement.classList.remove("--viewer-resizing");
+            self.save(height);
+        };
+        handle.addEventListener("pointerup", end);
+        handle.addEventListener("pointercancel", end);
+        handle.addEventListener("dblclick", function () {
+            self.reset();
+        });
+        handle.addEventListener("keydown", function (e) {
+            var delta = { ArrowUp: -self.step, ArrowDown: self.step }[e.key];
+            if (!delta) {
+                return;
+            }
+            e.preventDefault();
+            self.save(self.set(self.getHeight() + delta));
+        });
+    },
+};
+$(function () {
+    CHV.fn.viewerResizer.init();
+});
 
 CHV.obj.embed_share_tpl = {};
 CHV.obj.embed_upload_tpl = {};
@@ -10445,7 +11816,7 @@ CHV.fn.uploader = {
         if (!doit) return;
         $(this.selectors.root).height("");
         if (!$("body").is("#upload") &&
-            $(this.selectors.root).height() > $(window).height()
+            $(this.selectors.root).outerHeight() > $(window).height()
         ) {
             $(this.selectors.root).height(
                 $(window).height() - $("#top-bar").height()
@@ -10626,7 +11997,6 @@ CHV.fn.uploader = {
                 }
                 ((currentFile) => {
                     hashFile(currentFile).then(hash => {
-                        console.log("Checksum:", hash);
                         currentFile.checksum = hash;
                     }).catch(error => {
                         console.error("Error hashing file:", error);
@@ -10793,46 +12163,112 @@ CHV.fn.uploader = {
 
         async function loadVideo(url, callback) {
             const video = document.createElement("video");
-            video.onerror = (e) => {
+            let settled = false;
+            let loadStarted = false;
+            const finish = (...args) => {
+                if (settled) {
+                    return;
+                }
+                settled = true;
+                clearTimeout(timeout);
+                video.remove();
+                callback(...args);
+            };
+            // No frame when the browser won't decode one (e.g. iOS blocks media loading when
+            // autoplay isn't allowed: Low Power Mode, Auto-Play Video Previews off).
+            // The queue item renders its own no-preview state (HTML/CSS).
+            const finishWithPlaceholder = () => {
+                finish({ videoWidth: video.videoWidth, videoHeight: video.videoHeight }, null);
+            };
+            const capture = () => {
+                if (settled) {
+                    return;
+                }
+                if (video.readyState < 2) { // HAVE_CURRENT_DATA
+                    finishWithPlaceholder();
+                    return;
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+                finish(video, canvas);
+            };
+            const captureWhenFrameReady = () => {
+                if ("requestVideoFrameCallback" in video) {
+                    video.requestVideoFrameCallback(() => capture());
+                    setTimeout(() => {
+                        if (video.readyState >= 2) {
+                            capture();
+                        }
+                    }, 1000); // rVFC may never fire on a paused element
+                } else {
+                    capture();
+                }
+            };
+            // Safari may fire `seeking` without ever firing `seeked`: never wait forever
+            const timeout = setTimeout(capture, 10000);
+            video.onerror = () => {
                 const videoError = {
                     1: "MEDIA_ERR_ABORTED",
                     2: "MEDIA_ERR_NETWORK",
                     3: "MEDIA_ERR_DECODE",
                     4: "MEDIA_ERR_SRC_NOT_SUPPORTED",
-                }
-                var error = videoError[video.error.code];
-                callback({ type: "error", error: error })
-                console.error("Error loading video", error)
-            }
+                };
+                const error = videoError[video.error.code];
+                console.error("Error loading video", error);
+                finish({ type: "error", error: error });
+            };
+            video.addEventListener("loadstart", () => {
+                loadStarted = true;
+            }, { once: true });
             video.addEventListener("loadedmetadata", function () {
-                const seek = parseInt(video.duration / 4);
+                if (!isFinite(video.duration)) {
+                    // Unknown duration (e.g. MediaRecorder WebM): use the first frame
+                    if (video.readyState >= 2) {
+                        capture();
+                    } else {
+                        video.addEventListener("loadeddata", capture, { once: true });
+                    }
+                    return;
+                }
+                // Keep playing (muted, removed on finish): pausing may stop iOS from fetching the frame
+                video.addEventListener("seeked", captureWhenFrameReady, { once: true });
+                video.currentTime = video.duration / 4;
                 setTimeout(() => {
-                    video.currentTime = seek;
-                    video.pause();
-                }, 200);
-                video.addEventListener("seeked", () => {
-                    const canvas = document.createElement("canvas");
-                    canvas.width = video.videoWidth;
-                    canvas.height = video.videoHeight;
-                    const ctx = canvas.getContext("2d");
-                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    ctx.canvas.toBlob(
-                        blob => {
-                            callback(video, canvas)
-                        },
-                        "image/jpeg",
-                        0.90
-                    );
-                    video.remove();
-                }, false);
+                    if (video.readyState >= 2) {
+                        capture();
+                    }
+                }, 3000); // fallback when `seeked` never arrives
             });
-            if (get_browser() === "safari") {
-                video.autoplay = true;
-                video.playsInline = true;
-                video.muted = true;
-            }
-            video.preload = "metadata";
+            const onPlayBlocked = () => {
+                // iOS refuses to even start loading (no `loadstart`, networkState stays EMPTY)
+                setTimeout(() => {
+                    if (!loadStarted && video.networkState === 0) { // NETWORK_EMPTY
+                        finishWithPlaceholder();
+                    }
+                }, 1000);
+            };
+            video.muted = true;
+            video.playsInline = true;
+            video.autoplay = true;
+            video.setAttribute("muted", "");
+            video.setAttribute("playsinline", "");
+            video.preload = "auto";
+            // iOS won't load or play a detached/invisible video: keep it in the viewport, unnoticeable
+            video.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;z-index:-1;";
+            document.body.appendChild(video);
             video.src = url;
+            video.load();
+            // iOS only fetches data once playback starts
+            try {
+                const playPromise = video.play();
+                if (playPromise && typeof playPromise.catch === "function") {
+                    playPromise.catch(onPlayBlocked);
+                }
+            } catch (e) {
+                onPlayBlocked();
+            }
         }
 
         function setQueueReady($queue_item, img) {
@@ -10843,6 +12279,12 @@ CHV.fn.uploader = {
             $("[data-group=upload-queue-ready]", CHV.fn.uploader.selectors.root).show();
             $("[data-group=upload]", CHV.fn.uploader.selectors.root).hide();
             $queue_item.find(".load-url").remove();
+            if (!img) {
+                $queue_item.addClass("no-preview");
+                displayQueueIfNotVisible();
+                CHV.fn.uploader.boxSizer();
+                return;
+            }
             $queue_item
                 .find(".preview")
                 .removeClass("soft-hidden")
@@ -11041,7 +12483,7 @@ CHV.fn.uploader = {
     queueSize: function () {
         $(this.selectors.root).attr("data-queue-size", Object.size(this.files));
         $("[data-text=queue-objects]", this.selectors.root).text(
-            PF.fn._n("file", "files", Object.size(this.files))
+            PF.fn._np("count", "file", "files", Object.size(this.files))
         );
         $("[data-text=queue-size]", this.selectors.root).text(
             Object.size(this.files)
@@ -11068,7 +12510,6 @@ CHV.fn.uploader = {
     },
 
     upload: async function ($queue_item) {
-        console.log("Uploading...", $queue_item.data("id"));
         var id = $queue_item.data("id");
         var nextId = $queue_item.next().exists() ?
             $queue_item.next().data("id") :
@@ -11094,7 +12535,6 @@ CHV.fn.uploader = {
         var queue_is_url = typeof f.url !== typeof undefined;
         if(!queue_is_url) {
             const waitForChecksum = async (id) => {
-                console.log("Waiting for checksum...");
                 while (CHV.fn.uploader.files[id].checksum === null) {
                     await new Promise(resolve => setTimeout(resolve, 1000));
                 }
@@ -11127,7 +12567,7 @@ CHV.fn.uploader = {
             action: "upload",
             privacy: $("[data-privacy]", this.selectors.root).first().data("privacy") || null,
             timestamp: this.timestamp,
-            auth_token: PF.obj.config.auth_token,
+            csrf_token: PF.obj.config.csrf_token,
             expiration: $("[name=upload-expiration]", this.selectors.root).val() || null,
             category_id: $("[name=upload-category-id]", this.selectors.root).val() || null,
             nsfw: $("[name=upload-nsfw]", this.selectors.root).prop("checked") ?
@@ -11303,7 +12743,7 @@ CHV.fn.uploader = {
                 action: "chunked-upload",
                 checksum: source.checksum,
                 size: source.size,
-                auth_token: PF.obj.config.auth_token,
+                csrf_token: PF.obj.config.csrf_token,
             };
             const xhrInit = new XMLHttpRequest();
             xhrInit.open("POST", PF.obj.config.json_api, true);
@@ -11351,7 +12791,7 @@ CHV.fn.uploader = {
                             chunkXHR.setRequestHeader("X-Token", token);
                             chunkXHR.setRequestHeader("X-Hash", hash);
                             chunkXHR.setRequestHeader("X-Index", index + 1);
-                            chunkXHR.setRequestHeader("X-Auth-Token", PF.obj.config.auth_token);
+                            chunkXHR.setRequestHeader("X-Auth-Token", PF.obj.config.csrf_token);
                             chunkXHR.setRequestHeader("X-Type", "file");
                             chunkXHR.setRequestHeader("Accept", "application/json");
                             chunkXHR.upload.onprogress = function (e) {
@@ -11587,7 +13027,8 @@ CHV.fn.uploader = {
                 )
                 .show();
             var firstKey = Object.keys(this.results.success)[0];
-            if (typeof this.results.success[firstKey].image.album !== "undefined") {
+            var firstImage = this.results.success[firstKey].image;
+            if (firstImage.album || firstImage.user) {
                 var albums = [];
                 for (var key in this.results.success) {
                     var image = this.results.success[key].image;
@@ -11604,9 +13045,12 @@ CHV.fn.uploader = {
                     text: null,
                 };
 
-                if (albums.length <= 1) {
-                    targetAlbum.link = this.results.success[firstKey].image.album.url;
-                    targetAlbum.text = this.results.success[firstKey].image.album.name;
+                if (albums.length <= 1 && firstImage.album) {
+                    targetAlbum.link = firstImage.album.url;
+                    targetAlbum.text = firstImage.album.name;
+                } else if (albums.length <= 1) {
+                    targetAlbum.link = firstImage.user.url;
+                    targetAlbum.text = firstImage.user.name_short || firstImage.user.username;
                 } else {
                     targetAlbum.link = this.results.success[
                         firstKey
@@ -11637,11 +13081,11 @@ CHV.fn.uploader = {
 
         this.boxSizer();
         this.queueStatus = "done";
-
         if (
             window.opener &&
             typeof CHV.obj.opener.uploadPlugin[window.name] !== typeof undefined
         ) {
+            $('[data-action="copy"]', this.selectors.root).remove();
             if (CHV.obj.opener.uploadPlugin[window.name].autoInsert) {
                 var targetSel = CHV.obj.opener.uploadPlugin[window.name].autoInsert;
                 var $target = $(
@@ -11703,10 +13147,10 @@ CHV.fn.fillEmbedCodes = function (elements, parent, fn, encoded) {
     $.each(elements, function (key, value) {
         if (typeof value == typeof undefined) return;
         var image = "id_encoded" in value ? value : value.image;
-        var flatten_image = Object.flatten(image);
-        let itemHasFrame = image.url_frame !== "";
-        let itemHasMedium = image.medium.url !== null;
-        let itemHasThumb = image.thumb.url !== null;
+        var flatten_image = image.flatten();
+        let itemHasFrame = image.frame?.url != null;
+        let itemHasMedium = image.medium?.url != null;
+        let itemHasThumb = image.thumb?.url != null;
         if(itemHasFrame) {
             hasFrame = true;
         }
@@ -11718,13 +13162,13 @@ CHV.fn.fillEmbedCodes = function (elements, parent, fn, encoded) {
         }
         $.each(CHV.obj[embed_tpl], function (key, value) {
             $.each(value.options, function (k, v) {
-                if(!itemHasFrame && k.startsWith('frame-')) {
+                if(!itemHasFrame && k.includes('-frame')) {
                     return;
                 }
-                if(!itemHasMedium && k.startsWith('medium-')) {
+                if(!itemHasMedium && k.includes('-medium')) {
                     return;
                 }
-                if(!itemHasThumb && k.startsWith('thumb-')) {
+                if(!itemHasThumb && k.includes('-thumb')) {
                     return;
                 }
                 var $embed = $("textarea[name=" + k + "]", parent);
@@ -11761,9 +13205,9 @@ CHV.fn.fillEmbedCodes = function (elements, parent, fn, encoded) {
             });
         });
     });
-    $("option[value^=frame]", parent).prop("disabled", !hasFrame);
-    $("option[value^=medium-]", parent).prop("disabled", !hasMedium);
-    $("option[value^=thumb-]", parent).prop("disabled", !hasThumb);
+    $("option[value*=-frame]", parent).prop("disabled", !hasFrame);
+    $("option[value*=-medium]", parent).prop("disabled", !hasMedium);
+    $("option[value*=-thumb]", parent).prop("disabled", !hasThumb);
     $.each(CHV.obj[embed_tpl], function (key, value) {
         $.each(value.options, function (k, v) {
             var $embed = $("textarea[name=" + k + "]", parent);
@@ -11952,19 +13396,16 @@ CHV.fn.submit_image_edit = function () {
 CHV.fn.complete_image_edit = {
     success: function (XHR) {
         var response = XHR.responseJSON.image;
-
-        if (!response.album.id_encoded) response.album.id_encoded = "";
+        var album = response.album || {};
+        var albumIdEncoded = album.id_encoded || "";
 
         // Detect album change
-        if (CHV.obj.image_viewer.album.id_encoded !== response.album.id_encoded) {
-            CHV.obj.image_viewer.album.id_encoded = response.album.id_encoded;
+        if (CHV.obj.image_viewer.album.id_encoded !== albumIdEncoded) {
+            CHV.obj.image_viewer.album.id_encoded = albumIdEncoded;
             var slice = {
-                html: response.album.slice && response.album.slice.html ?
-                    response.album.slice.html : null,
-                prev: response.album.slice && response.album.slice.prev ?
-                    response.album.slice.prev : null,
-                next: response.album.slice && response.album.slice.next ?
-                    response.album.slice.next : null,
+                html: album.slice && album.slice.html ? album.slice.html : null,
+                prev: album.slice && album.slice.prev ? album.slice.prev : null,
+                next: album.slice && album.slice.next ? album.slice.next : null,
             };
             $("[data-content=album-slice]").html(slice.html);
             $("[data-content=album-panel-title]")[slice.html ? "show" : "hide"]();
@@ -11979,11 +13420,15 @@ CHV.fn.complete_image_edit = {
             });
         }
 
-        CHV.fn.resource_privacy_toggle(response.album.privacy);
+        CHV.fn.resource_privacy_toggle(album.privacy);
 
         $.each(["description", "title"], function (i, v) {
             var $obj = $("[data-text=image-" + v + "]");
-            $obj.html(PF.fn.nl2br(PF.fn.htmlEncode(response[v])));
+            $obj.html(
+                v === "description"
+                    ? (response.description_html || PF.fn._s("No description provided."))
+                    : PF.fn.nl2br(PF.fn.htmlEncode(response[v]))
+            );
             if ($obj.html() !== "") {
                 $obj.show();
             }
@@ -12003,7 +13448,7 @@ CHV.fn.complete_image_edit = {
         $("[data-content=tags]").append(tagsHtml);
 
         CHV.fn.common.updateDoctitle(response.title);
-        CHV.fn.list_editor.addAlbumtoModals(response.album);
+        CHV.fn.list_editor.addAlbumtoModals(album);
         var $modal = $("[data-submit-fn='CHV.fn.submit_image_edit']");
         $.each(["description", "name", "password"], function (i, v) {
             var $input = $("[name=form-album-" + v + "]", $modal);
@@ -12021,7 +13466,7 @@ CHV.fn.complete_image_edit = {
         // Select the album
         $("[name=form-album-id]", $modal).find("option").removeAttr("selected");
         $("[name=form-album-id]", $modal)
-            .find('[value="' + response.album.id_encoded + '"]')
+            .find('[value="' + albumIdEncoded + '"]')
             .attr("selected", true);
     },
 };
@@ -12076,9 +13521,7 @@ CHV.fn.albumEdit = {
         success: function (XHR) {
             var album = XHR.responseJSON.album;
             $("[data-text=album-name]").html(PF.fn.htmlEncode(album.name));
-            $("[data-text=album-description]").html(
-                PF.fn.htmlEncode(album.description)
-            );
+            $("[data-text=album-description]").html(album.description_html || "");
             CHV.fn.resource_privacy_toggle(album.privacy);
             var stock = CHV.obj.resource.type;
             CHV.obj.resource.type = null;
@@ -12097,41 +13540,41 @@ CHV.fn.albumEdit = {
 };
 
 CHV.fn.category = {
-    formFields: ["id", "name", "url_key", "description"],
+    formFields: ["name", "url_key", "description"],
     validateForm: function (id) {
+        var id = id || CHV.fn.category.edit.id || undefined;
         var modal = PF.obj.modal.selectors.root,
-            submit = true,
             used_url_key = false;
-
         if (!CHV.fn.common.validateForm(modal)) {
             return false;
         }
-
         if (Object.size(CHV.obj.categories) > 0) {
             $.each(CHV.obj.categories, function (i, v) {
                 if (typeof id !== "undefined" && v.id == id) return true;
-                if (v.url_key == $("[name=form-category-url_key]", modal).val()) {
+                if (v.url_key == $("[name=url_key]", modal).val()) {
                     used_url_key = true;
                     return false;
                 }
             });
         }
         if (used_url_key) {
-            PF.fn.growl.call(PF.fn._s("Category URL key already being used."));
-            $("[name=form-category-url_key]", modal).highlight();
+            let input = $("[name=url_key]", modal).get(0);
+            input.setCustomValidity(PF.fn._s("Category URL key already being used."));
+            input.reportValidity();
+
             return false;
         }
 
         return true;
     },
     edit: {
-        before: function (e) {
+        before: function (e) {;
             var $this = $(e.target),
                 id = $this.data("category-id"),
                 category = CHV.obj.categories[id],
                 modal_source = "[data-modal=" + $this.data("target") + "]";
             $.each(CHV.fn.category.formFields, function (i, v) {
-                var i = "form-category-" + v,
+                var i = v,
                     v = category[v],
                     $input = $("[name=" + i + "]", modal_source);
                 if ($input.is("textarea")) {
@@ -12140,39 +13583,33 @@ CHV.fn.category = {
                     $input.attr("value", v);
                 }
             });
+            CHV.fn.category.edit.id = id;
         },
         submit: function () {
-            var modal = PF.obj.modal.selectors.root,
-                id = $("[name=form-category-id]", modal).val();
-
-            if (!CHV.fn.category.validateForm(id)) {
+            var modal = PF.obj.modal.selectors.root;
+            if (!CHV.fn.category.validateForm()) {
                 return false;
             }
-
-            PF.obj.modal.form_data = {
-                action: "edit",
-                edit: "category",
-                editing: {},
-            };
+            PF.obj.modal.form_data = {};
             $.each(CHV.fn.category.formFields, function (i, v) {
-                PF.obj.modal.form_data.editing[v] = $(
-                    "[name=form-category-" + v + "]",
+                PF.obj.modal.form_data[v] = $(
+                    "[name=" + v + "]",
                     modal
-                ).val();
+                ).val() || null;
             });
 
             return true;
         },
         complete: {
             success: function (XHR) {
-                var category = XHR.responseJSON.category,
+                var category = XHR.responseJSON,
                     parent = "[data-content=category]",
                     parentId = "[data-category-id=" + category.id + "]";
                 var parent = parent + parentId;
                 $.each(category, function (i, v) {
-                    $("[data-content=category-" + i + "]", parent).html(
-                        PF.fn.htmlEncode(v)
-                    );
+                    $("[data-content=category-" + i + "]", parent).each(function () {
+                        $(this).html(CHV.fn.common.richTextField(this, i, v));
+                    });
                 });
                 $("[data-link=category-url]", parent).each(function(){
                     $(this).attr("href", category.url)
@@ -12183,27 +13620,22 @@ CHV.fn.category = {
     },
     delete: {
         before: function (e) {
-            var $this = $(e.target),
-                id = $this.data("category-id"),
-                category = CHV.obj.categories[id];
+            var $this = $(e.target);
+            CHV.fn.category.delete.id = $this.data("category-id");
+            var category = CHV.obj.categories[CHV.fn.category.delete.id];
             $this.attr(
                 "data-confirm",
                 $this.attr("data-confirm").replace("%s", '"' + PF.fn.htmlEncode(category.name) + '"')
             );
         },
         submit: function (id) {
-            PF.obj.modal.form_data = {
-                action: "delete",
-                delete: "category",
-                deleting: {
-                    id: id,
-                },
-            };
+            CHV.fn.category.delete.id = id;
+            PF.obj.modal.form_data = {};
             return true;
         },
         complete: {
-            success: function (XHR) {
-                var id = XHR.responseJSON.request.deleting.id;
+            success: function () {
+                var id = CHV.fn.category.delete.id;
                 $("[data-content=category][data-category-id=" + id + "]").remove();
                 delete CHV.obj.categories[id];
                 PF.fn.growl.call(PF.fn._s("The %s has been deleted.", PF.fn._s("category")));
@@ -12227,46 +13659,39 @@ CHV.fn.category = {
         },
         submit: function () {
             var modal = PF.obj.modal.selectors.root;
-
             if (!CHV.fn.category.validateForm()) {
                 return false;
             }
-
-            PF.obj.modal.form_data = {
-                action: "add-category",
-                category: {},
-            };
+            PF.obj.modal.form_data = {};
             $.each(CHV.fn.category.formFields, function (i, v) {
                 if (v == "id") return;
-                PF.obj.modal.form_data.category[v] = $(
-                    "[name=form-category-" + v + "]",
+                PF.obj.modal.form_data[v] = $(
+                    "[name=" + v + "]",
                     modal
-                ).val();
+                ).val() || null;
             });
 
             return true;
         },
         complete: {
             success: function (XHR) {
-                var category = XHR.responseJSON.category,
+                var category = XHR.responseJSON,
                     list = "[data-content=dashboard-categories-list]",
-                    html = $("[data-content=category-dashboard-template]").html(),
-                    replaces = {};
-
+                    html = $("[data-content=category-dashboard-template]").html();
                 $.each(category, function (i, v) {
+                    if (i === "description") {
+                        v = PF.fn.htmlEncode(PF.fn.htmlToText(v));
+                    }
                     html = html.replace(
                         new RegExp("%" + i.toUpperCase() + "%", "g"),
                         v ? v : ""
                     );
                 });
-
                 $(list).append(html);
-
                 if (Object.size(CHV.obj.categories) == 0) {
                     CHV.obj.categories = {};
                 }
                 CHV.obj.categories[category.id] = category;
-
                 PF.fn.growl.call(
                     PF.fn._s("Category %s added.", '"' + category.name + '"')
                 );
@@ -12276,12 +13701,9 @@ CHV.fn.category = {
 };
 
 CHV.fn.tag = {
-    formFields: ["id", "name", "description"],
-    validateForm: function (id) {
-        var modal = PF.obj.modal.selectors.root,
-            submit = true,
-            used_url_key = false;
-
+    formFields: ["name", "description"],
+    validateForm: function () {
+        var modal = PF.obj.modal.selectors.root;
         if (!CHV.fn.common.validateForm(modal)) {
             return false;
         }
@@ -12295,7 +13717,7 @@ CHV.fn.tag = {
                 tag = CHV.obj.tags[id],
                 modal_source = "[data-modal=" + $this.data("target") + "]";
             $.each(CHV.fn.tag.formFields, function (i, v) {
-                var i = "form-tag-" + v,
+                var i = v,
                     v = tag[v],
                     $input = $("[name=" + i + "]", modal_source);
                 if ($input.is("textarea")) {
@@ -12306,21 +13728,14 @@ CHV.fn.tag = {
             });
         },
         submit: function () {
-            var modal = PF.obj.modal.selectors.root,
-                id = $("[name=form-tag-id]", modal).val();
-
-            if (!CHV.fn.tag.validateForm(id)) {
+            var modal = PF.obj.modal.selectors.root;
+            if (!CHV.fn.tag.validateForm()) {
                 return false;
             }
-
-            PF.obj.modal.form_data = {
-                action: "edit",
-                edit: "tag",
-                editing: {},
-            };
-            $.each(CHV.fn.category.formFields, function (i, v) {
-                PF.obj.modal.form_data.editing[v] = $(
-                    "[name=form-tag-" + v + "]",
+            PF.obj.modal.form_data = {};
+            $.each(CHV.fn.tag.formFields, function (i, v) {
+                PF.obj.modal.form_data[v] = $(
+                    "[name=" + v + "]",
                     modal
                 ).val();
             });
@@ -12329,18 +13744,19 @@ CHV.fn.tag = {
         },
         complete: {
             success: function (XHR) {
-                var tag = XHR.responseJSON.tag,
+                var tag = XHR.responseJSON,
                     parent = "[data-content=tag]",
                     parentId = "[data-tag-id=" + tag.id + "]";
                 var parent = parent + parentId;
                 $.each(tag, function (i, v) {
-                    $("[data-content=tag-" + i + "]", parent).html(
-                        PF.fn.htmlEncode(v)
-                    );
+                    $("[data-content=tag-" + i + "]", parent).each(function () {
+                        $(this).html(CHV.fn.common.richTextField(this, i, v));
+                    });
                 });
                 $("[data-link=tag-url]", parent).each(function(){
                     $(this).attr("href", tag.url)
                 });
+                CHV.obj.tags[tag.id] = tag;
             },
         },
     },
@@ -12355,20 +13771,15 @@ CHV.fn.tag = {
             );
         },
         submit: function (id) {
-            PF.obj.modal.form_data = {
-                action: "delete",
-                delete: "tag",
-                deleting: {
-                    id: id,
-                },
-            };
+            CHV.fn.tag.delete.id = id;
+            PF.obj.modal.form_data = {};
             return true;
         },
         complete: {
             success: function (XHR) {
-                var id = XHR.responseJSON.request.deleting.id;
+                var id = CHV.fn.tag.delete.id;
                 delete CHV.obj.tags[id];
-                PF.fn.growl.call(PF.fn._s("The %s has been deleted.", PF.fn._s("tag")));
+                PF.fn.growl.call(PF.fn._s("The %s has been deleted.", PF.fn._n("tag", "tags", 1)));
             },
         },
     },
@@ -12448,7 +13859,12 @@ CHV.fn.ip_ban = {
                     $.each(ip_ban, function (i, v) {
                         html = html.replace(
                             new RegExp("%" + i.toUpperCase() + "%", "g"),
-                            v ? v : ""
+                            v
+                                ? PF.fn.htmlEncode(String(v))
+                                    .replace(/"/g, "&quot;")
+                                    .replace(/'/g, "&#039;")
+                                    .replace(/\$/g, "$$$$")
+                                : ""
                         );
                     });
                     $(list).append(html);
@@ -12559,7 +13975,6 @@ CHV.fn.ip_ban = {
 
 CHV.fn.storage = {
     formFields: [
-        "id",
         "name",
         "api_id",
         "bucket",
@@ -12579,7 +13994,6 @@ CHV.fn.storage = {
     calling: false,
     validateForm: function (parent) {
         var submit = true;
-
         $.each($(":input", parent), function (i, v) {
             if ($(this).is(":hidden")) {
                 if ($(this).attr("required")) {
@@ -12600,37 +14014,24 @@ CHV.fn.storage = {
                 submit = false;
             }
         });
-
         if (!submit) {
             return false;
         }
-
-        // Validate storage capacity
-        var $storage_capacity = $("[name=form-storage-capacity_formatted]", parent),
+        var $storage_capacity = $("[name=capacity_formatted]", parent),
             storage_capacity = $storage_capacity.val(),
             capacity_error_msg;
-
-        if ($storage_capacity.is(":visible") && storage_capacity !== "" && storage_capacity != "0") {
-            if (
-                /^[\d\.]+\s*[A-Za-z]{2}$/.test(storage_capacity) == false ||
-                typeof storage_capacity.getBytes() == "undefined"
-            ) {
+        if ($storage_capacity.is(":visible") && (storage_capacity !== "" || storage_capacity != "0")) {
+            if (typeof storage_capacity.getBytes() == "undefined") {
                 capacity_error_msg = PF.fn._s(
                     "Invalid storage capacity value. Make sure to use a valid format."
                 );
             }
             if (capacity_error_msg) {
-                PF.fn.growl.call(capacity_error_msg);
-                $storage_capacity.highlight();
+                $storage_capacity.get(0).setCustomValidity(capacity_error_msg);
+                $storage_capacity.get(0).reportValidity();
+
                 return false;
             }
-        }
-        if (
-            /^https?:\/\/.+$/.test($("[name=form-storage-url]", parent).val()) == false
-        ) {
-            PF.fn.growl.call(PF.fn._s("Invalid URL."));
-            $("[name=form-storage-url]", parent).highlight();
-            return false;
         }
         return true;
     },
@@ -12642,45 +14043,28 @@ CHV.fn.storage = {
     },
     toggleBool: function (id, string) {
         if (this.calling) return;
-
         this.calling = true;
-
         var $root = $("[data-storage-id=" + id + "]"),
             $parent = $("[data-content=storage-" + string + "]", $root),
             $el = $("[data-checkbox]", $parent),
             checked = CHV.obj.storages[id]["is_" + string],
             toggle = checked == 0 ? 1 : 0,
-            data = {
-                action: "edit",
-                edit: "storage",
-                editing: {
-                    id: id,
-                },
-            };
-        data.editing["is_" + string] = toggle;
+            data = {};
+        data["is_" + string] = Boolean(toggle);
         if (string == "https") {
             data.editing.url = CHV.obj.storages[id].url;
         }
-
         PF.fn.loading.fullscreen();
-
         $.ajax({
-            type: "POST",
-            data: data,
+            // TODO: Move props to HTML
+            url: PF.obj.config.base_url + "api/upload-storages/" + id,
+            type: "PATCH",
+            contentType: "application/json",
+            data: JSON.stringify(data),
         }).always(function (data, status, XHR) {
             CHV.fn.storage.calling = false;
             PF.fn.loading.destroy("fullscreen");
-            if (typeof data.storage == "undefined") {
-                PF.fn.growl.call(data.responseJSON.error.message);
-                return;
-            }
-            var storage = data.storage;
-            CHV.obj.storages[storage.id] = storage;
-            switch (string) {
-                case "https":
-                    $("[data-content=storage-url]", $root).html(storage.url);
-                    break;
-            }
+            CHV.obj.storages[data.id] = data;
             CHV.fn.storage.toggleBoolDisplay($el, toggle);
         });
     },
@@ -12695,7 +14079,7 @@ CHV.fn.storage = {
             var storage = CHV.obj.storages[id];
             var combo = "[data-combo-value~=" + storage["api_id"] + "]";
             $.each(CHV.fn.storage.formFields, function (i, v) {
-                var i = "form-storage-" + v,
+                var i = v,
                     v = storage[v],
                     $combo_input = $(combo + " [name=" + i + "]"),
                     $global_input = $("[name=" + i + "]"),
@@ -12715,51 +14099,44 @@ CHV.fn.storage = {
                             }
                         });
                     } else {
-                        if ($(this).is("[name=form-storage-capacity_formatted]")) {
-                            v = storage.capacity > 0
-                                ? String(storage.capacity).formatBytes(2)
-                                : "";
-                        }
                         $(this).attr("value", v);
                     }
                 });
-
             });
             $("[data-combo-value]").addClass("soft-hidden");
             $(combo).removeClass("soft-hidden");
             CHV.fn.storage.prepareForm(storage["api_id"], true);
         },
-        submit: function () {
+        submit: function (e) {
             var modal = PF.obj.modal.selectors.root,
-                id = $("[name=form-storage-id]", modal).val(),
+                id = $("[name=id]", modal).val(),
                 used_url_key = false;
 
             if (!CHV.fn.storage.validateForm(PF.obj.modal.selectors.root)) {
                 return false;
             }
-            PF.obj.modal.form_data = {
-                action: "edit",
-                edit: "storage",
-                editing: {},
-            };
+            PF.obj.modal.form_data = {};
             $.each(CHV.fn.storage.formFields, function (i, v) {
                 let sel, val;
-                sel = "[name=form-storage-" + v + "]";
+                sel = "[name=" + v + "]";
                 if ($(sel, modal).attr("type") !== "hidden") {
                     sel += ":visible";
                 }
                 val = $(sel, modal).val();
-                if($(sel, modal).is("input:checkbox")) {
-                    val = $(sel, modal).prop("checked") ? '1' : '0';
+                if(v === 'api_id') {
+                    val = Number(val);
                 }
-                PF.obj.modal.form_data.editing[v] = val;
+                if($(sel, modal).is("input:checkbox")) {
+                    val = $(sel, modal).prop("checked");
+                }
+                PF.obj.modal.form_data[v] = val;
             });
 
             return true;
         },
         complete: {
             success: function (XHR) {
-                var storage = XHR.responseJSON.storage,
+                var storage = XHR.responseJSON,
                     parent = "[data-content=storage][data-storage-id=" + storage.id + "]",
                     $el = $("[data-action=toggle-storage-https]", parent);
                 $.each(storage, function (i, v) {
@@ -12772,7 +14149,7 @@ CHV.fn.storage = {
             },
             error: function (XHR) {
                 var response = XHR.responseJSON,
-                    message = response.error.message;
+                    message = response.title;
                 PF.fn.growl.call({
                     message: message,
                     insertTo: "#fullscreen-modal-box #growl-placeholder",
@@ -12793,12 +14170,12 @@ CHV.fn.storage = {
 
                 return false;
             }
-            var api_id = $("select[name=form-storage-api_id]").prop("value");
+            var api_id = $("select[name=api_id]").prop("value");
             $.each(CHV.fn.storage.formFields, function (i, v) {
                 if(v === 'api_id') {
                     return;
                 }
-                var i = "form-storage-" + v;
+                var i = v;
                 var $input = $("[name=" + i + "]");
                 $input.each(function() {
                      if($(this).is(":checkbox")) {
@@ -12824,29 +14201,28 @@ CHV.fn.storage = {
                 return false;
             }
             var modal = PF.obj.modal.selectors.root;
-
-            PF.obj.modal.form_data = {
-                action: "add-storage",
-                storage: {},
-            };
+            PF.obj.modal.form_data = {};
             $.each(CHV.fn.storage.formFields, function (i, v) {
                 let sel, val;
-                sel = "[name=form-storage-" + v + "]";
+                sel = "[name=" + v + "]";
                 if ($(sel, modal).attr("type") !== "hidden") {
                     sel += ":visible";
                 }
                 val = $(sel, modal).val();
-                if($(sel, modal).is("input:checkbox")) {
-                    val = $(sel, modal).prop("checked") ? '1' : '0';
+                if(v === 'api_id') {
+                    val = Number(val);
                 }
-                PF.obj.modal.form_data.storage[v] = val;
+                if($(sel, modal).is("input:checkbox")) {
+                    val = $(sel, modal).prop("checked");
+                }
+                PF.obj.modal.form_data[v] = val;
             });
 
             return true;
         },
         complete: {
             success: function (XHR) {
-                var storage = XHR.responseJSON.storage,
+                var storage = XHR.responseJSON,
                     list = "[data-content=dashboard-storages-list]",
                     html = $("[data-content=storage-dashboard-template]").html(),
                     replaces = {};
@@ -12856,7 +14232,7 @@ CHV.fn.storage = {
                     if (i == "is_https" || i == "is_active") {
                         var v = CHV.obj.storageTemplate.icon
                             .replace("%TITLE%", CHV.obj.storageTemplate.messages[i])
-                            .replace("%ICON%", CHV.obj.storageTemplate.checkboxes[v ? 1 : 0])
+                            .replace("%ICON%", CHV.obj.storageTemplate.checkboxes[Number(v)])
                             .replace("%PROP%", i.replace("is_", ""));
                     }
                     html = html.replace(new RegExp("%" + upper + "%", "g"), v ? v : "");
@@ -12873,7 +14249,7 @@ CHV.fn.storage = {
             },
             error: function (XHR) {
                 var response = XHR.responseJSON,
-                    message = response.error.message;
+                    message = response.title;
                 PF.fn.growl.call({
                     message: message,
                     insertTo: "#fullscreen-modal-box #growl-placeholder",
@@ -12892,24 +14268,19 @@ CHV.fn.storage = {
             );
         },
         submit: function (id) {
-            PF.obj.modal.form_data = {
-                action: "delete",
-                delete: "storage",
-                deleting: {
-                    id: id,
-                },
-            };
+            CHV.fn.storage.delete.id = id;
+            PF.obj.modal.form_data = {};
             return true;
         },
         complete: {
             success: function (XHR) {
-                var id = XHR.responseJSON.request.deleting.id;
+                var id = CHV.fn.storage.delete.id;
                 $("[data-content=storage][data-storage-id=" + id + "]").remove();
                 delete CHV.obj.storages[id];
             },
             error: function (XHR) {
                 PF.fn.growl.call(
-                    XHR.responseJSON.error.message
+                    XHR.responseJSON.title
                 );
             }
         }
@@ -12954,6 +14325,16 @@ CHV.fn.storage = {
 };
 
 CHV.fn.common = {
+    // Display HTML for a resource field, description is rich text (plain text in lists)
+    richTextField: function (element, field, value) {
+        if (field !== "description") {
+            return PF.fn.htmlEncode(value);
+        }
+        if ($(element).closest("[data-content=dashboard-categories-list]").exists()) {
+            return PF.fn.htmlEncode(PF.fn.htmlToText(value));
+        }
+        return PF.fn.richText.toSafeHtml(value);
+    },
     validateForm: function (modal) {
         if (typeof modal == "undefined") {
             var modal = PF.obj.modal.selectors.root;
@@ -13233,11 +14614,9 @@ CHV.fn.list_editor = {
                     empty: null,
                     load: "ajax",
                 });
-                $(
-                    "[data-content=list-selection][data-tab=" +
-                    $content_listing.attr("id") +
-                    "]"
-                ).addClass("disabled");
+                $("[data-content=list-selection], [data-content=list-slideshow]")
+                    .filter("[data-tab=" + $content_listing.attr("id") + "]")
+                    .addClass("disabled");
             } else {
                 // Count isn't zero.. But the view?
                 if (
@@ -13352,10 +14731,19 @@ CHV.fn.list_editor = {
         }
         var dealing_with = $target.data("type"),
             album = dealing_with == "image" ? response.album : response;
+        if (!album) {
+            album = {
+                id_encoded: "",
+                privacy: "public",
+                url: response.user ? response.user.url : "",
+            };
+        }
         this.addAlbumtoModals(album);
-        $('option[value="' + album.id_encoded + '"]', "[name=form-album-id]").html(
-            PF.fn.htmlEncode(album.name_with_privacy_readable_html)
-        );
+        if (album.id_encoded) {
+            $('option[value="' + album.id_encoded + '"]', "[name=form-album-id]").html(
+                PF.fn.htmlEncode(album.name_with_privacy_readable_html)
+            );
+        }
         if (typeof action == "undefined") {
             var action = "edit";
         }
@@ -13387,6 +14775,9 @@ CHV.fn.list_editor = {
                     "data-flag": response.nsfw == 1 ? "unsafe" : "safe",
                 });
                 $("[data-content=album-link]", $target).attr("href", album.url);
+                if (album.name_truncated_html) {
+                    album_name = album.name_truncated_html;
+                }
             } else {
                 album_name = PF.fn.htmlEncode(album.name);
                 $target.attr({
@@ -13676,6 +15067,543 @@ CHV.fn.Palettes = {
     }
 }
 
+CHV.fn.settingsSearch = {
+    selectors: {
+        data: "#settings-search-data",
+        form: "#dashboard-settings",
+        trigger: "[data-action=settings-search]",
+    },
+    storageKey: "settingsSearchQuery",
+    maxResults: 50,
+    weights: {
+        title: 4,
+        section: 2,
+        text: 1,
+        options: 1,
+    },
+    data: null,
+    docs: [],
+    results: [],
+    active: 0,
+    query: "",
+    root: null,
+    input: null,
+    list: null,
+    clearButton: null,
+    panel: null,
+    lastFocus: null,
+    closing: null,
+    init: function () {
+        let node = document.querySelector(this.selectors.data);
+        if (!node) {
+            return;
+        }
+        try {
+            this.data = JSON.parse(node.textContent);
+        } catch (e) {
+            return;
+        }
+        this.docs = this.buildDocs();
+        this.render();
+        document.addEventListener("click", (e) => {
+            if (e.target.closest(this.selectors.trigger)) {
+                e.preventDefault();
+                this.open();
+            }
+        });
+        document.addEventListener("keydown", (e) => {
+            let key = typeof e.key === "string" ? e.key : "";
+            let isShortcut = (e.ctrlKey || e.metaKey) && !e.altKey && key.toLowerCase() === "k";
+            if (this.isOpen()) {
+                if (isShortcut) {
+                    e.preventDefault();
+                    this.input.focus();
+                }
+                return;
+            }
+            if (isShortcut) {
+                e.preventDefault();
+                this.open();
+            }
+        });
+        window.addEventListener("hashchange", () => this.highlightTarget());
+        this.highlightTarget();
+    },
+    buildDocs: function () {
+        let docs = [];
+        let sections = this.data.sections || {};
+        Object.keys(sections).forEach((key) => {
+            docs.push({
+                section: key,
+                id: "",
+                title: sections[key].label,
+                text: "",
+                options: "",
+                isSection: true,
+            });
+        });
+        (this.data.fields || []).forEach(function (field) {
+            if (!(field.s in sections)) {
+                return;
+            }
+            docs.push({
+                section: field.s,
+                id: field.id,
+                title: field.t,
+                text: field.d,
+                options: field.o || "",
+                isSection: false,
+            });
+        });
+        docs.forEach((doc, index) => {
+            doc.index = index;
+            doc.sectionLabel = doc.isSection ? "" : sections[doc.section].label;
+            doc.folded = {
+                title: this.fold(doc.title).str,
+                section: this.fold(doc.sectionLabel).str,
+                text: this.fold(doc.text).str,
+                options: this.fold(doc.options).str,
+            };
+            doc.words = {
+                title: this.words(doc.folded.title),
+                section: this.words(doc.folded.section),
+                text: this.words(doc.folded.text),
+                options: this.words(doc.folded.options),
+            };
+        });
+
+        return docs;
+    },
+    render: function () {
+        let strings = this.data.strings;
+        let root = document.createElement("div");
+        root.id = "settings-search";
+        root.className = "settings-search fullscreen black";
+        root.hidden = true;
+        root.setAttribute("role", "dialog");
+        root.setAttribute("aria-modal", "true");
+        root.setAttribute("aria-label", strings.placeholder);
+        root.innerHTML = '<div class="settings-search-panel">'
+            + '<div class="settings-search-bar">'
+            + '<label class="settings-search-bar-icon fas fa-search" for="settings-search-input"></label>'
+            + '<input id="settings-search-input" class="settings-search-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-autocomplete="list" aria-controls="settings-search-results" aria-expanded="true">'
+            + '<button type="button" class="settings-search-clear fas fa-times" data-action="settings-search-clear"></button>'
+            + "</div>"
+            + '<div id="settings-search-results" class="settings-search-results" role="listbox"></div>'
+            + '<div class="settings-search-footer">'
+            + '<span><kbd>↑</kbd><kbd>↓</kbd> <span class="settings-search-footer-text"></span></span>'
+            + '<span><kbd>↵</kbd> <span class="settings-search-footer-text"></span></span>'
+            + '<span><kbd>esc</kbd> <span class="settings-search-footer-text"></span></span>'
+            + "</div>"
+            + "</div>";
+        let footer = root.querySelectorAll(".settings-search-footer-text");
+        footer[0].textContent = strings.navigate;
+        footer[1].textContent = strings.select;
+        footer[2].textContent = strings.close;
+        let clear = root.querySelector("[data-action=settings-search-clear]");
+        this.root = root;
+        this.input = root.querySelector(".settings-search-input");
+        this.input.placeholder = strings.placeholder;
+        this.list = root.querySelector(".settings-search-results");
+        this.clearButton = clear;
+        this.panel = root.querySelector(".settings-search-panel");
+        document.body.appendChild(root);
+        this.input.addEventListener("input", () => this.search(this.input.value));
+        this.input.addEventListener("keydown", (e) => this.onKeydown(e));
+        root.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                this.close();
+            } else if (e.key === "Tab") {
+                e.preventDefault();
+                this.input.focus();
+            }
+        });
+        root.addEventListener("click", (e) => {
+            if (e.target === root) {
+                this.close();
+                return;
+            }
+            if (e.target.closest("[data-action=settings-search-clear]")) {
+                if (this.input.value === "") {
+                    this.close();
+                    return;
+                }
+                this.input.value = "";
+                this.search("");
+                this.input.focus();
+                return;
+            }
+            let result = e.target.closest(".settings-search-result");
+            if (result && !(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) {
+                e.preventDefault();
+                this.go(this.results[parseInt(result.dataset.index, 10)]);
+            }
+        });
+        this.list.addEventListener("mousemove", (e) => {
+            let result = e.target.closest(".settings-search-result");
+            if (result) {
+                this.setActive(parseInt(result.dataset.index, 10), false);
+            }
+        });
+    },
+    isOpen: function () {
+        return this.root !== null && !this.root.hidden && this.closing === null;
+    },
+    open: function () {
+        if (!this.root || this.isOpen()) {
+            return;
+        }
+        if (this.closing !== null) {
+            clearTimeout(this.closing);
+            this.closing = null;
+        }
+        this.lastFocus = document.activeElement;
+        let stored = "";
+        try {
+            stored = sessionStorage.getItem(this.storageKey) || "";
+        } catch (e) {}
+        this.root.hidden = false;
+        document.documentElement.classList.add("settings-search-open");
+        PF.fn.modal.animateIn(this.root, this.panel);
+        this.input.value = stored;
+        this.search(stored);
+        this.input.focus();
+        this.input.select();
+    },
+    close: function () {
+        if (!this.isOpen()) {
+            return;
+        }
+        this.closing = PF.fn.modal.animateOut(this.root, this.panel, () => {
+            this.closing = null;
+            this.root.hidden = true;
+            document.documentElement.classList.remove("settings-search-open");
+        });
+        if (this.lastFocus && document.contains(this.lastFocus)) {
+            this.lastFocus.focus({ preventScroll: true });
+        }
+    },
+    onKeydown: function (e) {
+        switch (e.key) {
+            case "ArrowDown":
+            case "ArrowUp":
+                e.preventDefault();
+                if (this.results.length > 0) {
+                    let step = e.key === "ArrowDown" ? 1 : -1;
+                    this.setActive((this.active + step + this.results.length) % this.results.length, true);
+                }
+                break;
+            case "Enter":
+                if (e.isComposing) {
+                    return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+                if (this.results[this.active]) {
+                    this.go(this.results[this.active], e.ctrlKey || e.metaKey);
+                }
+                break;
+        }
+    },
+    go: function (doc, newTab) {
+        let url = this.url(doc);
+        if (newTab) {
+            window.open(url, "_blank");
+            return;
+        }
+        this.close();
+        let target = new URL(url, window.location.href);
+        if (target.pathname === window.location.pathname && target.search === window.location.search) {
+            if (target.hash === window.location.hash) {
+                this.highlightTarget();
+            } else {
+                window.location.hash = target.hash;
+            }
+            return;
+        }
+        window.location.href = url;
+    },
+    url: function (doc) {
+        let url = this.data.sections[doc.section].url;
+
+        return doc.id === "" ? url : url + "#" + encodeURIComponent(doc.id);
+    },
+    search: function (query) {
+        this.query = query;
+        try {
+            sessionStorage.setItem(this.storageKey, query);
+        } catch (e) {}
+        let clearLabel = query === "" ? this.data.strings.close : this.data.strings.clear;
+        this.clearButton.title = clearLabel;
+        this.clearButton.setAttribute("aria-label", clearLabel);
+        let terms = this.words(this.fold(query).str);
+        let results;
+        if (terms.length === 0) {
+            results = this.docs.filter(function (doc) {
+                return doc.isSection;
+            });
+        } else {
+            let phrase = terms.join(" ");
+            results = [];
+            this.docs.forEach((doc) => {
+                let score = 0;
+                for (let i = 0; i < terms.length; i++) {
+                    let termScore = this.scoreTerm(doc, terms[i]);
+                    if (termScore === 0) {
+                        return;
+                    }
+                    score += termScore;
+                }
+                if (doc.folded.title.indexOf(phrase) === 0) {
+                    score += this.weights.title;
+                }
+                if (doc.isSection) {
+                    score += 1;
+                }
+                results.push({ doc: doc, score: score });
+            });
+            results.sort(function (a, b) {
+                return b.score - a.score || a.doc.index - b.doc.index;
+            });
+            results = results.slice(0, this.maxResults).map(function (result) {
+                return result.doc;
+            });
+        }
+        this.results = results;
+        this.renderResults(terms);
+    },
+    scoreTerm: function (doc, term) {
+        let best = 0;
+        let fuzzy = term.length >= 4 ? Math.min(2, Math.floor(term.length * 0.2)) : 0;
+        Object.keys(this.weights).forEach((field) => {
+            let words = doc.words[field];
+            let match = 0;
+            for (let i = 0; i < words.length && match < 1; i++) {
+                let word = words[i];
+                if (word === term) {
+                    match = 1;
+                } else if (word.indexOf(term) === 0) {
+                    match = Math.max(match, 0.8);
+                } else if (fuzzy > 0 && Math.abs(word.length - term.length) <= fuzzy
+                    && this.distance(word, term, fuzzy) <= fuzzy) {
+                    match = Math.max(match, 0.2);
+                }
+            }
+            if (match === 0 && doc.folded[field].indexOf(term) !== -1) {
+                match = 0.5;
+            }
+            best = Math.max(best, match * this.weights[field]);
+        });
+
+        return best;
+    },
+    distance: function (a, b, max) {
+        let previous = [];
+        for (let j = 0; j <= b.length; j++) {
+            previous[j] = j;
+        }
+        for (let i = 1; i <= a.length; i++) {
+            let current = [i];
+            let rowMin = i;
+            for (let j = 1; j <= b.length; j++) {
+                let cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+                rowMin = Math.min(rowMin, current[j]);
+            }
+            if (rowMin > max) {
+                return max + 1;
+            }
+            previous = current;
+        }
+
+        return previous[b.length];
+    },
+    renderResults: function (terms) {
+        let html = "";
+        if (this.results.length === 0) {
+            let message = this.escape(this.data.strings.noResults).replace(
+                "%s",
+                "<b>" + this.escape(this.query.trim()) + "</b>"
+            );
+            html = '<div class="settings-search-empty">' + message + "</div>";
+        } else if (terms.length === 0) {
+            html += '<div class="settings-search-heading">' + this.escape(this.data.strings.sections) + "</div>";
+        }
+        this.results.forEach((doc, index) => {
+            let section = this.data.sections[doc.section];
+            let badge = section.edition ? (this.data.badges[section.edition] || "") : "";
+            let text = doc.text === "" ? "" : this.excerpt(doc.text, terms);
+            let options = doc.options !== "" && this.ranges(doc.options, terms).length > 0
+                ? this.excerpt(doc.options, terms)
+                : "";
+            html += '<a class="settings-search-result" id="settings-search-result-' + index + '"'
+                + ' href="' + this.escape(this.url(doc)) + '" data-index="' + index + '" role="option" tabindex="-1">'
+                + '<span class="settings-search-result-icon ' + this.escape(section.icon) + '"></span>'
+                + '<span class="settings-search-result-body">'
+                + '<span class="settings-search-result-title">'
+                + (doc.isSection ? "" : '<span class="settings-search-result-section">'
+                    + this.highlight(doc.sectionLabel, terms)
+                    + '</span><span class="settings-search-result-separator fas fa-angle-right"></span>')
+                + "<span>" + this.highlight(doc.title, terms) + "</span>"
+                + badge
+                + "</span>"
+                + (text === "" ? "" : '<span class="settings-search-result-text">' + text + "</span>")
+                + (options === "" ? "" : '<span class="settings-search-result-options"><span class="fas fa-list-ul"></span> ' + options + "</span>")
+                + "</span>"
+                + '<span class="settings-search-result-enter fas fa-arrow-turn-down"></span>'
+                + "</a>";
+        });
+        this.list.innerHTML = html;
+        this.list.scrollTop = 0;
+        this.setActive(0, false);
+    },
+    setActive: function (index, scroll) {
+        this.active = index;
+        let activeNode = null;
+        this.list.querySelectorAll(".settings-search-result").forEach(function (node) {
+            let isActive = parseInt(node.dataset.index, 10) === index;
+            node.classList.toggle("--active", isActive);
+            node.setAttribute("aria-selected", isActive ? "true" : "false");
+            if (isActive) {
+                activeNode = node;
+            }
+        });
+        if (activeNode) {
+            this.input.setAttribute("aria-activedescendant", activeNode.id);
+            if (scroll) {
+                activeNode.scrollIntoView({ block: "nearest" });
+            }
+        } else {
+            this.input.removeAttribute("aria-activedescendant");
+        }
+    },
+    excerpt: function (text, terms) {
+        let ranges = this.ranges(text, terms);
+        let start = 0;
+        if (ranges.length > 0 && ranges[0][0] > 60) {
+            start = text.lastIndexOf(" ", ranges[0][0] - 40);
+            start = start === -1 ? ranges[0][0] - 40 : start + 1;
+        }
+        if (start === 0) {
+            return this.highlight(text, terms);
+        }
+
+        return "…" + this.highlight(text.slice(start), terms);
+    },
+    highlight: function (text, terms) {
+        let ranges = this.ranges(text, terms);
+        let html = "";
+        let cursor = 0;
+        ranges.forEach((range) => {
+            html += this.escape(text.slice(cursor, range[0]))
+                + "<mark>" + this.escape(text.slice(range[0], range[1])) + "</mark>";
+            cursor = range[1];
+        });
+
+        return html + this.escape(text.slice(cursor));
+    },
+    ranges: function (text, terms) {
+        if (terms.length === 0 || text === "") {
+            return [];
+        }
+        let folded = this.fold(text);
+        let ranges = [];
+        terms.forEach(function (term) {
+            let from = 0;
+            let at;
+            while ((at = folded.str.indexOf(term, from)) !== -1) {
+                ranges.push([folded.starts[at], folded.ends[at + term.length - 1]]);
+                from = at + term.length;
+            }
+        });
+        ranges.sort(function (a, b) {
+            return a[0] - b[0] || b[1] - a[1];
+        });
+        let merged = [];
+        ranges.forEach(function (range) {
+            let last = merged[merged.length - 1];
+            if (last && range[0] <= last[1]) {
+                last[1] = Math.max(last[1], range[1]);
+            } else {
+                merged.push(range.slice());
+            }
+        });
+
+        return merged;
+    },
+    /**
+     * Case and diacritic insensitive form of `text`, mapping each folded
+     * char to the start and end of the original char it comes from.
+     */
+    fold: function (text) {
+        let str = "";
+        let starts = [];
+        let ends = [];
+        let index = 0;
+        for (let char of text) {
+            let folded = char.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+            for (let i = 0; i < folded.length; i++) {
+                starts.push(index);
+                ends.push(index + char.length);
+            }
+            str += folded;
+            index += char.length;
+        }
+
+        return { str: str, starts: starts, ends: ends };
+    },
+    words: function (folded) {
+        return folded.split(/[^\p{L}\p{N}\p{M}]+/u).filter(function (word) {
+            return word !== "";
+        });
+    },
+    escape: function (text) {
+        return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    },
+    highlightTarget: function () {
+        let form = document.querySelector(this.selectors.form);
+        let id = "";
+        try {
+            id = decodeURIComponent(window.location.hash.slice(1));
+        } catch (e) {
+            return;
+        }
+        if (!form || id === "") {
+            return;
+        }
+        let field = document.getElementById(id);
+        if (!field || !form.contains(field)) {
+            return;
+        }
+        let target = field.closest(".input-label") || field;
+        while (target && target !== form && target.getClientRects().length === 0) {
+            target = target.parentElement;
+        }
+        if (!target || target === form) {
+            return;
+        }
+        target.scrollIntoView({ block: "center", behavior: "smooth" });
+        target.classList.remove("settings-search-target");
+        void target.offsetWidth;
+        target.classList.add("settings-search-target");
+        setTimeout(function () {
+            target.classList.remove("settings-search-target");
+        }, 2500);
+        if (field.getClientRects().length > 0
+            && $(field).is(":input:not([type=hidden]):not(:disabled):not([readonly])")
+            && window.matchMedia("(pointer: fine)").matches) {
+            field.focus({ preventScroll: true });
+        }
+    },
+};
+
 CHV.fn.license = {
     set: {
         submit: function () {
@@ -13831,17 +15759,31 @@ $(function () {
         }, 10);
     });
     if (window.opener) {
-        $(window).on("load", function (e) {
+        var ensureOpenerUploadPlugin = function () {
+            if (!window.name) {
+                return;
+            }
+            CHV.obj.opener.uploadPlugin[window.name] = {
+                autoInsert: false,
+                autoClose: true,
+                ...CHV.obj.opener.uploadPlugin[window.name],
+            };
+        };
+        var requestOpenerSettings = function () {
+            ensureOpenerUploadPlugin();
             window.opener.postMessage({
                 id: window.name,
                 requestAction: "postSettings",
             },
                 "*"
             );
-            CHV.obj.opener.uploadPlugin[window.name] = {
-                autoInsert: false,
-                autoClose: true,
-            };
+        };
+        ensureOpenerUploadPlugin();
+        $(window).on("load", function () {
+            requestOpenerSettings();
+        });
+        $(window).on("pageshow", function () {
+            requestOpenerSettings();
         });
         $(window).on("message", function (e) {
             var data = e.originalEvent.data;
@@ -13868,6 +15810,9 @@ $(function () {
                 CHV.obj.opener.uploadPlugin[data.id] = {...CHV.obj.opener.uploadPlugin[data.id], ...data.settings};
             }
         });
+        if (document.readyState === "complete") {
+            requestOpenerSettings();
+        }
     }
     if ($("#home-cover, #maintenance-wrapper, #login").exists()) {
         var landing_src = $("#maintenance-wrapper").exists() ?
@@ -14259,12 +16204,15 @@ $(function () {
                         $("[ data-content=animated-gif-warning]", modal).remove();
                     }
 
+                    var source_canvas = $(".queue-item[data-id=" + id + "] .preview .canvas")[0];
+                    if (!source_canvas) {
+                        return; // no-preview item: empty .image-preview stays hidden
+                    }
                     $(".image-preview", modal).append(
                         $("<canvas/>", {
                             class: "canvas checkered-background",
                         })
                     );
-                    var source_canvas = $(".queue-item[data-id=" + id + "] .preview .canvas")[0];
                     var target_canvas = $(".image-preview .canvas", modal)[0];
                     target_canvas.width = source_canvas.width;
                     target_canvas.height = source_canvas.height;
@@ -14470,7 +16418,7 @@ $(function () {
         $(document).on("keyup", function (e) {
             var $this = $(e.target),
                 event = e.originalEvent;
-            if ($this.is(":input")) {
+            if ($this.is(":input") || $("#fullscreen-modal:visible").exists()) {
                 return;
             } else {
                 if (
@@ -14519,32 +16467,60 @@ $(function () {
     );
 
     $(document).on("keyup", "input[data-dashboard-tool]", function (e) {
-        if (e.keyCode == 13) {
-            var $button = $("[data-action=" + $(this).data("dashboard-tool") + "]");
+        if (e.key == "Enter") {
+            var $button = $("[data-tool=" + $(this).data("dashboard-tool") + "]");
             $button.click();
         }
     });
 
     $(document).on("click", "[data-action=dashboardTool]", function (e) {
         e.preventDefault();
-        var tool = $(this).data("tool");
-        var dataSet = $(this).data("data");
-        var data = $.extend({}, dataSet);
-        var inputs = {};
+        var body = $(this).data("body") || null;
+        var args = $(this).data("args") || {};
+        var dataSet = $(this).data("data") || null;
+        var data = dataSet ? $.extend({}, dataSet) : null;
+        var url = $(this).data("ajax-url");
+        var method = $(this).data("ajax-method") || "GET";
+        var redirect = $(this).data("ajax-redirect") || null;
+        var successMessage = $(this).data("ajax-success-message") || null;
         for (var key in data) {
+            var $input;
             var val = $(data[key]).val();
             if ($(data[key]).prop("disabled") || !val) {
                 return;
             }
-            inputs[key] = $(data[key]);
+            $input = $(data[key]);
+            if (!$input[0].validity.valid) {
+                $input[0].reportValidity();
+                return;
+            }
             data[key] = val;
+            if(body) {
+                body = body.replace("{" + key + "}", val);
+            }
         }
-        data.action = tool;
+        for(var key in args) {
+            var $input;
+            var val = $(args[key]).val();
+            $input = $(args[key]);
+            if (!$input[0].validity.valid) {
+                $input[0].reportValidity();
+                return;
+            }
+            url = url.replace("{" + key + "}", val);
+        }
+        if(body) {
+            data = $.isNumeric(body) ? Number(body) : data;
+        }
         var ajaxObj = {
-            type: "GET", // !
+            url: url,
+            type: method,
+            contentType: "application/json",
             cache: false,
         };
-        ajaxObj.data = data;
+        if (data != null) {
+            ajaxObj.data = JSON.stringify(data);
+        }
         var $parent = $(this).closest(".input-label");
         var validate = true;
         var message;
@@ -14558,21 +16534,35 @@ $(function () {
             valign: "middle",
         });
         $parent.find(".btn .text").hide();
-        $.ajax(ajaxObj).complete(function (XHR) {
-            var response = XHR.responseJSON;
-            $(".loading", $parent).empty();
-            $parent.find(".btn .text").show();
-            if (
-                response.status_code == 200 &&
-                typeof response.success.redirURL !== typeof undefined
-            ) {
-                window.location.href = response.success.redirURL;
-                return;
-            }
-            PF.fn.growl.call(
-                response[response.status_code == 200 ? "success" : "error"].message
-            );
-        });
+        $.ajax(ajaxObj)
+            .complete(function (XHR) {
+                var response = XHR.responseJSON;
+                $(".loading", $parent).empty();
+                $parent.find(".btn .text").show();
+                let isSuccess = XHR.status >= 200 && XHR.status < 300;
+                if (isSuccess && redirect) {
+                    window.location.href = redirect;
+                    return;
+                }
+                var contentDisposition = XHR.getResponseHeader("Content-Disposition");
+                if (isSuccess && contentDisposition && /attachment/i.test(contentDisposition)) {
+                    var filenameMatch = /filename\*?=(?:UTF-8'')?"?([^;"]+)"?/i.exec(contentDisposition);
+                    var filename = filenameMatch ? decodeURIComponent(filenameMatch[1]) : "download.json";
+                    var blob = new Blob([JSON.stringify(response, null, 2)], { type: "application/json" });
+                    var blobUrl = URL.createObjectURL(blob);
+                    var $link = $("<a/>", { href: blobUrl, download: filename }).appendTo("body");
+                    $link[0].click();
+                    $link.remove();
+                    URL.revokeObjectURL(blobUrl);
+                    return;
+                }
+                var message = isSuccess
+                    ? (successMessage || response)
+                    : response.title;
+                if(message) {
+                    PF.fn.growl.call(message);
+                }
+            });
     });
 
     $(document).on("click", "[data-action=openerPostMessage]", function (e) {
@@ -14650,6 +16640,19 @@ $(function () {
         var link;
         var modal_tpl;
         var modal_sel = "#modal-share";
+        var $share_embed = $("[data-content=share-embed-codes]", modal_sel);
+        var embed_objects = [];
+        $("textarea", $share_embed).html("");
+        if ($list_item.exists() && $list_item.attr("data-type") === "image" && $list_item.attr("data-object")) {
+            var embed_image = JSON.parse(decodeURIComponent($list_item.attr("data-object")));
+            if ("url" in embed_image) {
+                embed_objects.push({ image: embed_image });
+            }
+        }
+        if (embed_objects.length > 0) {
+            CHV.fn.fillEmbedCodes(embed_objects, $share_embed, "html", true);
+        }
+        $share_embed.toggleClass("hidden", embed_objects.length === 0);
         if ($list_item.exists()) {
             modal_tpl = CHV.fn.modal.getTemplateWithPreview(modal_sel, $list_item);
             if (typeof $list_item.attr("data-type") === "undefined") {
@@ -14664,7 +16667,7 @@ $(function () {
             dealing_with = CHV.obj.resource.type;
             url = CHV.obj.resource.url_short;
             image = 'img_viewer' in CHV.obj
-                ? CHV.obj.image_viewer.image.display_url
+                ? CHV.obj.image_viewer.image.display.url
                 : null;
             link = $(".header > h1 > a");
         }
@@ -14699,6 +16702,12 @@ $(function () {
         e
     ) {
         if (e.isPropagationStopped()) return false;
+
+        var $pop_box = $(this).closest(".pop-box");
+        if ($pop_box.exists() && !$pop_box.is(":visible")) {
+            // Triggered (keyboard) from a closed menu, don't open it
+            e.stopPropagation();
+        }
 
         var $list_item;
         if ($('.viewer:visible').exists()) {
@@ -15161,8 +17170,7 @@ $(function () {
 
                 break;
 
-            case "clear":
-                e.stopPropagation();
+            case "list-clear-selection":
                 CHV.fn.list_editor.clearSelected();
                 break;
 
@@ -15590,7 +17598,7 @@ $(function () {
         user_avatar_fd.append("type", "file");
         user_avatar_fd.append("what", "avatar");
         user_avatar_fd.append("owner", CHV.obj.resource.user.id);
-        user_avatar_fd.append("auth_token", PF.obj.config.auth_token);
+        user_avatar_fd.append("csrf_token", PF.obj.config.csrf_token);
         avatarXHR = new XMLHttpRequest();
         avatarXHR.open("POST", PF.obj.config.json_api, true);
         avatarXHR.send(user_avatar_fd);
@@ -15683,7 +17691,7 @@ $(function () {
             user_picture_fd.append("type", "file");
             user_picture_fd.append("what", "background");
             user_picture_fd.append("owner", CHV.obj.resource.user.id);
-            user_picture_fd.append("auth_token", PF.obj.config.auth_token);
+            user_picture_fd.append("csrf_token", PF.obj.config.csrf_token);
             avatarXHR = new XMLHttpRequest();
             avatarXHR.open("POST", PF.obj.config.json_api, true);
             avatarXHR.send(user_picture_fd);
@@ -15792,7 +17800,7 @@ $(function () {
                 );
                 return;
             }
-            var data = XHR.responseJSON.software;
+            var data = XHR.responseJSON;
             if (
                 PF.fn.versionCompare(
                     CHV.obj.system_info.version,
@@ -15803,12 +17811,12 @@ $(function () {
                 let majorVersion = splitVersion[0];
                 let minorVersion = majorVersion + '.' + splitVersion[1];
                 let upgradeButtonTarget = "_self";
-                let upgradeButtonSrc = PF.obj.config.base_url + 'dashboard/upgrade/?auth_token=' + PF.obj.config.auth_token;
+                let upgradeButtonSrc = PF.obj.config.base_url + 'dashboard/upgrade/?csrf_token=' + PF.obj.config.csrf_token;
                 let upgradeButtonText = PF.fn._s("Upgrade");
                 let upgradeButtonIcon = "fas fa-download";
                 if(CHV.obj.system_info.servicing === 'docker') {
                     upgradeButtonTarget = "_blank";
-                    upgradeButtonSrc = 'https://v4-docs.chevereto.com/guides/docker/#upgrading';
+                    upgradeButtonSrc = 'https://v5-docs.chevereto.com/guides/docker/#upgrading';
                     upgradeButtonText = PF.fn._s("Instructions");
                     upgradeButtonIcon = "fa-brands fa-docker";
                 }
@@ -15998,12 +18006,9 @@ $(function () {
             $(this).closest("[data-cover]");
         var covered = $object.is("[data-cover=1]");
         var action = !covered ? "album-cover-set" : "album-cover-unset";
-        var content = {
-            id: CHV.obj.resource.id,
-            type: 'image',
-        };
-
         var $targets = $this.closest("[data-cover]");
+        var albumId = $targets.closest("[data-album-id]").attr("data-album-id");
+        var imageId = $targets.closest("[data-id]").attr("data-id");
         var ajax = {
             type: "POST",
             data: {
@@ -16012,8 +18017,8 @@ $(function () {
             cache: false,
         };
         ajax.data[action] = {
-            "album_id": $targets.data("album-id"),
-            "image_id": $targets.data("id"),
+            "album_id": albumId,
+            "image_id": imageId,
         };
         $.ajax(ajax).complete(function (XHR) {
             var response = XHR.responseJSON;
@@ -16023,6 +18028,10 @@ $(function () {
                     PF.fn._s("An error occurred. Please try again later.")
                 );
                 return;
+            }
+            if (!covered) {
+                $("[data-album-id='" + albumId + "'] [data-cover], [data-cover][data-album-id='" + albumId + "']")
+                    .attr("data-cover", 0);
             }
             $targets.attr("data-cover", covered ? 0 : 1);
         });
@@ -16075,20 +18084,25 @@ $(function () {
             if (isSingle) {
                 if (typeof response.user_followed !== typeof undefined) {
                     var $followersLabel = $("[data-text=followers-label]");
-                    var label = {
-                        single: $followersLabel.data("label-single"),
-                        plural: $followersLabel.data("label-plural"),
-                    };
-                    $("[data-text=followers-count]").html(
-                        response.user_followed.followers
-                    );
-                    $followersLabel.html(
-                        PF.fn._n(
-                            label.single,
-                            label.plural,
+                    var $followersCount = $("[data-text=followers-count]");
+                    if ($followersCount.exists()) {
+                        $followersCount.html(
                             response.user_followed.followers
-                        )
-                    );
+                        );
+                    }
+                    if($followersLabel.exists()) {
+                        var label = {
+                            single: $followersLabel.data("label-single"),
+                            plural: $followersLabel.data("label-plural"),
+                        };
+                        $followersLabel.html(
+                            PF.fn._n(
+                                label.single,
+                                label.plural,
+                                response.user_followed.followers
+                            )
+                        );
+                    }
                 }
             }
             $object.attr("data-followed", followed ? 0 : 1); // Toggle indicator
@@ -16123,9 +18137,7 @@ $(function () {
             var response = XHR.responseJSON;
             $this.data("XHR", false);
             if (response.status_code !== 200) {
-                PF.fn.growl.call(
-                    PF.fn._s("An error occurred. Please try again later.")
-                );
+                PF.fn.growl.call(response.error.message);
                 return;
             }
             $object.attr("data-banned", banned ? 0 : 1);
@@ -16275,6 +18287,9 @@ $(function () {
         if ($(e.target).is(":input") || (e.ctrlKey || e.metaKey || e.altKey)) {
             return;
         }
+        if (CHV.fn.slideshow.isShown()) {
+            return;
+        }
         var isModalVisible = $("#fullscreen-modal:visible").exists();
         var $viewer = $(".viewer");
         var $listSelection = $(".list-selection:visible");
@@ -16291,6 +18306,9 @@ $(function () {
             }
         }
         if ($viewer.exists() && viewerShown) {
+            if (isModalVisible) {
+                return;
+            }
             if (keyCode in CHV.fn.listingViewer.keys) {
                 var direct = ["KeyW", "Escape", "ArrowLeft", "ArrowRight"];
                 var action = CHV.fn.listingViewer.keys[keyCode];
@@ -16309,7 +18327,7 @@ $(function () {
         var keyMapListing = {
             'Period': 'list-select-all',
             'KeyK': 'get-embed-codes',
-            'KeyZ': 'clear',
+            'KeyZ': 'list-clear-selection',
             'KeyA': 'create-album',
             'KeyM': 'move',
             'KeyO': 'approve',
@@ -16340,6 +18358,9 @@ $(function () {
         }
         if (typeof $button === typeof undefined) {
             $button = $("[data-action=" + action + "]:visible").not("#content-listing-tabs *");
+            if ($button.length === 0) {
+                $button = $("[data-content=resource-menu] [data-action=" + action + "]");
+            }
         }
         if ($button instanceof jQuery && $button.length > 0) {
             $button.first().trigger("click");
@@ -16426,6 +18447,7 @@ $(function () {
                 if (e.ctrlKey || e.metaKey) {
                     return;
                 }
+                PF.fn.close_pops();
                 CHV.fn.listingViewer.open($item);
             }
         );
@@ -16452,6 +18474,22 @@ $(function () {
             CHV.fn.listingViewer.open($item);
         }
     }
+    if (UrlParams && "slideshow" in UrlParams) {
+        var $slideshowListing = $(PF.obj.listing.selectors.content_listing_visible);
+        if ($slideshowListing.data("list") == "images") {
+            CHV.fn.slideshow.start($slideshowListing, UrlParams.slideshow);
+        }
+    }
+
+    $(document).on("click", "[data-content=list-slideshow] [data-action=slideshow]", function (e) {
+        e.preventDefault();
+        var $container = $(this).closest("[data-content=list-slideshow]");
+        if ($container.hasClass("disabled")) {
+            return;
+        }
+        PF.fn.close_pops();
+        CHV.fn.slideshow.start($("#" + $container.attr("data-tab")), "next");
+    });
     var resizeTimer;
     var loadListingFn = function () {
         $(PF.obj.listing.selectors.list_item + ":visible").each(function () {
@@ -16532,10 +18570,11 @@ $(function () {
     });
 
     $(document).on("click", "[href^='https://chevereto.com/']", function(e) {
-        let hasBadge = $(this).find(".badge--paid").exists();
-        if(!hasBadge) {
+        let $badge = $(this).find(".badge--paid").first();
+        if(!$badge.exists()) {
             return;
         }
+        let badgeHtml = $badge.clone().removeAttr("data-tooltip title").prop("outerHTML");
         let href = $(this).attr("href");
         let buyFrom = PF.fn._s('Get a license at %s to unlock all features and support.', '<a href="'+href+'" target="_blank">chevereto.com</a>');
         let instructions = PF.fn._s('You can enter your license key in the dashboard panel.');
@@ -16545,7 +18584,7 @@ $(function () {
         let buttonText = PF.fn._s("Enter license");
         if(CHV.obj.system_info.servicing === 'docker') {
             instructions = PF.fn._s('You can upgrade by following the instructions in the documentation.');
-            buttonHref = 'https://v4-docs.chevereto.com/guides/docker/#upgrading';
+            buttonHref = 'https://v5-docs.chevereto.com/guides/docker/#upgrading';
             buttonTarget = "_blank";
             buttonIcon = "fa-brands fa-docker";
             buttonText = PF.fn._s("Instructions");
@@ -16554,7 +18593,7 @@ $(function () {
         e.stopPropagation();
         PF.fn.modal.simple({
             html: true,
-            title: '<i class="fa-solid fa-boxes-packing"></i> Upgrade Chevereto',
+            title: '<i class="fa-solid fa-boxes-packing"></i> Upgrade Chevereto ' + badgeHtml,
             message: "<p>" + buyFrom +
             " " + instructions +  "</p>" +
             '<div class="btn-container margin-bottom-0">' +
@@ -16565,6 +18604,7 @@ $(function () {
             '</div>',
         });
     });
+    $("[data-upgrade-auto]").first().trigger("click");
     $(document).on("focus", "input[name='form-album-password']", function() {
         $(this).get(0).type = "text";
     });
@@ -16641,13 +18681,23 @@ $(function () {
             }
         }, 150);
     });
+    $(document).on("click", "[data-action=toggle-password]", function() {
+        let $input = $(this).closest(".input-with-button").find("input");
+        let isPassword = $input.attr("type") === "password";
+
+        $input.attr("type", isPassword ? "text" : "password");
+        $(this)
+            .toggleClass("--hide-password", !isPassword)
+            .toggleClass("--show-password", isPassword);
+    });
+    CHV.fn.settingsSearch.init();
+    CHV.obj.image_viewerReady.promise.then(PF.fn.setMediaSessionMetadata);
 });
 
 async function hashFile(file) {
     const { create64 } = await xxhash();
     const hasher = create64();
     const start = performance.now();
-    console.log('hashing file...', file.name);
     const reader = file.stream().getReader();
     while (true) {
         const { done, value } = await reader.read();

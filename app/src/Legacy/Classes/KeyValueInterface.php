@@ -11,7 +11,9 @@
 
 namespace Chevereto\Legacy\Classes;
 
+use BackedEnum;
 use Redis;
+use Stringable;
 
 interface KeyValueInterface
 {
@@ -57,7 +59,7 @@ interface KeyValueInterface
     /**
      * Retrieves the cache key.
      */
-    public function getKey(string $key): string;
+    public function getKey(string|int|Stringable|BackedEnum ...$key): string;
 
     /**
      * Deletes an item from the cache.

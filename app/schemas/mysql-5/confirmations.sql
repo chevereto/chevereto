@@ -11,5 +11,6 @@ CREATE TABLE `%table_prefix%confirmations` (
   PRIMARY KEY (`confirmation_id`),
   KEY `confirmation_user` (`confirmation_user_id`),
   KEY `confirmation_user_type` (`confirmation_user_id`, `confirmation_type`),
-  KEY `confirmation_user_type_status_date` (`confirmation_user_id`, `confirmation_type`, `confirmation_status`, `confirmation_date_gmt`)
+  KEY `confirmation_user_type_status_date` (`confirmation_user_id`, `confirmation_type`, `confirmation_status`, `confirmation_date_gmt`),
+  KEY `confirmation_date_gmt` (`confirmation_date_gmt`)
 ) ENGINE=%table_engine% DEFAULT CHARSET=utf8 ROW_FORMAT=DYNAMIC;

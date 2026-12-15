@@ -9,54 +9,56 @@
  * file that was distributed with this source code.
  */
 
+use Chevere\Filesystem\Exceptions\FileNotExistsException;
+use Chevere\Translate\TranslatorBuilder;
+use Chevere\Writer\StreamWriter;
 use Chevereto\Legacy\Classes\L10n;
-use Chevereto\Legacy\G\Gettext;
 use function Chevere\Filesystem\directoryForPath;
-use function Chevereto\Legacy\G\unlinkIfExists;
+use function Chevere\Writer\streamFor;
 use function Chevereto\Legacy\get_available_languages;
 
-echo "* Re-cache all languages\n";
-echo "---\n";
+$writer = new StreamWriter(streamFor('php://stdout', 'w'));
+$writer->write(
+    <<<PLAIN
+    Cache languages
+    ---
+
+    PLAIN
+);
+new L10n('en', false);
 L10n::cacheFilesystemLocales();
+$languagesAvailableFilepath = L10n::LOCALES_AVAILABLE_FILEPATH;
 $languages = array_keys(get_available_languages());
-directoryForPath(L10n::PATH_CACHE)->createIfNotExists();
-directoryForPath(L10n::PATH_CACHE_OVERRIDES)->createIfNotExists();
+$cacheDirectory = directoryForPath(L10n::PATH_CACHE);
+$cacheDirectory->createIfNotExists();
+$cacheOverridesDirectory = directoryForPath(L10n::PATH_CACHE_OVERRIDES);
+$cacheOverridesDirectory->createIfNotExists();
+$languagesDirectory = directoryForPath(PATH_APP_LANGUAGES);
+$languagesOverridesDirectory = $languagesDirectory->getChild('overrides/');
+$languagesOverridesDirectory->createIfNotExists();
+$builder = new TranslatorBuilder(
+    $languagesDirectory,
+    $cacheDirectory,
+    writer: $writer
+);
+$builderOverrides = new TranslatorBuilder(
+    $languagesOverridesDirectory,
+    $cacheOverridesDirectory,
+    writer: $writer
+);
 foreach ($languages as $lang) {
-    $filename = $lang . '.po';
-    $language_file = PATH_APP_LANGUAGES . $filename;
-    $language_override_file = PATH_APP_LANGUAGES . 'overrides/' . $filename;
-    $language_handling = [
-        'base' => [
-            'file' => $language_file,
-            'cache_path' => L10n::PATH_CACHE,
-            'table' => [],
-        ],
-        'override' => [
-            'file' => $language_override_file,
-            'cache_path' => L10n::PATH_CACHE_OVERRIDES,
-            'table' => [],
-        ],
-    ];
-    foreach ($language_handling as $k => $v) {
-        $cache_path = $v['cache_path'];
-        $cache_file = basename($v['file']) . '.cache.php';
-        if (! file_exists($v['file'])) {
-            continue;
-        }
-        $cache = $cache_path . $cache_file;
-        unlinkIfExists($cache);
-        new Gettext([
-            'file' => $v['file'],
-            'cache_filepath' => $cache,
-            'cache_header' => $k == 'base',
-        ]);
-    }
-    echo "{$lang}\n";
-    if (file_exists($language_override_file)) {
-        echo "{$lang} [override]\n";
+    $builder->withBuild($lang);
+
+    try {
+        $builderOverrides->withBuild($lang);
+    } catch (FileNotExistsException) {
     }
 }
-echo "---\n";
-echo L10n::LOCALES_AVAILABLE_FILEPATH . "\n";
-echo "💯 [OK] Languages re-cached\n";
-exit(0);
+$writer->write(
+    <<<PLAIN
+    ---
+    {$languagesAvailableFilepath}
+    [OK] Languages cached
+
+    PLAIN
+);

@@ -13,7 +13,7 @@ use Chevere\VarSupport\StorableVariable;
 use Chevereto\Legacy\Classes\DB;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\Classes\Variable;
 use Chevereto\Legacy\G\Handler;
 use function Chevere\Filesystem\filePhpReturnForPath;
@@ -108,56 +108,50 @@ $db_array = [
 $error = false;
 $db_conn_error = "Can't connect to the target database. The server replied with this:<br>%s<br><br>Please fix your MySQL info.";
 $installed_version = cheveretoVersionInstalled();
+/**
+ * If value is scalar, it is either string or bool
+ * If the value is array, it will use ['typeset', $value] where typeset is one of string|int|float|bool|array
+ */
 $settings_updates = [
     '3.0.0' => [
         'analytics_code' => '',
-        'auto_language' => 1,
-        // 'chevereto_version_installed' => APP_VERSION, // deprecated @4.2.0
+        'auto_language' => true, // @5.0.0 Migrated to strict typeset
         'comment_code' => '',
-        // 'crypt_salt' => randomString(8), // deprecated @4.2.0
         'default_language' => 'en',
         'default_timezone' => 'America/Santiago',
         'email_from_email' => 'from@chevereto.internal',
         'email_from_name' => 'Chevereto',
         'email_incoming_email' => 'incoming@chevereto.internal',
-        'email_mode' => env()['CHEVERETO_SERVICING'] === 'server' ? 'mail' : '',
+        'email_mode' => env()['CHEVERETO_SERVICING'] === 'server'
+            ? 'mail'
+            : '',
         'email_smtp_server' => '',
         'email_smtp_server_password' => '',
-        'email_smtp_server_port' => '',
+        'email_smtp_server_port' => 0, // @5.0.0 Migrated to strict typeset
         'email_smtp_server_security' => '',
         'email_smtp_server_username' => '',
-        'enable_uploads' => 1,
-        // 'facebook' => 0, // Deprecated in 4.0.0-beta.11
-        // 'facebook_app_id' => '',
-        // 'facebook_app_secret' => '',
-        'flood_uploads_day' => '1000',
-        'flood_uploads_hour' => '500',
-        'flood_uploads_minute' => '50',
-        'flood_uploads_month' => '10000',
-        'flood_uploads_notify' => 0,
-        'flood_uploads_protection' => 1,
-        'flood_uploads_week' => '5000',
-        // 'google' => 0, // Deprecated in 4.0.0-beta.11
-        // 'google_client_id' => '',
-        // 'google_client_secret' => '',
-        'guest_uploads' => 0, // Since @4.5.5
-        'listing_items_per_page' => '24',
-        'maintenance' => 0,
-        'captcha' => 0, //recaptcha
-        'captcha_secret' => '', //recaptcha_private_key
-        'captcha_sitekey' => '', //recaptcha_public_key
-        'captcha_threshold' => '5', //recaptcha_threshold
+        'enable_uploads' => true, // @5.0.0 Migrated to strict typeset
+        'flood_uploads_day' => 1000, // @5.0.0 Migrated to strict typeset
+        'flood_uploads_hour' => 500, // @5.0.0 Migrated to strict typeset
+        'flood_uploads_minute' => 50, // @5.0.0 Migrated to strict typeset
+        'flood_uploads_month' => 10000, // @5.0.0 Migrated to strict typeset
+        'flood_uploads_notify' => false, // @5.0.0 Migrated to strict typeset
+        'flood_uploads_protection' => true, // @5.0.0 Migrated to strict typeset
+        'flood_uploads_week' => 5000, // @5.0.0 Migrated to strict typeset
+        'guest_uploads' => false, // @5.0.0 Migrated to strict typeset
+        'listing_items_per_page' => 24, // @5.0.0 Migrated to strict typeset
+        'maintenance' => false, // @5.0.0 Migrated to strict typeset
+        'captcha' => false, // @5.0.0 Migrated to strict typeset
+        'captcha_secret' => '',
+        'captcha_sitekey' => '',
+        'captcha_threshold' => 5, // @5.0.0 Migrated to strict typeset
         'theme' => 'Peafowl',
-        // 'twitter' => 0, // Deprecated in 4.0.0-beta.11
-        // 'twitter_api_key' => '',
-        // 'twitter_api_secret' => '',
         'upload_filenaming' => 'original',
         'upload_image_path' => 'images',
-        // 'upload_max_filesize_mb' => (string) min(25, bytes_to_mb(get_ini_bytes(ini_get('upload_max_filesize')))),
-        'upload_medium_size' => '500', // upload_medium_width
+        'upload_medium_size' => 500, // @5.0.0 Migrated to strict typeset
         'upload_storage_mode' => 'datefolder',
-        'upload_thumb_height' => '320',
-        'upload_thumb_width' => '320',
+        'upload_thumb_height' => 320, // @5.0.0 Migrated to strict typeset
+        'upload_thumb_width' => 320, // @5.0.0 Migrated to strict typeset
         'website_description' => 'A free image hosting service powered by Chevereto',
         'website_doctitle' => 'Chevereto image hosting',
         'website_name' => 'Chevereto',
@@ -167,18 +161,13 @@ $settings_updates = [
     '3.0.3' => null,
     '3.0.4' => null,
     '3.0.5' => null,
-
     '3.1.0' => [
-        'website_explore_page' => 1,
-        //'theme_peafowl_home_uid' => '1'
+        'website_explore_page' => true, // @5.0.0 Migrated to strict typeset
     ],
     '3.1.1' => null,
     '3.1.2' => null,
-
     '3.2.0' => [
-        // 'twitter_account' => 'chevereto',
-        //'theme_peafowl_download_button' => 1,
-        'enable_signups' => 0, // since @4.5.5
+        'enable_signups' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.2.1' => null,
     '3.2.2' => [
@@ -190,13 +179,11 @@ $settings_updates = [
     ],
     '3.2.3' => [
         'website_keywords' => 'image sharing, image hosting, chevereto',
-        // 'logo_vector_enable' => 1,
-        'watermark_enable' => 0,
+        'watermark_enable' => false, // @5.0.0 Migrated to strict typeset
         'watermark_image' => 'default/watermark.png',
         'watermark_position' => 'center center',
-        'watermark_margin' => '10',
-        'watermark_opacity' => '50',
-        //'banner_home_before_cover' => NULL,
+        'watermark_margin' => 10, // @5.0.0 Migrated to strict typeset
+        'watermark_opacity' => 50, // @5.0.0 Migrated to strict typeset
         'banner_home_after_cover' => '',
         'banner_home_after_listing' => '',
         'banner_image_image-viewer_foot' => '',
@@ -218,112 +205,87 @@ $settings_updates = [
         'api_v1_key' => randomString(64),
     ],
     '3.2.6' => null,
-
     '3.3.0' => [
         'listing_pagination_mode' => 'classic',
         'banner_listing_before_pagination' => '',
         'banner_listing_after_pagination' => '',
-        'show_nsfw_in_listings' => 0,
-        'show_banners_in_nsfw' => 0,
-        //'theme_peafowl_nsfw_upload_checkbox' => 1,
-        //'privacy_mode' => 'public',
-        //'website_mode' => 'public',
+        'show_nsfw_in_listings' => false, // @5.0.0 Migrated to strict typeset
+        'show_banners_in_nsfw' => false, // @5.0.0 Migrated to strict typeset
         'website_privacy_mode' => 'public',
         'website_content_privacy_mode' => 'default',
     ],
     '3.3.1' => null,
     '3.3.2' => [
-        'show_nsfw_in_random_mode' => 0,
+        'show_nsfw_in_random_mode' => false, // @5.0.0 Migrated to strict typeset
     ],
-
-    '3.4.0' => [
-        //'theme_peafowl_tone' => 'light',
-        //'theme_peafowl_image_listing_size' => 'fixed'
-    ],
+    '3.4.0' => null,
     '3.4.1' => null,
     '3.4.2' => null,
     '3.4.3' => [
-        'cdn' => 0,
+        'cdn' => false, // @5.0.0 Migrated to strict typeset
         'cdn_url' => '',
     ],
     '3.4.4' => [
-        'website_search' => 1,
-        'website_random' => 1,
-        'theme_logo_height' => '',
-        'theme_show_social_share' => 1,
-        // 'theme_show_embed_content' => 1, // deprecated @3.14.2
-        'theme_show_embed_uploader' => 1,
+        'website_search' => true, // @5.0.0 Migrated to strict typeset
+        'website_random' => true, // @5.0.0 Migrated to strict typeset
+        'theme_logo_height' => '', // @5.0.0 Migrated to strict typeset
+        'theme_show_social_share' => true, // @5.0.0 Migrated to strict typeset
     ],
     '3.4.5' => [
-        // 'user_routing' => 1, // deprecated @4.0.0.beta.7
-        'require_user_email_confirmation' => 1,
-        'require_user_email_social_signup' => 1,
+        'require_user_email_confirmation' => true, // @5.0.0 Migrated to strict typeset
+        'require_user_email_social_signup' => true, // @5.0.0 Migrated to strict typeset
     ],
     '3.4.6' => null,
-    '3.5.0' => [
-        //'active_storage' => NULL // deprecated
-    ],
+    '3.5.0' => null,
     '3.5.1' => null,
     '3.5.2' => null,
     '3.5.3' => null,
     '3.5.4' => null,
-    '3.5.5' => [
-        // 'last_used_storage' => '', // deprecated @4.2.0
-    ],
+    '3.5.5' => null,
     '3.5.6' => null,
-    '3.5.7' => [
-        // 'vk' => 0, // Deprecated in 4.0.0-beta.11
-        // 'vk_client_id' => '',
-        // 'vk_client_secret' => '',
-    ],
+    '3.5.7' => null,
     '3.5.8' => null,
     '3.5.9' => null,
     '3.5.10' => null,
     '3.5.11' => null,
     '3.5.12' => [
-        'theme_download_button' => 1,
-        'theme_nsfw_upload_checkbox' => 1,
-        // 'theme_tone' => 'light', // Renamed in 4.0.0.beta.5
+        'theme_download_button' => true, // @5.0.0 Migrated to strict typeset
+        'theme_nsfw_upload_checkbox' => true, // @5.0.0 Migrated to strict typeset
         'theme_image_listing_sizing' => 'fixed',
     ],
     '3.5.13' => null,
     '3.5.14' => null,
     '3.5.15' => [
-        'listing_columns_phone' => '2',
-        'listing_columns_phablet' => '3',
-        'listing_columns_tablet' => '4',
-        'listing_columns_laptop' => '5',
-        'listing_columns_desktop' => '6',
-        //'logged_user_logo_link'		=> 'homepage', // Removed in 3.7.0
+        'listing_columns_phone' => 2, // @5.0.0 Migrated to strict typeset
+        'listing_columns_phablet' => 3, // @5.0.0 Migrated to strict typeset
+        'listing_columns_tablet' => 4, // @5.0.0 Migrated to strict typeset
+        'listing_columns_laptop' => 5, // @5.0.0 Migrated to strict typeset
+        'listing_columns_desktop' => 6, // @5.0.0 Migrated to strict typeset
         'homepage_style' => 'landing',
         'homepage_cover_image' => 'default/home_cover.jpg',
-        'homepage_uids' => '',
-        'homepage_endless_mode' => 0,
+        'homepage_uids' => [], // @5.0.0 Migrated to strict typeset
+        'homepage_endless_mode' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.5.16' => null,
     '3.5.17' => null,
     '3.5.18' => null,
     '3.5.19' => [
-        'user_image_avatar_max_filesize_mb' => '1',
-        'user_image_background_max_filesize_mb' => '2',
+        'user_image_avatar_max_filesize_mb' => 1.0, // @5.0.0 Migrated to strict typeset
+        'user_image_background_max_filesize_mb' => 2.0, // @5.0.0 Migrated to strict typeset
     ],
     '3.5.20' => [
-        'theme_image_right_click' => 0,
+        'theme_image_right_click' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.5.21' => null,
     '3.6.0' => [
-        // 'minify_enable' => 0, // Removed in 3.19
-        'theme_show_exif_data' => 1,
-        // 'theme_top_bar_color' => 'white', // Removed in 3.15.0
-        //'theme_main_color' => null, // Removed in 4.0.0.beta.4
-        //'theme_top_bar_button_color' => 'blue', // Removed in 4.0.0.beta.4
+        'theme_show_exif_data' => true, // @5.0.0 Migrated to strict typeset
         'logo_image_homepage' => 'default/logo_homepage.png',
         'logo_vector_homepage' => 'default/logo_homepage.svg',
         'homepage_cta_color' => 'accent',
-        'homepage_cta_outline' => 0,
-        'watermark_enable_guest' => 1,
-        'watermark_enable_user' => 1,
-        'watermark_enable_admin' => 1,
+        'homepage_cta_outline' => false, // @5.0.0 Migrated to strict typeset
+        'watermark_enable_guest' => true, // @5.0.0 Migrated to strict typeset
+        'watermark_enable_user' => true, // @5.0.0 Migrated to strict typeset
+        'watermark_enable_admin' => true, // @5.0.0 Migrated to strict typeset
     ],
     '3.6.1' => [
         'homepage_title_html' => '',
@@ -331,34 +293,31 @@ $settings_updates = [
         'homepage_cta_html' => '',
         'homepage_cta_fn' => '',
         'homepage_cta_fn_extra' => '',
-        'language_chooser_enable' => 1,
-        'languages_disable' => '',
+        'language_chooser_enable' => true, // @5.0.0 Migrated to strict typeset
+        'languages_disable' => [], // @5.0.0 Migrated to strict typeset
     ],
     '3.6.2' => [
         'website_mode' => 'community',
-        'website_mode_personal_routing' => '', //'single_user_mode_routing'
-        'website_mode_personal_uid' => '', //'single_user_mode_id'
+        'website_mode_personal_routing' => '',
+        'website_mode_personal_uid' => 0, // @5.0.0 Migrated to strict typeset
     ],
     '3.6.3' => null,
     '3.6.4' => [
-        'enable_cookie_law' => 0,
-        'theme_nsfw_blur' => 0,
+        'enable_cookie_law' => false, // @5.0.0 Migrated to strict typeset
+        'theme_nsfw_blur' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.6.5' => [
-        'watermark_target_min_width' => '100',
-        'watermark_target_min_height' => '100',
-        'watermark_percentage' => '4',
-        'watermark_enable_file_gif' => 0,
+        'watermark_target_min_height' => 100, // @5.0.0 Migrated to strict typeset
+        'watermark_target_min_width' => 100, // @5.0.0 Migrated to strict typeset
+        'watermark_percentage' => 4, // @5.0.0 Migrated to strict typeset
+        'watermark_enable_file_gif' => false, // @5.0.0 Migrated to strict typeset
     ],
-    '3.6.6' => [
-        // 'id_padding' => '0', // deprecated @4.2.0
-    ],
+    '3.6.6' => null,
     '3.6.7' => null,
     '3.6.8' => [
-        'upload_image_exif' => 1,
-        'upload_image_exif_user_setting' => 1,
-        'enable_expirable_uploads' => 1,
-        //'banner_home_before_cover_nsfw'			=> NULL, // Deprecate
+        'upload_image_exif' => true, // @5.0.0 Migrated to strict typeset
+        'upload_image_exif_user_setting' => true, // @5.0.0 Migrated to strict typeset
+        'enable_expirable_uploads' => true, // @5.0.0 Migrated to strict typeset
         'banner_home_after_cover_nsfw' => '',
         'banner_home_after_listing_nsfw' => '',
         'banner_image_image-viewer_foot_nsfw' => '',
@@ -381,39 +340,35 @@ $settings_updates = [
     '3.7.0' => null,
     '3.7.1' => null,
     '3.7.2' => [
-        'upload_medium_size' => '750',
+        'upload_medium_size' => 750, // @5.0.0 Migrated to strict typeset
         'upload_medium_fixed_dimension' => 'width',
     ],
     '3.7.3' => [
-        'enable_followers' => 1,
-        'enable_likes' => 1,
-        'enable_consent_screen' => 0,
-        'user_minimum_age' => '',
+        'enable_followers' => 1, // @5.0.0 Migrated to strict typeset
+        'enable_likes' => 1, // @5.0.0 Migrated to strict typeset
+        'enable_consent_screen' => false, // @5.0.0 Migrated to strict typeset
+        'user_minimum_age' => 0, // @5.0.0 Migrated to strict typeset
         'consent_screen_cover_image' => 'default/consent-screen_cover.jpg',
     ],
     '3.7.4' => null,
     '3.7.5' => [
-        'enable_redirect_single_upload' => 0,
+        'enable_redirect_single_upload' => false, // @5.0.0 Migrated to strict typeset
         'route_image' => 'image',
         'route_album' => 'album',
     ],
     '3.8.0' => [
-        'enable_duplicate_uploads' => 0,
-        // 'update_check_datetimegmt' => '', // deprecated @4.2.0
-        // 'update_check_notified_release' => APP_VERSION, // deprecated @4.2.0
-        'update_check_display_notification' => 1,
+        'enable_duplicate_uploads' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.8.1' => null,
     '3.8.2' => null,
-    '3.8.3' => null, // Chevereto Free hook
+    '3.8.3' => null, // <-- Chevereto Free hook -->
     '3.8.4' => [
         'banner_home_before_title' => '',
         'banner_home_after_cta' => '',
         'banner_home_before_title_nsfw' => '',
         'banner_home_after_cta_nsfw' => '',
-        // 'upload_enabled_image_formats' => 'jpg,png,bmp,gif',
-        'upload_threads' => '2',
-        'enable_automatic_updates_check' => 1,
+        'upload_threads' => 2, // @5.0.0 Migrated to strict typeset
+        'enable_automatic_updates_check' => true, // @5.0.0 Migrated to strict typeset
         'comments_api' => 'js',
         'disqus_shortname' => '',
         'disqus_public_key' => '',
@@ -423,14 +378,12 @@ $settings_updates = [
     '3.8.6' => null,
     '3.8.7' => null,
     '3.8.8' => null,
-    '3.8.9' => [
-        // 'image_load_max_filesize_mb' => '3',
-    ],
+    '3.8.9' => null,
     '3.8.10' => null,
     '3.8.11' => null,
     '3.8.12' => [
-        'upload_max_image_width' => '0',
-        'upload_max_image_height' => '0',
+        'upload_max_image_height' => 0, // @5.0.0 Migrated to strict typeset
+        'upload_max_image_width' => 0, // @5.0.0 Migrated to strict typeset
     ],
     '3.8.13' => null,
     '3.9.0' => [
@@ -444,20 +397,18 @@ $settings_updates = [
     '3.10.0' => null,
     '3.10.1' => null,
     '3.10.2' => [
-        'enable_user_content_delete' => 1,
+        'enable_user_content_delete' => true, // @5.0.0 Migrated to strict typeset
     ],
     '3.10.3' => [
-        'enable_plugin_route' => 1,
+        'enable_plugin_route' => true, // @5.0.0 Migrated to strict typeset
         'sdk_pup_url' => '',
     ],
     '3.10.4' => null,
     '3.10.5' => null,
     '3.10.6' => [
-        'website_explore_page_guest' => 1,
-        'explore_albums_min_image_count' => '1',
-        // 'upload_max_filesize_mb_guest' => '0.5',
-        'notify_user_signups' => 0,
-        // 'listing_viewer' => 1,
+        'website_explore_page_guest' => true, // @5.0.0 Migrated to strict typeset
+        'explore_albums_min_image_count' => 1, // @5.0.0 Migrated to strict typeset
+        'notify_user_signups' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.10.7' => null,
     '3.10.8' => null,
@@ -473,58 +424,48 @@ $settings_updates = [
     '3.10.18' => null,
     '3.11.0' => null,
     '3.11.1' => [
-        'seo_image_urls' => 1,
-        'seo_album_urls' => 1,
+        'seo_album_urls' => true, // @5.0.0 Migrated to strict typeset
+        'seo_image_urls' => true, // @5.0.0 Migrated to strict typeset
     ],
-    '3.12.0' => [
-        // 'website_https' => 'auto',
-    ],
+    '3.12.0' => null,
     '3.12.1' => null,
     '3.12.2' => null,
     '3.12.3' => null,
     '3.12.4' => [
         'upload_gui' => 'page',
-        'captcha_api' => 'hcaptcha', //recaptcha_version(2,3),hcaptcha
+        'captcha_api' => 'hcaptcha',
     ],
     '3.12.5' => null,
     '3.12.6' => null,
     '3.12.7' => null,
     '3.12.8' => [
-        'force_captcha_contact_page' => 1, //force_recaptcha_contact_page
+        'force_captcha_contact_page' => true, // @5.0.0 Migrated to strict typeset
     ],
     '3.12.9' => null,
     '3.12.10' => null,
     '3.13.0' => [
-        'dump_update_query' => 0,
+        'dump_update_query' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.13.1' => null,
     '3.13.2' => null,
     '3.13.3' => null,
     '3.13.4' => [
-        'enable_powered_by' => 1,
-        'akismet' => 0,
+        'enable_powered_by' => true, // @5.0.0 Migrated to strict typeset
+        'akismet' => false, // @5.0.0 Migrated to strict typeset
         'akismet_api_key' => '',
-        'stopforumspam' => 0,
+        'stopforumspam' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.13.5' => null,
-    '3.14.0' => [
-        // 'upload_enabled_image_formats' => 'jpg,png,bmp,gif,webp',
-    ],
+    '3.14.0' => null,
     '3.14.1' => null,
     '3.15.0' => [
-        // 'hostname' => null,
-        'theme_show_embed_content_for' => 'all', // none,users,all
+        'theme_show_embed_content_for' => 'all',
     ],
     '3.15.1' => null,
     '3.15.2' => null,
     '3.16.0' => [
-        'moderatecontent' => 0,
-        'moderatecontent_key' => '',
-        'moderatecontent_block_rating' => 'a', // ,a,t
-        'moderatecontent_flag_nsfw' => 'a', // ,a,t
-        'moderatecontent_auto_approve' => 0,
         'moderate_uploads' => '', // ,all,guest,
-        'image_lock_nsfw_editing' => 0,
+        'image_lock_nsfw_editing' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.16.1' => null,
     '3.16.2' => null,
@@ -544,16 +485,13 @@ $settings_updates = [
     '3.20.6' => null,
     '3.20.7' => null,
     '3.20.8' => [
-        'enable_uploads_url' => 0,
+        'enable_uploads_url' => false, // @5.0.0 Migrated to strict typeset
     ],
     '3.20.9' => null,
     '3.20.10' => null,
     '3.20.11' => null,
     '3.20.12' => null,
-    '3.20.13' => [
-        // 'chevereto_news' => 'a:0:{}', // deprecated @4.2.0
-        // 'cron_last_ran' => '0000-00-00 00:00:00', // deprecated @4.2.0
-    ],
+    '3.20.13' => null,
     '3.20.14' => null,
     '3.20.15' => null,
     '3.20.16' => null,
@@ -566,8 +504,7 @@ $settings_updates = [
     '4.0.0.beta.3' => null,
     '4.0.0.beta.4' => null,
     '4.0.0.beta.5' => [
-        'logo_type' => 'vector', // vector,image,text,
-        // 'theme_palette' => '0',
+        'logo_type' => 'vector',
     ],
     '4.0.0.beta.7' => [
         'route_user' => 'user',
@@ -575,16 +512,13 @@ $settings_updates = [
     ],
     '4.0.0.beta.8' => null,
     '4.0.0.beta.9' => [
-        'arachnid' => 0,
-        // 'arachnid_key' => '', @ deprecated @4.2.0
-        'image_first_tab' => 'about', //embeds,about,info
+        'arachnid' => false, // @5.0.0 Migrated to strict typeset
     ],
     '4.0.0-beta.10' => null,
     '4.0.0-beta.11' => [
-        'website_random_guest' => 1,
-        'website_search_guest' => 1,
-        'debug_errors' => 0,
-        // 'news_check_datetimegmt' => '', // deprecated @4.2.0
+        'website_random_guest' => true, // @5.0.0 Migrated to strict typeset
+        'website_search_guest' => true, // @5.0.0 Migrated to strict typeset
+        'debug_errors' => false, // @5.0.0 Migrated to strict typeset
     ],
     '4.0.0' => null,
     '4.0.1' => null,
@@ -616,27 +550,24 @@ $settings_updates = [
     '4.0.8' => null,
     '4.0.9' => null,
     '4.0.10' => [
-        'listing_viewer' => 0,
+        'listing_viewer' => false, // @5.0.0 Migrated to strict typeset
     ],
     '4.0.11' => null,
     '4.0.12' => null,
     '4.1.0' => [
         'twitter_account' => '',
-        'theme_font' => '0',
-        // 'upload_enabled_image_formats' => 'jpg,png,bmp,gif,webp,mp4,webm',
+        'theme_font' => 0, // @5.0.0 Migrated to strict typeset
     ],
-    '4.1.1' => [
-        // 'upload_enabled_image_formats' => 'jpg,png,bmp,gif,webp,mov,mp4,webm',
-    ],
+    '4.1.1' => null,
     '4.1.2' => null,
     '4.1.3' => [
         'user_profile_view' => 'files',
     ],
     '4.1.4' => null,
     '4.2.0' => [
-        'upload_enabled_image_formats' => 'avif,jpg,png,bmp,gif,webp,mov,mp4,webm',
-        'theme_palette' => '10',
-        'asset_storage_api_id' => '',
+        // 'upload_enabled_image_formats' => ['avif', 'jpg', 'png', 'bmp', 'gif', 'webp', 'mov', 'mp4', 'webm'], // @5.0.0 Migrated to strict typeset
+        'theme_palette' => 10, // @5.0.0 Migrated to strict typeset
+        'asset_storage_api_id' => 0, // @5.0.0 Migrated to strict typeset
         'asset_storage_url' => '',
         'asset_storage_account_id' => '',
         'asset_storage_account_name' => '',
@@ -646,13 +577,13 @@ $settings_updates = [
         'asset_storage_secret' => '',
         'asset_storage_server' => '',
         'asset_storage_service' => '',
-        'asset_storage_use_path_style_endpoint' => 0,
-        'guest_albums' => 0,
+        'asset_storage_use_path_style_endpoint' => false, // @5.0.0 Migrated to strict typeset
+        'guest_albums' => false, // @5.0.0 Migrated to strict typeset
         'route_video' => 'video',
         'route_audio' => 'audio',
-        'cache_ttl' => '0',
-        'image_load_max_filesize_mb' => '5',
-        'upload_max_filesize_mb_guest' => '10',
+        'cache_ttl' => 0, // @5.0.0 Migrated to strict typeset
+        'image_load_max_filesize_mb' => 5.0, // @5.0.0 Migrated to float typeset
+        'upload_max_filesize_mb_guest' => 10.0, // @5.0.0 Migrated to float typeset
         'arachnid_api_username' => '',
         'arachnid_api_password' => '',
     ],
@@ -668,10 +599,10 @@ $settings_updates = [
         'semantics_tags' => '',
         'semantics_file' => '',
         'semantics_files' => '',
-        'theme_palette_user_select' => 1,
-        'upload_max_filesize_mb' => (string) bytes_to_mb(get_ini_bytes(env()['CHEVERETO_MAX_UPLOAD_SIZE'])),
-        'enable_api_user' => 1,
-        'enable_api_guest' => 0,
+        'theme_palette_user_select' => true, // @5.0.0 Migrated to strict typeset
+        'upload_max_filesize_mb' => bytes_to_mb(get_ini_bytes(env()['CHEVERETO_MAX_UPLOAD_SIZE'])), // @5.0.0 Migrated to float typeset
+        'enable_api_user' => true, // @5.0.0 Migrated to strict typeset
+        'enable_api_guest' => false, // @5.0.0 Migrated to strict typeset
     ],
     '4.3.1' => null,
     '4.3.2' => null,
@@ -718,14 +649,19 @@ $settings_updates = [
     '4.5.3' => null,
     '4.5.4' => null,
     '4.5.5' => [
-        'enable_silent_notices' => 0,
+        'enable_silent_notices' => false, // @5.0.0 Migrated to strict typeset
     ],
     '4.5.6' => null,
     '4.5.7' => null,
     '4.5.8' => null,
     '4.5.9' => null,
+    '5.0.0' => [
+        'upload_enabled_image_formats' => ['avif', 'jxl', 'jpg', 'png', 'bmp', 'gif', 'webp', 'mov', 'mp4', 'webm'], // @5.0.0 Migrated to strict typeset
+        'enable_manuals' => true,
+        'manual_user_url' => '',
+        'manual_admin_url' => '',
+    ],
 ];
-
 /**
  * The following settings are for enabling backwards compatibility
  * It is recommended to use a proper storage device when possible!
@@ -736,7 +672,7 @@ if ((bool) env()['CHEVERETO_ENABLE_LOCAL_STORAGE']) {
     // Reflect a path under /images/ which is the default persistent storage mounted path for zero config
     // target -> /images/_assets/content/images...
     $asset_storage_default = [
-        'asset_storage_api_id' => '8',
+        'asset_storage_api_id' => 8,
         'asset_storage_bucket' => PATH_PUBLIC . 'images/_assets/',
         'asset_storage_url' => env()['CHEVERETO_HOSTNAME_PATH'] . 'images/_assets/',
     ];
@@ -745,7 +681,7 @@ if ((bool) env()['CHEVERETO_ENABLE_LOCAL_STORAGE']) {
         // target -> /content/images/...
         if (env()['CHEVERETO_SERVICING'] === 'server') {
             $asset_storage_default = [
-                'asset_storage_api_id' => '8',
+                'asset_storage_api_id' => 8,
                 'asset_storage_bucket' => PATH_PUBLIC,
                 'asset_storage_url' => env()['CHEVERETO_HOSTNAME_PATH'],
             ];
@@ -815,6 +751,11 @@ $settings_delete = [
     'theme_main_color',
     'theme_top_bar_button_color',
     'website_https', // 4.0.5
+    'moderatecontent', // 5.0.0
+    'moderatecontent_key', // 5.0.0
+    'moderatecontent_block_rating', // 5.0.0
+    'moderatecontent_flag_nsfw', // 5.0.0
+    'moderatecontent_auto_approve', // 5.0.0
 ];
 $settings_rename = [
     // 3.5.12
@@ -837,6 +778,115 @@ $settings_rename = [
     'recaptcha_public_key' => 'captcha_sitekey',
     'recaptcha_threshold' => 'captcha_threshold',
     'force_recaptcha_contact_page' => 'force_captcha_contact_page',
+];
+$settings_typeset = [
+    // 5.0.0
+    'akismet' => 'bool',
+    'arachnid' => 'bool',
+    'asset_storage_api_id' => 'int',
+    'asset_storage_use_path_style_endpoint' => 'bool',
+    'auto_language' => 'bool',
+    'cache_ttl' => 'int',
+    'captcha_threshold' => 'int',
+    'captcha' => 'bool',
+    'cdn' => 'bool',
+    'debug_errors' => 'bool',
+    'dump_update_query' => 'bool',
+    'email_smtp_server_port' => 'int',
+    'enable_api_guest' => 'bool',
+    'enable_api_user' => 'bool',
+    'enable_automatic_updates_check' => 'bool',
+    'enable_consent_screen' => 'bool',
+    'enable_cookie_law' => 'bool',
+    'enable_duplicate_uploads' => 'bool',
+    'enable_expirable_uploads' => 'bool',
+    'enable_followers' => 'bool',
+    'enable_likes' => 'bool',
+    'enable_manuals' => 'bool',
+    'enable_plugin_route' => 'bool',
+    'enable_powered_by' => 'bool',
+    'enable_redirect_single_upload' => 'bool',
+    'enable_signups' => 'bool',
+    'enable_silent_notices' => 'bool',
+    'enable_uploads_url' => 'bool',
+    'enable_uploads' => 'bool',
+    'enable_user_content_delete' => 'bool',
+    'explore_albums_min_image_count' => 'int',
+    'flood_uploads_day' => 'int',
+    'flood_uploads_hour' => 'int',
+    'flood_uploads_minute' => 'int',
+    'flood_uploads_month' => 'int',
+    'flood_uploads_notify' => 'bool',
+    'flood_uploads_protection' => 'bool',
+    'flood_uploads_week' => 'int',
+    'force_captcha_contact_page' => 'bool',
+    'guest_albums' => 'bool',
+    'guest_uploads' => 'bool',
+    'homepage_cta_outline' => 'bool',
+    'homepage_endless_mode' => 'bool',
+    'image_load_max_filesize_mb' => 'float',
+    'image_lock_nsfw_editing' => 'bool',
+    'language_chooser_enable' => 'bool',
+    'listing_columns_desktop' => 'int',
+    'listing_columns_laptop' => 'int',
+    'listing_columns_phablet' => 'int',
+    'listing_columns_phone' => 'int',
+    'listing_columns_tablet' => 'int',
+    'listing_items_per_page' => 'int',
+    'listing_viewer' => 'bool',
+    'maintenance' => 'bool',
+    'notify_user_signups' => 'bool',
+    'require_user_email_confirmation' => 'bool',
+    'require_user_email_social_signup' => 'bool',
+    'seo_album_urls' => 'bool',
+    'seo_image_urls' => 'bool',
+    'show_banners_in_nsfw' => 'bool',
+    'show_nsfw_in_listings' => 'bool',
+    'show_nsfw_in_random_mode' => 'bool',
+    'stopforumspam' => 'bool',
+    'theme_download_button' => 'bool',
+    'theme_font' => 'int',
+    'theme_image_right_click' => 'bool',
+    'theme_logo_height' => 'string',
+    'theme_nsfw_blur' => 'bool',
+    'theme_nsfw_upload_checkbox' => 'bool',
+    'theme_palette_user_select' => 'bool',
+    'theme_palette' => 'int',
+    'theme_show_exif_data' => 'bool',
+    'theme_show_social_share' => 'bool',
+    'upload_image_exif_user_setting' => 'bool',
+    'upload_image_exif' => 'bool',
+    'upload_max_filesize_mb_guest' => 'float',
+    'upload_max_filesize_mb' => 'float',
+    'upload_max_image_height' => 'int',
+    'upload_max_image_width' => 'int',
+    'upload_medium_size' => 'int',
+    'upload_threads' => 'int',
+    'upload_thumb_height' => 'int',
+    'upload_thumb_width' => 'int',
+    'user_image_avatar_max_filesize_mb' => 'float',
+    'user_image_background_max_filesize_mb' => 'float',
+    'user_minimum_age' => 'int',
+    'watermark_enable_admin' => 'bool',
+    'watermark_enable_file_gif' => 'bool',
+    'watermark_enable_guest' => 'bool',
+    'watermark_enable_user' => 'bool',
+    'watermark_enable' => 'bool',
+    'watermark_margin' => 'int',
+    'watermark_opacity' => 'int',
+    'watermark_percentage' => 'int',
+    'watermark_target_min_height' => 'int',
+    'watermark_target_min_width' => 'int',
+    'website_explore_page_guest' => 'bool',
+    'website_explore_page' => 'bool',
+    'website_random_guest' => 'bool',
+    'website_random' => 'bool',
+    'website_search_guest' => 'bool',
+    'website_search' => 'bool',
+    'languages_disable' => 'array',
+    'homepage_uids' => 'array',
+    'upload_enabled_image_formats' => 'array',
+    'website_mode_personal_uid' => 'int',
 ];
 $initial_settings = [];
 $initial_variables = [];
@@ -1733,57 +1783,57 @@ if ($installed_version !== '' && empty($paramsCheck)) {
                     */
                 'query' => (
                     isset($DB_indexes['albums']['album_creation_ip'])
-                    ? <<<MySQL
+                    ? <<<SQL
                     DROP INDEX `album_creation_ip` ON `%table_prefix%albums`;
                     ALTER TABLE `%table_prefix%albums` ADD INDEX `album_creation_ip` (`album_creation_ip`(255));
 
-                    MySQL
+                    SQL
                     : ''
                 )
                 .
                 (
                     isset($DB_indexes['images']['image_name'])
-                    ? <<<MySQL
+                    ? <<<SQL
                     DROP INDEX `image_name` ON `%table_prefix%images`;
                     ALTER TABLE `%table_prefix%images` ADD INDEX `image_name` (`image_name`(255));
 
-                    MySQL
+                    SQL
                     : ''
                 )
                 .
                 (
                     isset($DB_indexes['images']['image_extension'])
-                    ? <<<MySQL
+                    ? <<<SQL
                     DROP INDEX `image_extension` ON `%table_prefix%images`;
                     ALTER TABLE `%table_prefix%images` ADD INDEX `image_extension` (`image_extension`(255));
 
-                    MySQL
+                    SQL
                     : ''
                 )
                 .
                 (
                     isset($DB_indexes['images']['image_uploader_ip'])
-                    ? <<<MySQL
+                    ? <<<SQL
                     DROP INDEX `image_uploader_ip` ON `%table_prefix%images`;
                     ALTER TABLE `%table_prefix%images` ADD INDEX `image_uploader_ip` (`image_uploader_ip`(255));
 
-                    MySQL
+                    SQL
                     : ''
                 )
                 .
                 (
                     isset($DB_indexes['images']['image_uploader_ip'])
-                    ? <<<MySQL
+                    ? <<<SQL
                     DROP INDEX `image_path` ON `%table_prefix%images`;
                     ALTER TABLE `%table_prefix%images` ADD INDEX `image_path` (`image_path`(255));
 
-                    MySQL
+                    SQL
                     : ''
                 )
                 .
                 (
                     ! $isUtf8mb4
-                    ? <<<MySQL
+                    ? <<<SQL
                     ALTER TABLE `%table_prefix%images` ENGINE=%table_engine%;
                     ALTER TABLE `%table_prefix%albums` ENGINE=%table_engine%;
                     ALTER TABLE `%table_prefix%users` ENGINE=%table_engine%;
@@ -1797,7 +1847,7 @@ if ($installed_version !== '' && empty($paramsCheck)) {
                     ALTER TABLE `%table_prefix%storages` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
                     ALTER TABLE `%table_prefix%users` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;');
 
-                    MySQL
+                    SQL
                     : ''
                 ),
             ],
@@ -1913,9 +1963,10 @@ if ($installed_version !== '' && empty($paramsCheck)) {
             '3.20.4' => [
                 'query' => 'UPDATE `%table_prefix%settings` SET `setting_value`="default/watermark.png" WHERE `setting_name`="watermark_image" AND `setting_value`="watermark.png";',
             ],
-            '3.20.5' => [
-                'query' => 'UPDATE `%table_prefix%settings` SET `setting_typeset`="string" WHERE `setting_name`="explore_albums_min_image_count";',
-            ],
+            // @5.0.0 Migrated to strict typeset
+            // '3.20.5' => [
+            //     'query' => 'UPDATE `%table_prefix%settings` SET `setting_typeset`="string" WHERE `setting_name`="explore_albums_min_image_count";',
+            // ],
             '3.20.6' => [
                 'query' => <<<SQL
                 UPDATE `%table_prefix%pages` SET `page_icon`="fas fa-landmark" WHERE `page_icon`="icon-text";
@@ -2350,6 +2401,27 @@ if ($installed_version !== '' && empty($paramsCheck)) {
                     SQL
                     : '',
             ],
+            '5.0.0' => [
+                'settings' => [
+                    'setting_typeset' => [
+                        'op' => 'MODIFY',
+                        'type' => "ENUM('string','int','float','bool','array')",
+                        'prop' => "DEFAULT 'string'",
+                    ],
+                ],
+                'images' => [
+                    'image_type' => [
+                        'op' => 'MODIFY',
+                        'type' => 'TINYINT UNSIGNED',
+                        'prop' => "as (case
+                        when `image_extension` in ('pdf','doc','md') then 4
+                        when `image_extension` in ('mp3','m4a','wav') then 3
+                        when `image_extension` in ('mp4','webm','mov') then 2
+                        when `image_extension` in ('avif','jpg','jpeg','gif','png','webp','jxl') then 1
+                        else 0 end) stored",
+                    ],
+                ],
+            ],
         ];
         $sql_update = [];
         if (! $maintenance) {
@@ -2500,6 +2572,7 @@ if ($installed_version !== '' && empty($paramsCheck)) {
                     continue;
                 }
                 $settingType = Settings::getType($settingValue);
+                $settingValue = Settings::getValueAsString($settingValue);
                 $sql .= <<<SQL
                 INSERT IGNORE INTO `%table_prefix%settings` (setting_name, setting_value, setting_default, setting_typeset)
                 VALUES ('{$settingKey}', '{$settingValue}', '{$settingValue}', '{$settingType}');
@@ -2535,12 +2608,33 @@ if ($installed_version !== '' && empty($paramsCheck)) {
                 $settingValue = Settings::get()[$k];
                 $value = $settingValue === null
                     ? 'NULL'
-                    : "'{$settingValue}'";
+                    : "'" . Settings::getValueAsString($settingValue) . "'";
                 $sql_update[] = <<<SQL
                 UPDATE `%table_prefix%settings` SET `setting_value` = {$value} WHERE `setting_name` = '{$v}';
                 DELETE FROM `%table_prefix%settings` WHERE `setting_name` = '{$k}';
 
                 SQL;
+            }
+        }
+        // This recache is needed to invalidate cached typeset converted values
+        new Settings(reCache: true);
+        foreach ($settings_typeset as $k => $v) {
+            $settingType = Settings::getTypeset($k);
+            if ($settingType !== $v) {
+                $settingDefault = Settings::getValueAsString(
+                    $initial_settings[$k] ?? ($v === 'array' ? [] : null)
+                );
+                $sql_update[] = <<<SQL
+                UPDATE `%table_prefix%settings` SET `setting_typeset` = '{$v}', `setting_default` = '{$settingDefault}' WHERE `setting_name` = '{$k}';
+                SQL;
+                if ($settingType === 'string' && $v === 'array') {
+                    $settingValue = explode(',', Settings::get($k) ?? '');
+                    $settingValue = array_filter(array_unique($settingValue));
+                    $settingValueSerialized = serialize($settingValue);
+                    $sql_update[] = <<<SQL
+                    UPDATE `%table_prefix%settings` SET `setting_value` = '{$settingValueSerialized}' WHERE `setting_name` = '{$k}';
+                    SQL;
+                }
             }
         }
         $APP_VERSION = APP_VERSION;
@@ -2693,7 +2787,6 @@ if ($installed_version === '' && ! empty($params)) {
                     try {
                         $envDotPhpReturn = filePhpReturnForPath(PATH_APP . 'env.php');
                         $envDotPhpReturn->filePhp()->file()->removeIfExists();
-                        $envDotPhpReturn->filePhp()->file()->create();
                         $envDotPhpReturn
                             ->put(new StorableVariable($env));
                         $doing = 'ready';
@@ -2711,7 +2804,7 @@ if ($installed_version === '' && ! empty($params)) {
             if (! filter_var($params['email'], FILTER_VALIDATE_EMAIL)) {
                 $input_errors['email'] = _s('Invalid email');
             }
-            if (! User::isValidUsername($params['username'])) {
+            if (! UserService::isValidUsername($params['username'])) {
                 $input_errors['username'] = _s('Invalid username');
             }
             if (! preg_match('/' . Settings::USER_PASSWORD_PATTERN . '/', $params['password'] ?? '')) {
@@ -2855,7 +2948,7 @@ if ($installed_version === '' && ! empty($params)) {
                     Variable::set($k, $v);
                 }
                 Settings::insert($initial_settings);
-                $insert_admin = User::insert([
+                $insert_admin = UserService::insert([
                     'username' => $params['username'],
                     'email' => $params['email'],
                     'is_admin' => 1,

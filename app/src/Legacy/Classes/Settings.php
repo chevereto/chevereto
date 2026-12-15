@@ -13,6 +13,7 @@ namespace Chevereto\Legacy\Classes;
 
 use Exception;
 use LogicException;
+use Throwable;
 use function Chevere\Message\message;
 use function Chevereto\Encryption\decryptValues;
 use function Chevereto\Encryption\encryptValues;
@@ -20,7 +21,7 @@ use function Chevereto\Encryption\hasEncryption;
 use function Chevereto\Legacy\G\get_regex_match;
 use function Chevereto\Legacy\G\is_integer;
 use function Chevereto\Legacy\G\is_url;
-use function Chevereto\Legacy\G\nullify_string;
+use function Chevereto\Legacy\G\nullify_array;
 use function Chevereto\Legacy\strip_tags_content;
 use function Chevereto\Vars\env;
 
@@ -63,7 +64,6 @@ class Settings
         'captcha_secret',
         'disqus_secret_key',
         'akismet_api_key',
-        'moderatecontent_key',
         'asset_storage_server',
         'asset_storage_service',
         'asset_storage_account_id',
@@ -196,6 +196,21 @@ class Settings
                 'enable_likes' => false,
             ],
         ],
+        'CHEVERETO_ENABLE_BANNERS' => ['0',
+            [
+                'show_banners_in_nsfw' => false,
+            ],
+        ],
+        'CHEVERETO_ENABLE_STOPWORDS' => ['0',
+            [
+                'stop_words' => '',
+            ],
+        ],
+        'CHEVERETO_ENABLE_NSFW_CONTROLS' => ['0',
+            [
+                'image_lock_nsfw_editing' => false,
+            ],
+        ],
         'CHEVERETO_ENABLE_MODERATION' => ['0',
             [
                 'moderate_uploads' => '',
@@ -206,6 +221,13 @@ class Settings
                 'enable_powered_by' => true,
             ],
         ],
+        'CHEVERETO_ENABLE_MANUALS_CUSTOM' => ['0',
+            [
+                'enable_manuals' => true,
+                'manual_user_url' => '',
+                'manual_admin_url' => '',
+            ],
+        ],
         'CHEVERETO_ENABLE_UPLOAD_FLOOD_PROTECTION' => ['0',
             [
                 'flood_uploads_protection' => false,
@@ -214,6 +236,18 @@ class Settings
         'CHEVERETO_ENABLE_FAVICON' => ['0',
             [
                 'favicon_image' => 'default/favicon.png',
+            ],
+        ],
+        'CHEVERETO_ENABLE_HOMEPAGE_CUSTOM' => ['0',
+            [
+                'homepage_cover_image' => 'default/home_cover.jpg',
+                'homepage_title_html' => '',
+                'homepage_paragraph_html' => '',
+                'homepage_cta_color' => 'accent',
+                'homepage_cta_outline' => false,
+                'homepage_cta_fn' => 'cta-upload',
+                'homepage_cta_fn_extra' => '',
+                'homepage_cta_html' => '',
             ],
         ],
         'CHEVERETO_ENABLE_LOGO_CUSTOM' => ['0',
@@ -232,6 +266,16 @@ class Settings
                 'image_lock_nsfw_editing' => false,
                 'stop_words' => '',
                 'show_banners_in_nsfw' => false,
+            ],
+        ],
+        'CHEVERETO_ENABLE_USERS_CUSTOM' => ['0',
+            [
+                'user_minimum_age' => 0,
+                'user_image_avatar_max_filesize_mb' => 1.0,
+                'user_image_background_max_filesize_mb' => 2.0,
+                'notify_user_signups' => false,
+                'require_user_email_confirmation' => true,
+                'require_user_email_social_signup' => true,
             ],
         ],
         'CHEVERETO_ENABLE_ROUTING' => ['0',
@@ -266,10 +310,14 @@ class Settings
                 'stopforumspam' => false,
             ],
         ],
-        'CHEVERETO_ENABLE_SERVICE_MODERATECONTENT' => ['0',
+        'CHEVERETO_ENABLE_EXTERNAL_SERVICES' => ['0',
             [
-                'moderatecontent' => false,
-                'moderatecontent_key' => '',
+                'comments_api' => 'js',
+                'comment_code' => '',
+                'disqus_shortname' => '',
+                'disqus_public_key' => '',
+                'disqus_secret_key' => '',
+                'analytics_code' => '',
             ],
         ],
         'CHEVERETO_ENABLE_CAPTCHA' => ['0',
@@ -285,6 +333,7 @@ class Settings
             [
                 'auto_language' => false,
                 'language_chooser_enable' => false,
+                'languages_disable' => [],
             ],
         ],
         'CHEVERETO_ENABLE_UPLOAD_WATERMARK' => ['0',
@@ -295,12 +344,12 @@ class Settings
                 'watermark_enable_user' => false,
                 'watermark_enable' => false,
                 'watermark_image' => 'default/watermark.png',
-                'watermark_margin' => '10',
-                'watermark_opacity' => '50',
-                'watermark_percentage' => '4',
+                'watermark_margin' => 10,
+                'watermark_opacity' => 50,
+                'watermark_percentage' => 4,
                 'watermark_position' => 'center center',
-                'watermark_target_min_height' => '100',
-                'watermark_target_min_width' => '100',
+                'watermark_target_min_height' => 100,
+                'watermark_target_min_width' => 100,
             ],
         ],
         'CHEVERETO_ENABLE_SEO_IMAGE_URL' => ['0',
@@ -364,7 +413,7 @@ class Settings
         'arachnid' => false,
         'asset_storage_account_id' => '',
         'asset_storage_account_name' => '',
-        'asset_storage_api_id' => '',
+        'asset_storage_api_id' => 0,
         'asset_storage_bucket' => '',
         'asset_storage_key' => '',
         'asset_storage_region' => '',
@@ -374,7 +423,7 @@ class Settings
         'asset_storage_url' => '',
         'asset_storage_use_path_style_endpoint' => false,
         'auto_language' => true,
-        'cache_ttl' => '0',
+        'cache_ttl' => 0,
         'captcha_api' => 'hcaptcha',
         'comments_api' => 'js',
         'debug_errors' => false,
@@ -383,35 +432,33 @@ class Settings
         'enable_automatic_updates_check' => true,
         'enable_consent_screen' => false,
         'enable_duplicate_uploads' => false,
-        'enable_expirable_uploads' => null,
+        'enable_expirable_uploads' => true,
         'enable_followers' => true,
         'enable_likes' => true,
+        'enable_manuals' => true,
         'enable_plugin_route' => true,
         'enable_powered_by' => true,
         'enable_signups' => true,
         'enable_uploads_url' => false,
         'enable_user_content_delete' => false,
-        'explore_albums_min_image_count' => 5,
+        'explore_albums_min_image_count' => 1,
         'force_captcha_contact_page' => true,
         'guest_albums' => false,
         'homepage_cta_color' => 'accent',
         'homepage_cta_fn' => 'cta-upload',
         'homepage_cta_outline' => false,
         'homepage_style' => 'landing',
-        'hostname' => null,
         'image_first_tab' => 'about',
-        'image_load_max_filesize_mb' => '5',
+        'image_load_max_filesize_mb' => 5.0,
         'image_lock_nsfw_editing' => false,
         'language_chooser_enable' => true,
-        'languages_disable' => null,
+        'languages_disable' => [],
         'listing_pagination_mode' => 'classic',
         'listing_viewer' => true,
         'logo_type' => 'vector',
+        'manual_admin_url' => '',
+        'manual_user_url' => '',
         'moderate_uploads' => '',
-        'moderatecontent_block_rating' => 'a',
-        'moderatecontent_flag_nsfw' => 'a',
-        'moderatecontent_key' => '',
-        'moderatecontent' => false,
         'notify_user_signups' => false,
         'require_user_email_confirmation' => true,
         'require_user_email_social_signup' => true,
@@ -421,28 +468,28 @@ class Settings
         'route_image' => 'image',
         'route_user' => 'user',
         'route_video' => 'video',
-        'sdk_pup_url' => null,
+        'sdk_pup_url' => '',
         'seo_album_urls' => true,
         'seo_image_urls' => true,
         'stopforumspam' => false,
         'theme_download_button' => true,
         'theme_image_right_click' => false,
-        'theme_palette' => '10',
+        'theme_palette' => 10,
         'theme_show_embed_content_for' => 'all',
         'theme_show_embed_uploader' => true,
         'theme_show_exif_data' => true,
         'theme_show_social_share' => true,
-        'upload_enabled_image_formats' => 'avif,jpg,png,bmp,gif,webp,mov,mp4,webm',
+        'upload_enabled_image_formats' => ['avif', 'jpg', 'png', 'bmp', 'gif', 'webp', 'mov', 'mp4', 'webm'],
         'upload_gui' => 'js',
-        'upload_max_filesize_mb_guest' => '10',
-        'upload_max_image_height' => '0',
-        'upload_max_image_width' => '0',
+        'upload_max_filesize_mb_guest' => 10.0,
+        'upload_max_image_height' => 0,
+        'upload_max_image_width' => 0,
         'upload_medium_fixed_dimension' => 'width',
         'upload_medium_size' => 500,
-        'upload_threads' => '2',
-        'user_image_avatar_max_filesize_mb' => '1',
-        'user_image_background_max_filesize_mb' => '2',
-        'user_minimum_age' => null,
+        'upload_threads' => 2,
+        'user_image_avatar_max_filesize_mb' => 1.0,
+        'user_image_background_max_filesize_mb' => 2.0,
+        'user_minimum_age' => 0,
         'user_profile_view' => 'files',
         'user_routing' => true,
         'watermark_enable_admin' => true,
@@ -512,6 +559,10 @@ class Settings
 
     public const IP_WHOIS_URL = 'https://ipinfo.io/%IP';
 
+    public const MANUAL_USER_URL = 'https://v5-user.chevereto.com/';
+
+    public const MANUAL_ADMIN_URL = 'https://v5-admin.chevereto.com/';
+
     public const AVAILABLE_BUTTON_COLORS = ['blue', 'green', 'orange', 'red', 'grey', 'black', 'white', 'default', 'accent'];
 
     public const ROUTING_REGEX = '([\w_-]+)';
@@ -526,7 +577,15 @@ class Settings
 
     public const ALBUM_NAME_MAX_LENGTH = 100;
 
-    public const UPLOAD_AVAILABLE_IMAGE_FORMATS = 'avif,jpg,jpeg,png,bmp,gif,webp,mov,mp4,webm';
+    public const UPLOAD_AVAILABLE_IMAGE_FORMATS = 'avif,jxl,jpg,jpeg,png,bmp,gif,webp,mov,mp4,webm';
+
+    private const DEVICE_TO_COLUMNS = [
+        'phone' => 1,
+        'phablet' => 3,
+        'tablet' => 4,
+        'laptop' => 5,
+        'desktop' => 6,
+    ];
 
     /**
      * @var array<string>
@@ -542,9 +601,17 @@ class Settings
 
     protected static array $settings = [];
 
+    /**
+     * Settings as stored (typecast, stock-filled, decrypted) before any
+     * derivation or restriction. This is what gets cached.
+     */
+    protected static array $raw = [];
+
     protected static array $defaults = [];
 
     protected static array $typeset = [];
+
+    protected static bool $isLoaded = false;
 
     public function __construct(bool $reCache = false)
     {
@@ -553,10 +620,12 @@ class Settings
         } else {
             $cached = Cache::instance()->get('settings');
         }
-        if ($cached !== false) {
-            self::$settings = $cached['settings'];
+        if (is_array($cached) && isset($cached['raw'])) {
+            self::$raw = $cached['raw'];
+            self::$settings = self::derive(self::$raw);
             self::$defaults = $cached['defaults'];
             self::$typeset = $cached['typeset'];
+            self::$isLoaded = true;
             self::$instance = $this;
 
             return;
@@ -565,6 +634,7 @@ class Settings
         $defaults = [];
         $typeset = [];
         $db_settings_fix = [];
+        $isDbLoaded = false;
 
         try {
             $db_settings = DB::get(
@@ -575,7 +645,6 @@ class Settings
                     'order' => 'asc',
                 ]
             );
-
             foreach ($db_settings as $k => $v) {
                 $v = DB::formatRow($v);
                 $value = $v['value'];
@@ -595,23 +664,34 @@ class Settings
                         }
                     }
                 }
+                if ($v['typeset'] === 'int') {
+                    $value = (int) $value;
+                    $default = (int) $default;
+                }
+                if ($v['typeset'] === 'float') {
+                    $value = (float) $value;
+                    $default = (float) $default;
+                }
+                if ($v['typeset'] === 'array') {
+                    $isSerialized = self::isSerializedArray($value);
+                    $value = self::decodeArray($value);
+                    $default = self::decodeArray($default);
+                    if (! $isSerialized) {
+                        // Legacy CSV storage: persist it back serialized
+                        $db_settings_fix[$v['name']] = $value;
+                    }
+                }
                 $typeset[$v['name']] = $v['typeset'];
                 $settings[$v['name']] = $value;
                 $defaults[$v['name']] = $default;
             }
+            $isDbLoaded = true;
         } catch (Exception) {
             $settings = [];
             $defaults = [];
         }
-        $device_to_columns = [
-            'phone' => 1,
-            'phablet' => 3,
-            'tablet' => 4,
-            'laptop' => 5,
-            'desktop' => 6,
-        ];
         $stock = self::STOCK;
-        foreach ($device_to_columns as $k => $v) {
+        foreach (self::DEVICE_TO_COLUMNS as $k => $v) {
             $stock['listing_columns_' . $k] = $v;
         }
         foreach ($stock as $k => $v) {
@@ -620,102 +700,19 @@ class Settings
                 $defaults[$k] = $v;
             }
         }
-        if (isset($settings['email_mode']) && $settings['email_mode'] === 'phpmail') {
-            $settings['email_mode'] = 'mail';
-        }
-        if (! in_array($settings['upload_medium_fixed_dimension'], ['width', 'height'], true)) {
-            $settings['upload_medium_fixed_dimension'] = 'width';
-        }
-        $settings['listing_device_to_columns'] = [];
-        foreach (array_keys($device_to_columns) as $k) {
-            $settings['listing_device_to_columns'][$k] = $settings['listing_columns_' . $k];
-        }
-        $settings['listing_device_to_columns']['largescreen'] = $settings['listing_columns_desktop'];
-        if (! array_key_exists('active_storage', $settings)) {
-            $settings['active_storage'] = null;
-        }
-        foreach (static::SETTINGS_TO_SETTINGS as $settingKey => $settingValues) {
-            if (! array_key_exists($settingKey, $settings)) {
-                continue;
-            }
-            if ($settings[$settingKey] === $settingValues[0]) {
-                foreach ($settingValues[1] as $k => $v) {
-                    $settings[$k] = $v;
-                    if (! in_array($k, static::$settingRestricted, true)) {
-                        static::$settingRestricted[] = $k;
-                    }
-                }
-            }
-        }
-        foreach (static::ENV_TO_SETTINGS as $envKey => $settingValues) {
-            if (! array_key_exists($envKey, env())) {
-                continue;
-            }
-            if (env()[$envKey] === $settingValues[0]) {
-                foreach ($settingValues[1] as $k => $v) {
-                    $settings[$k] = $v;
-                    if (! in_array($k, static::$envRestricted, true)) {
-                        static::$envRestricted[] = $k;
-                    }
-                }
-            }
-        }
-        foreach ($settings as $k => &$v) {
-            nullify_string($v);
-        }
-        foreach ($defaults as $k => &$v) {
-            nullify_string($v);
-        }
-        if (isset($settings['theme_logo_height'])) {
-            $settings['theme_logo_height'] = (int) $settings['theme_logo_height'];
-        }
-        if ($settings['website_mode'] === 'personal') {
-            if (array_key_exists('website_mode_personal_routing', $settings)) {
-                if ($settings['website_mode_personal_routing'] == null || $settings['website_mode_personal_routing'] === '/') {
-                    $settings['website_mode_personal_routing'] = '/';
-                } else {
-                    $settings['website_mode_personal_routing'] = get_regex_match(
-                        self::ROUTING_REGEX,
-                        $settings['website_mode_personal_routing'],
-                        '#',
-                        1
-                    );
-                }
-            }
-            if (! is_integer($settings['website_mode_personal_uid'])) {
-                $settings['website_mode_personal_uid'] = 1;
-            }
-            foreach (self::SINGLE_USER_MODE_ON_DISABLES as $k) {
-                $settings[$k] = false;
-            }
-            $settings['enable_likes'] = false;
-            $settings['enable_followers'] = false;
-        }
-        if ($settings['homepage_cta_fn'] == null) {
-            $settings['homepage_cta_fn'] = 'cta-upload';
-        }
-        if ($settings['homepage_cta_fn'] === 'cta-link' && ! is_url($settings['homepage_cta_fn_extra'])) {
-            $settings['homepage_cta_fn_extra'] = get_regex_match(
-                self::ROUTING_REGEX_PATH,
-                $settings['homepage_cta_fn_extra'],
-                '#',
-                1
-            );
-        }
-        if ($settings['languages_disable'] != null) {
-            $languages_disable = (array) explode(',', $settings['languages_disable']);
-            $languages_disable = array_filter(array_unique($languages_disable));
-        } else {
-            $languages_disable = [];
-        }
-        $settings['languages_disable'] = $languages_disable;
+        nullify_array($defaults);
         if (hasEncryption()) {
             $settings = decryptValues(self::ENCRYPTED_NAMES, $settings);
         }
-        self::$settings = $settings;
+        self::$raw = $settings;
+        self::$settings = self::derive($settings);
         self::$defaults = $defaults;
         self::$typeset = $typeset;
+        self::$isLoaded = $isDbLoaded;
         self::$instance = $this;
+        if (! $isDbLoaded) {
+            return;
+        }
         self::update($db_settings_fix);
         self::cache();
     }
@@ -749,7 +746,6 @@ class Settings
         $typeset = self::getStatic('typeset');
 
         return match ($typeset[$key] ?? null) {
-            'bool' => (bool) $value,
             default => $value,
         };
     }
@@ -768,9 +764,29 @@ class Settings
         return array_key_exists($key, $settings);
     }
 
-    public static function getType(int|string $val): string
+    public static function getType(mixed $val): string
     {
-        return ($val === 0 || $val === 1) ? 'bool' : 'string';
+        return match (true) {
+            is_bool($val) => 'bool',
+            is_int($val) => 'int',
+            is_float($val) => 'float',
+            is_array($val) => 'array',
+            default => 'string',
+        };
+    }
+
+    /**
+     * Encodes a setting value for its storage column: arrays serialized,
+     * bools as '1'/'0' (Settings reads bool typeset as `=== '1'`), null as ''.
+     * It does not escape, callers interpolating SQL must handle quoting.
+     */
+    public static function getValueAsString(mixed $value): string
+    {
+        return match (true) {
+            is_array($value) => serialize($value),
+            is_bool($value) => (string) (int) $value,
+            default => (string) $value,
+        };
     }
 
     public static function getDefaults(?string $key = null): mixed
@@ -811,6 +827,9 @@ class Settings
         $i = 0;
         foreach ($keyValues as $k => $v) {
             $value = $plainText[$k];
+            if ($v !== null) {
+                $v = self::getValueAsString($v);
+            }
             $query .= strtr(
                 $query_tpl,
                 [
@@ -821,7 +840,7 @@ class Settings
             );
             $binds[':n_' . $i] = $k;
             $binds[':v_' . $i] = $v;
-            $binds[':t_' . $i] = ($value === 0 || $value === 1) ? 'bool' : 'string';
+            $binds[':t_' . $i] = self::getType($value);
             ++$i;
         }
         unset($i);
@@ -869,7 +888,11 @@ class Settings
             ) {
                 $v = strip_tags_content($v);
             }
+            if (is_array($v)) {
+                $v = serialize($v);
+            }
             self::setValue($k, $plainText[$k]);
+            self::$raw[$k] = $plainText[$k];
             $query .= strtr(
                 $query_tpl,
                 [
@@ -912,7 +935,7 @@ class Settings
 
         return [
             'id' => '',
-            'edition' => APP_NAME,
+            'edition' => env()['CHEVERETO_EDITION'],
             'version' => APP_VERSION,
             'source' => [
                 'label' => 'chevereto.com',
@@ -937,12 +960,138 @@ class Settings
         return in_array($key, self::$envRestricted, true);
     }
 
+    private static function derive(array $settings): array
+    {
+        if (isset($settings['email_mode']) && $settings['email_mode'] === 'phpmail') {
+            $settings['email_mode'] = 'mail';
+        }
+        if (! in_array($settings['upload_medium_fixed_dimension'], ['width', 'height'], true)) {
+            $settings['upload_medium_fixed_dimension'] = 'width';
+        }
+        $settings['listing_device_to_columns'] = [];
+        foreach (array_keys(self::DEVICE_TO_COLUMNS) as $k) {
+            $settings['listing_device_to_columns'][$k] = $settings['listing_columns_' . $k];
+        }
+        $settings['listing_device_to_columns']['largescreen'] = $settings['listing_columns_desktop'];
+        if (! array_key_exists('active_storage', $settings)) {
+            $settings['active_storage'] = null;
+        }
+        $settings = self::applyRestrictions($settings);
+        nullify_array($settings);
+        if (isset($settings['theme_logo_height'])) {
+            $settings['theme_logo_height'] = (int) $settings['theme_logo_height'];
+        }
+        if ($settings['website_mode'] === 'personal') {
+            if (array_key_exists('website_mode_personal_routing', $settings)) {
+                if ($settings['website_mode_personal_routing'] == null || $settings['website_mode_personal_routing'] === '/') {
+                    $settings['website_mode_personal_routing'] = '/';
+                } else {
+                    $settings['website_mode_personal_routing'] = get_regex_match(
+                        self::ROUTING_REGEX,
+                        $settings['website_mode_personal_routing'],
+                        '#',
+                        1
+                    );
+                }
+            }
+            if (! is_integer($settings['website_mode_personal_uid'])) {
+                $settings['website_mode_personal_uid'] = 1;
+            }
+            foreach (self::SINGLE_USER_MODE_ON_DISABLES as $k) {
+                $settings[$k] = false;
+            }
+            $settings['enable_likes'] = false;
+            $settings['enable_followers'] = false;
+        }
+        if ($settings['homepage_cta_fn'] == null) {
+            $settings['homepage_cta_fn'] = 'cta-upload';
+        }
+        if ($settings['homepage_cta_fn'] === 'cta-link' && ! is_url($settings['homepage_cta_fn_extra'])) {
+            $settings['homepage_cta_fn_extra'] = get_regex_match(
+                self::ROUTING_REGEX_PATH,
+                $settings['homepage_cta_fn_extra'],
+                '#',
+                1
+            );
+        }
+
+        return $settings;
+    }
+
+    private static function applyRestrictions(array $settings): array
+    {
+        static::$settingRestricted = [];
+        static::$envRestricted = [];
+        foreach (static::ENV_TO_SETTINGS as $envKey => $settingValues) {
+            if (! array_key_exists($envKey, env())) {
+                continue;
+            }
+            if (env()[$envKey] === $settingValues[0]) {
+                foreach ($settingValues[1] as $k => $v) {
+                    $settings[$k] = $v;
+                    if (! in_array($k, static::$envRestricted, true)) {
+                        static::$envRestricted[] = $k;
+                    }
+                }
+            }
+        }
+        // Runs last: email-dependent settings can't be forced on without email
+        foreach (static::SETTINGS_TO_SETTINGS as $settingKey => $settingValues) {
+            if (! array_key_exists($settingKey, $settings)) {
+                continue;
+            }
+            if ($settings[$settingKey] === $settingValues[0]) {
+                foreach ($settingValues[1] as $k => $v) {
+                    $settings[$k] = $v;
+                    if (! in_array($k, static::$settingRestricted, true)) {
+                        static::$settingRestricted[] = $k;
+                    }
+                }
+            }
+        }
+
+        return $settings;
+    }
+
+    private static function isSerializedArray(mixed $value): bool
+    {
+        return is_string($value) && str_starts_with($value, 'a:');
+    }
+
+    private static function decodeArray(mixed $value): array
+    {
+        if (! is_string($value) || $value === '') {
+            return [];
+        }
+        if (self::isSerializedArray($value)) {
+            try {
+                $array = unserialize($value, [
+                    'allowed_classes' => false,
+                ]);
+            } catch (Throwable) {
+                $array = false;
+            }
+
+            return is_array($array) ? $array : [];
+        }
+
+        return array_values(
+            array_filter(
+                array_map('trim', explode(',', $value)),
+                static fn (string $item): bool => $item !== ''
+            )
+        );
+    }
+
     private static function cache(): void
     {
+        if (! self::$isLoaded) {
+            return;
+        }
         Cache::instance()->set(
             'settings',
             [
-                'settings' => self::$settings,
+                'raw' => self::$raw,
                 'defaults' => self::$defaults,
                 'typeset' => self::$typeset,
             ]

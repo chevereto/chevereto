@@ -34,7 +34,7 @@ trait BinaryTrait
             $this->allowedDirs = array_filter(explode(PATH_SEPARATOR, $openBasedir));
             $this->trailingSlashArray($this->allowedDirs);
         }
-        $envPath = getenv('PATH') ?: getenv('Path') ?: '';
+        $envPath = (getenv('PATH') ?: getenv('Path')) ?: '';
         $this->pathDirs = array_filter(explode(PATH_SEPARATOR, $envPath));
         $this->trailingSlashArray($this->pathDirs);
         if ($this->allowedDirs !== []) {

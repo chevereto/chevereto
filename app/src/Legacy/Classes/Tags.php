@@ -36,7 +36,7 @@ final class Tags
                 SQL
             );
             foreach ($rows as $k => $v) {
-                $tag = array_merge($v, Tag::row($v['name']));
+                $tag = array_merge($v, TagService::row($v['name']));
                 $tagsTop[] = $tag;
             }
         } catch (Throwable) {

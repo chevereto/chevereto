@@ -14,7 +14,9 @@ use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\get_route_name;
 use function Chevereto\Legacy\get_share_links;
-use function Chevereto\Vars\request;
+use function Chevereto\Legacy\rich_text_html;
+use function Chevereto\Legacy\rich_text_plain;
+use function Chevereto\Vars\get;
 
 return function (Handler $handler) {
     if (! $handler::cond('explore_enabled')) {
@@ -49,35 +51,26 @@ return function (Handler $handler) {
         return;
     }
     $handler::setVar('pre_doctitle', $category['name']);
-    $getParams = Listing::getParams(request());
-    $tabs = Listing::getTabs([
+    $listing = new Listing();
+    $listing->setParams(get());
+    $listing->setTabs([
         'listing' => 'images',
         'basename' => get_route_name() . '/' . $category['url_key'],
         'params_hidden' => [
             'category_id' => $category['id'],
             'hide_banned' => 1,
         ],
-    ], $getParams);
-    $handler::setVar('list_params', $getParams);
-    $listing = new Listing();
+    ]);
+    $handler::setVar('list_params', $listing->params());
     $listing->setType('images');
-    if (isset($getParams['reverse'])) {
-        $listing->setReverse($getParams['reverse']);
-    }
-    if (isset($getParams['seek'])) {
-        $listing->setSeek($getParams['seek']);
-    }
-    $listing->setOffset($getParams['offset']);
-    $listing->setLimit($getParams['limit']); // how many results?
-    $listing->setSortType($getParams['sort'][0]); // date | size | views
-    $listing->setSortOrder($getParams['sort'][1]); // asc | desc
     $listing->setCategory($category['id']);
     $listing->setRequester(Login::getUser());
     $listing->exec();
-    $meta_description = $category['description'] ?? '';
+    $meta_description = rich_text_plain($category['description'] ?? null);
+    $handler::setVar('category_description_html', rich_text_html($category['description'] ?? null, false));
     $handler::setVar('meta_description', $meta_description);
     $handler::setVar('category', $category);
-    $handler::setVar('tabs', $tabs);
+    $handler::setVar('tabs', $listing->tabs());
     $handler::setVar('listing', $listing);
     $handler::setVar('share_links_array', get_share_links());
 };

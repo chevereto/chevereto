@@ -13,7 +13,8 @@ if (!defined('ACCESS') || !ACCESS) {
 <div id="top-left">
     <div class="top-button pop-btn">
         <div class="top-button-icon fas fa-bars"><span class="btn-text display-none"><?php echo Handler::var('safe_html_website_name'); ?></span></div>
-        <div class="pop-box menu-box">
+        <div class="pop-box pop-box-menu margin-top-10">
+            <ul>
             <?php
             $buttons = Handler::var('pages_link_visible');
             array_unshift($buttons, [
@@ -37,20 +38,23 @@ if (!defined('ACCESS') || !ACCESS) {
             }
             foreach ($buttons as $k => $button) {
                 ?>
-                <a role="button" href="<?php echo $button['url']; ?>">
-                    <span class="icon <?php echo $button['icon']; ?>"></span>
-                    <span class="text"><?php echo safe_html($button['title']); ?></span>
-                </a>
+                <li class="with-icon">
+                    <a role="button" href="<?php echo $button['url']; ?>">
+                        <span class="btn-icon <?php echo $button['icon']; ?>"></span>
+                        <span class="text"><?php echo safe_html($button['title']); ?></span>
+                    </a>
+                </li>
             <?php
             }
             if(Login::isLoggedUser()) { ?>
             <form id="form-logout" action="<?php echo get_base_url('logout'); ?>" method="post" class="display-inline">
-                <input type="hidden" name="auth_token" value="<?php echo Handler::var('auth_token'); ?>">
+                <input type="hidden" name="csrf_token" value="<?php echo Handler::var('csrf_token'); ?>">
             </form>
             <a role="button" data-action="logout">
                 <span class="icon fas fa-sign-out-alt"></span>
-                <span class="text"><?php _se('Sign out'); ?></span>
+                <span class="text"><?php echo _s('Sign out'); ?></span>
             </a>
             <?php } ?>
+            </ul>
         </div>
     </div>

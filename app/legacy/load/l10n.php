@@ -9,30 +9,75 @@
  * file that was distributed with this source code.
  */
 
-use Chevereto\Legacy\Classes\L10n;
+use function Chevere\Translate\__;
+use function Chevere\Translate\__n;
+use function Chevere\Translate\__np;
+use function Chevere\Translate\__p;
 
-function _s(string $msg, $args = null)
+function _s(string $message, $args = null): string
 {
-    $msg = L10n::gettext($msg);
-    if ($msg && !is_null($args)) {
+    try {
+        $message = __($message);
+    } catch (Error) {
+        return $message;
+    }
+    if ($message && $args !== null) {
         $fn = is_array($args) ? 'strtr' : 'sprintf';
-        $msg = $fn($msg, $args);
+        $message = $fn($message, $args);
     }
 
-    return $msg;
+    return $message;
 }
 
-function _se(string $msg, $args = null)
+function _n(string $singular, string $plural, string|int $count): string
 {
-    echo _s($msg, $args);
+    $count = (int) $count;
+
+    try {
+        return __n($singular, $plural, $count);
+    } catch (Error) {
+        return $count === 1 ? $singular : $plural;
+    }
 }
 
-function _n(string $msg, string $msg_plural, string|int $count)
+function _p(string $context, string $message, $args = null): string
 {
-    return L10n::ngettext($msg, $msg_plural, (int) $count);
+    try {
+        $message = __p($context, $message);
+    } catch (Error) {
+        return $message;
+    }
+    if ($message && $args !== null) {
+        $fn = is_array($args) ? 'strtr' : 'sprintf';
+        $message = $fn($message, $args);
+    }
+
+    return $message;
 }
 
-function _ne(string $msg, string $msg_plural, string|int $count)
+function _np(string $context, string $singular, string $plural, string|int $count): string
 {
-    echo _n($msg, $msg_plural, (int) $count);
+    $count = (int) $count;
+
+    try {
+        return __np($context, $singular, $plural, $count);
+    } catch (Error) {
+        return $count === 1 ? $singular : $plural;
+    }
+}
+
+/**
+ * @deprecated
+ */
+function _se(string $message, $args = null): void
+{
+    echo _s($message, $args);
+}
+
+/**
+ * @deprecated
+ */
+function _ne(string $singular, string $plural, string|int $count): void
+{
+    echo _n($singular, $plural, $count);
 }

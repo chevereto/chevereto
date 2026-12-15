@@ -11,18 +11,17 @@
 
 use Chevereto\Legacy\Classes\DB;
 use Chevereto\Legacy\Classes\Login;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\json_output;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\get;
-use function Chevereto\Vars\request;
 
 return function (Handler $handler) {
     header('Content-type: application/json; charset=UTF-8');
     json_output(404);
-    if (! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if (! $handler::checkCSRFToken()) {
         json_output(401, [
             'error' => [
                 'error_msg' => _s('Request denied'),
@@ -50,9 +49,9 @@ return function (Handler $handler) {
 
         return;
     }
-    $user = User::getSingle($q, 'username', false);
+    $user = UserService::getSingle($q, 'username', false);
     $user = DB::formatRow($user);
-    $user['url'] = User::getUrl($user);
+    $user['url'] = UserService::getUrl($user);
     if (! $user
         || ($user['status'] ?? '') !== 'valid'
         && ($logged_user === [] || ! $handler::cond('content_manager'))
@@ -80,6 +79,6 @@ return function (Handler $handler) {
 
         return;
     }
-    $array = User::getAlbums($user);
+    $array = UserService::getAlbums($user);
     json_output(200, $array);
 };

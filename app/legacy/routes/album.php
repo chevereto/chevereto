@@ -9,13 +9,14 @@
  * file that was distributed with this source code.
  */
 
-use Chevereto\Legacy\Classes\Album;
+use Chevereto\Legacy\Classes\AlbumService;
+use Chevereto\Legacy\Classes\CacheType;
 use Chevereto\Legacy\Classes\DB;
 use Chevereto\Legacy\Classes\Listing;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\RequestLog;
-use Chevereto\Legacy\Classes\Tag;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\TagService;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\captcha_check;
 use function Chevereto\Legacy\encodeID;
@@ -26,6 +27,9 @@ use function Chevereto\Legacy\G\safe_html;
 use function Chevereto\Legacy\G\starts_with;
 use function Chevereto\Legacy\G\url_to_relative;
 use function Chevereto\Legacy\get_share_links;
+use function Chevereto\Legacy\is_rich_text;
+use function Chevereto\Legacy\rich_text_html;
+use function Chevereto\Legacy\rich_text_plain;
 use function Chevereto\Legacy\getIdFromURLComponent;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\headersNoCache;
@@ -36,7 +40,6 @@ use function Chevereto\Legacy\virtualRouteHandleRedirect;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\get;
 use function Chevereto\Vars\post;
-use function Chevereto\Vars\request;
 use function Chevereto\Vars\server;
 use function Chevereto\Vars\session;
 use function Chevereto\Vars\sessionVar;
@@ -73,11 +76,11 @@ return function (Handler $handler) {
         return;
     }
     $logged_user = Login::getUser();
-    User::statusRedirect($logged_user['status'] ?? null);
+    UserService::statusRedirect($logged_user['status'] ?? null);
     if (! isset(session()['album_view_stock'])) {
         sessionVar()->put('album_view_stock', []);
     }
-    $album = Album::getById(
+    $album = AlbumService::getById(
         id: $id,
         sumView: ! in_array($id, session()['album_view_stock']),
         requester: $logged_user
@@ -130,7 +133,7 @@ return function (Handler $handler) {
 
             return;
         }
-        if ($POST !== [] && ! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+        if ($POST !== [] && ! $handler::checkCSRFToken()) {
             $handler->issueError(403);
 
             return;
@@ -145,8 +148,8 @@ return function (Handler $handler) {
         }
         if (! $is_error) {
             if (isset($POST['content-password']) && hash_equals($album['password'], $POST['content-password'])) {
-                Album::storeUserPassword($album['id'], $POST['content-password']);
-            } elseif (! Album::checkSessionPassword($album)) {
+                AlbumService::storeUserPassword($album['id'], $POST['content-password']);
+            } elseif (! AlbumService::checkSessionPassword($album)) {
                 $is_error = true;
                 if (isset($POST['content-password'])) {
                     RequestLog::insert([
@@ -178,12 +181,12 @@ return function (Handler $handler) {
             redirect($redirect_password, 302);
         }
     }
-    if ($album['user']['is_private'] == 1
+    if ($album['user']['is_private']
         && ! $handler::cond('content_manager')
         && $album['user']['id'] != ($logged_user['id'] ?? null)
     ) {
         unset($album['user']);
-        $album['user'] = User::getPrivate();
+        $album['user'] = UserService::getPrivate();
     }
     if (! $handler::cond('content_manager')
         && in_array($album['privacy'], ['private', 'custom'])
@@ -197,7 +200,7 @@ return function (Handler $handler) {
     $tags_active = [];
     $isDisplayUsedTags = true;
     if ((get()['tag'] ?? '') !== '') {
-        $tags = Tag::get(get()['tag']);
+        $tags = TagService::get(get()['tag']);
         if ($tags !== []) {
             $tags_active = array_column($tags, 'name');
             $tags_id = array_column($tags, 'id');
@@ -216,7 +219,7 @@ return function (Handler $handler) {
     $base_album_url = url_to_relative($album['url']);
     $tags_display = [];
     if ($isDisplayUsedTags) {
-        $tagsSql = <<<MySQL
+        $tagsSql = <<<SQL
         SELECT t.tag_name name, ta.tag_album_count count
         FROM `{$tagsTable}` t
         INNER JOIN `{$tagsAlbumsTable}` ta
@@ -227,57 +230,44 @@ return function (Handler $handler) {
         ORDER BY `tag_album_count` DESC, `tag_name` ASC
         LIMIT 20;
 
-        MySQL;
+        SQL;
         $tags_display = DB::queryFetchAll($tagsSql);
         foreach ($tags_display as &$tag) {
             $base_tag_filter_url = $base_album_url . '/?tag=';
-            $tag = Tag::row($tag['name'], $base_tag_filter_url . '%s');
-            Tag::addUrlFilters($tag, $base_album_url, $tags_active);
+            $tag = TagService::row($tag['name'], $base_tag_filter_url . '%s');
+            TagService::addUrlFilters($tag, $base_album_url, $tags_active);
         }
     }
     $safe_html_album = safe_html($album);
-    $safe_html_album['description'] = preg_replace(
-        '/[ \t]+/',
-        ' ',
-        preg_replace('/\s*$^\s*/m', "\n", $safe_html_album['description'] ?? '')
-    );
-    $getParams = Listing::getParams(request());
-    $handler::setVar('list_params', $getParams);
+    if (is_rich_text($album['description'] ?? null)) {
+        $album_description_html = rich_text_html(
+            $album['description'],
+            ! ($album['user']['is_admin'] ?? false)
+        );
+    } else {
+        $safe_html_album['description'] = preg_replace(
+            '/[ \t]+/',
+            ' ',
+            preg_replace('/\s*$^\s*/m', "\n", $safe_html_album['description'] ?? '')
+        );
+        $album_description_html = nl2br(trim($safe_html_album['description']));
+    }
     $type = 'images';
-    $where = 'WHERE image_album_id=:image_album_id';
+    $where = <<<SQL
+    WHERE image_album_id=:image_album_id
+    SQL;
     $output_tpl = 'album/image';
     if (isset($request_handle[1]) && $request_handle[1] == 'sub') {
         $type = 'albums';
-        $where = 'WHERE album_parent_id=:image_album_id';
+        $where = <<<SQL
+        WHERE album_parent_id=:image_album_id
+        SQL;
         $output_tpl = 'user/album';
     }
-    $listing = new Listing();
-    $listing->setType($type); // images | users | albums
-    if (isset($getParams['reverse'])) {
-        $listing->setReverse($getParams['reverse']);
-    }
-    if (isset($getParams['seek'])) {
-        $listing->setSeek($getParams['seek']);
-    }
-    $listing->setOffset($getParams['offset']);
-    $listing->setLimit($getParams['limit']); // how many results?
-    $listing->setSortType($getParams['sort'][0]); // date | size | views
-    $listing->setSortOrder($getParams['sort'][1]); // asc | desc
-    $listing->setOwner((int) $album['user']['id']);
-    $listing->setTagsIds(...$tags_id);
-    $listing->setTagsString($tag_string_no_spaces);
-    $listing->setRequester(Login::getUser());
-    $listing->setWhere($where);
-    $listing->setPrivacy($album['privacy']);
-    $listing->bind(':image_album_id', $album['id']);
-    $listing->setOutputTpl($output_tpl);
-    if ($is_owner || $handler::cond('content_manager')) {
-        $listing->setTools(true);
-    }
-    $listing->exec();
-    $handler::setVar('listing', $listing);
     $baseUrl = url_to_relative($album['url']);
-    $tabs = Listing::getTabs([
+    $listing = new Listing(CacheType::ALBUM, $album['id']);
+    $listing->setParams(get());
+    $listing->setTabs([
         'listing' => 'images',
         'basename' => $baseUrl,
         'params_hidden' => [
@@ -292,6 +282,22 @@ return function (Handler $handler) {
             ],
         'tag' => rawurldecode($tag_string_no_spaces),
     ]);
+    $tabs = $listing->tabs();
+    $handler::setVar('list_params', $listing->params());
+    $listing->setType($type);
+    $listing->setOwner((int) $album['user']['id']);
+    $listing->setTagsIds(...$tags_id);
+    $listing->setTagsString($tag_string_no_spaces);
+    $listing->setRequester(Login::getUser());
+    $listing->setWhere($where);
+    $listing->setPrivacy($album['privacy']);
+    $listing->bind(':image_album_id', $album['id']);
+    $listing->setOutputTpl($output_tpl);
+    if ($is_owner || $handler::cond('content_manager')) {
+        $listing->setTools(true);
+    }
+    $listing->exec();
+    $handler::setVar('listing', $listing);
     if (isShowEmbedContent()) {
         $tabs[] = [
             'icon' => 'fas fa-code',
@@ -302,7 +308,8 @@ return function (Handler $handler) {
             'id' => 'tab-embeds',
         ];
     }
-    $tabsSubAlbum = Listing::getTabs([
+    $subListing = new Listing();
+    $subListing->setTabs([
         'listing' => 'albums',
         'basename' => $baseUrl . '/sub',
         'params_hidden' => [
@@ -315,8 +322,8 @@ return function (Handler $handler) {
             : [
                 'album' => false,
             ],
-    ], $getParams);
-    foreach ($tabsSubAlbum as $array) {
+    ]);
+    foreach ($subListing->tabs() as $array) {
         if ($array['label'] == 'AZ') {
             $array = array_merge($array, [
                 'icon' => 'fas fa-folder-tree',
@@ -364,7 +371,7 @@ return function (Handler $handler) {
         'owner' => $album['user'],
     ]);
     if (isset($album['description'])) {
-        $meta_description = $album['description'];
+        $meta_description = rich_text_plain($album['description']);
     } else {
         $meta_description = _s('%a album hosted in %w', [
             '%a' => $album['name'],
@@ -372,9 +379,10 @@ return function (Handler $handler) {
         ]);
     }
     $handler::setVar('meta_description', $meta_description);
+    $handler::setVar('album_description_html', $album_description_html);
     if ($handler::cond('content_manager') || $is_owner) {
         $handler::setVar('user_items_editor', [
-            'user_albums' => User::getAlbums($album['user']),
+            'user_albums' => UserService::getAlbums($album['user']),
             'type' => $type,
         ]);
     }
@@ -404,7 +412,7 @@ return function (Handler $handler) {
         $safe_breadcrumbs_limit = 8;
 
         try {
-            $ancestors = Album::getAncestors(
+            $ancestors = AlbumService::getAncestors(
                 $album['id'],
                 $logged_user,
                 $safe_breadcrumbs_limit + 1

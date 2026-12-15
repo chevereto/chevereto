@@ -11,7 +11,7 @@
 
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use function Chevere\Standard\randomString;
 
 $opts = getopt('C:u:x:') ?: [];
@@ -26,10 +26,10 @@ if (! preg_match('/' . Settings::USER_PASSWORD_PATTERN . '/', $password)) {
     exit(255);
 }
 
-$user = User::getSingle($opts['u'], 'username');
+$user = UserService::getSingle($opts['u'], 'username');
 if ($user === []) {
     echo '[Error] User not found' . "\n";
-    exit(255);
+    exit(2);
 }
 $changed = Login::changePassword(
     userId: $user['id'],

@@ -1,6 +1,7 @@
 {
     "name": "chevereto/chevereto",
-    "description": "Chevereto V4 (free edition)",
+    "type": "project",
+    "description": "Chevereto V5 (free edition)",
     "license": "AGPL-3.0-only",
     "authors": [
         {
@@ -16,47 +17,45 @@
             "composer/package-versions-deprecated": true
         },
         "platform": {
-            "php": "8.2"
+            "php": "8.3"
         }
     },
     "require": {
-        "php": "^8.2",
-        "aws/aws-sdk-php": "^3.336.15",
+        "php": "^8.3",
+        "aws/aws-sdk-php": "^3.404.0",
         "chevere/filesystem": "^2.0.0",
         "chevere/http": "^0.9.0",
-        "chevere/standard": "^1.1.0",
-        "chevere/var-dump": "^2.0.7",
-        "chevere/var-support": "^1.0",
-        "chillerlan/php-qrcode": "^4.3",
-        "composer/ca-bundle": "^1.2",
-        "donatj/phpuseragentparser": "^1.11",
-        "firebase/php-jwt": "^7.0",
-        "guzzlehttp/psr7": "^1.7||^2",
-        "intervention/image": "^2.6",
-        "jeroendesloovere/xmp-metadata-extractor": "^2.0",
-        "laminas/laminas-httphandlerrunner": "^2.13",
-        "lychee-org/php-exif": "^1.0.2",
-        "matthiasmullie/scrapbook": "^1.0",
-        "mlocati/ip-lib": "^1.17",
-        "mobiledetect/mobiledetectlib": "^2.8",
-        "p3k/emoji-detector": "^1.0",
-        "php-ffmpeg/php-ffmpeg": "^1.2",
-        "phpseclib/bcmath_compat": "^2.0",
-        "phpseclib/phpseclib": "^3.0.37",
-        "pragmarx/google2fa-qrcode": "^3.0",
-        "pragmarx/google2fa": "^8.0",
-        "psr/cache": "^3.0",
+        "chevere/standard": "^1.2.0",
+        "chevere/var-dump": "^2.0.10",
+        "chevere/var-support": "^1.0.2",
+        "chillerlan/php-qrcode": "^6.0.1",
+        "composer/ca-bundle": "^1.6.1",
+        "donatj/phpuseragentparser": "^1.12.0",
+        "firebase/php-jwt": "^7.2.1",
+        "intervention/image": "^4.4.1",
+        "jeroendesloovere/xmp-metadata-extractor": "^2.0.0",
+        "laminas/laminas-httphandlerrunner": "^2.15.0",
+        "lychee-org/php-exif": "^1.5.0",
+        "matthiasmullie/scrapbook": "^1.5.5",
+        "mlocati/ip-lib": "^1.22.1",
+        "mobiledetect/mobiledetectlib": "^4.11.0",
+        "p3k/emoji-detector": "^1.3.0",
+        "php-ffmpeg/php-ffmpeg": "^1.4.0",
+        "phpseclib/phpseclib": "^3.0.58",
+        "pragmarx/google2fa-qrcode": "^4.0.0",
+        "pragmarx/google2fa": "^8.0.3",
+        "psr/cache": "^3.0.0",
         "psr/log": "^1||^2||^3",
-        "symfony/aha-send-mailer": "^7.4",
-        "symfony/amazon-mailer": "^7.4",
-        "symfony/azure-mailer": "^7.4",
-        "symfony/brevo-mailer": "^7.4",
-        "symfony/http-client": "^7.4",
-        "symfony/infobip-mailer": "^7.4",
-        "symfony/mail-pace-mailer": "^7.4",
-        "symfony/mailchimp-mailer": "^7.4",
-        "symfony/mailer-send-mailer": "^7.4",
-        "symfony/mailer": "^7.4",
+        "symfony/aha-send-mailer": "^7.4.19",
+        "symfony/amazon-mailer": "^7.4.17",
+        "symfony/azure-mailer": "^7.4.10",
+        "symfony/brevo-mailer": "^7.4.22",
+        "symfony/http-client": "^7.4.22",
+        "symfony/infobip-mailer": "^7.4.0",
+        "symfony/mail-pace-mailer": "^7.4.0",
+        "symfony/mailchimp-mailer": "^7.4.19",
+        "symfony/mailer-send-mailer": "^7.4.19",
+        "symfony/mailer": "^7.4.22",
         "symfony/mailgun-mailer": "^7.4",
         "symfony/mailjet-mailer": "^7.4",
         "symfony/mailomat-mailer": "^7.4",
@@ -68,15 +67,19 @@
         "symfony/scaleway-mailer": "^7.4",
         "symfony/sendgrid-mailer": "^7.4",
         "symfony/sweego-mailer": "^7.4",
-        "xrdebug/php": "^3.0",
-        "chevere/container": "^1.0",
-        "chevere/parameter": "^2.0.9",
-        "chevere/router": "^0.10.0",
+        "xrdebug/php": "^3.0.4",
+        "chevere/container": "^1.0.5",
+        "chevere/parameter": "^2.0.11",
+        "chevere/router": "^0.10.1",
         "chevere/authorization": "^1.0.3",
-        "psy/psysh": "^0.12",
-        "chevere/schwager": "^0.3.x-dev",
+        "psy/psysh": "^0.12.24",
+        "chevere/schwager": "^0.3.1",
+        "chevere/schwager-html": "^0.2.1",
         "chevere/translate": "^1.0.0",
-        "chevere/throwable-handler": "^1.0"
+        "chevere/throwable-handler": "^1.0.11",
+        "nanasess/bcmath-polyfill": "^1.2",
+        "intervention/image-driver-vips": "^4.2",
+        "ezyang/htmlpurifier": "^4.19"
     },
     "autoload": {
         "files": [
@@ -96,16 +99,23 @@
         }
     },
     "require-dev": {
-        "symplify/easy-coding-standard": "^12.2",
-        "phpstan/phpstan": "^1.11",
-        "phpunit/phpunit": "^11.5"
+        "symplify/easy-coding-standard": "^12.6.2",
+        "phpstan/phpstan": "^1.12.34",
+        "phpunit/phpunit": "^11.5.57",
+        "rector/rector": "^1.2"
     },
     "prefer-stable": true,
     "scripts": {
-        "update-cs": "cd .. && mkdir -p .ecs && cd .ecs && curl -O https://raw.githubusercontent.com/chevere/code-style/main/.ecs/ecs-chevere.php && cd --",
-        "phpstan": "vendor/bin/phpstan analyse --memory-limit=512M"
+        "phpstan": "vendor/bin/phpstan analyse --memory-limit=512M",
+        "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "vendor/bin/phpunit -c phpunit.xml --no-coverage"
+        ],
+        "cs:update": "cd .. && mkdir -p .ecs && cd .ecs && curl -O https://raw.githubusercontent.com/chevere/code-style/main/.ecs/ecs-chevere.php && cd --"
     },
     "scripts-descriptions": {
-        "update-cs": "Update Chevere code style definition"
+        "phpstan": "Runs phpstan",
+        "test": "Run test suite",
+        "cs:update": "Update Chevere code style definition"
     }
 }

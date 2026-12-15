@@ -13,7 +13,7 @@ namespace Chevereto\Legacy\Classes;
 
 class Palettes
 {
-    private array $handles = [
+    public const HANDLES = [
         10 => 'system',
         0 => 'blanco',
         1 => 'dark',
@@ -27,7 +27,7 @@ class Palettes
         9 => 'cmyk',
     ];
 
-    private array $names = [
+    public const NAMES = [
         10 => 'System',
         0 => 'Light',
         1 => 'Dark',
@@ -47,9 +47,9 @@ class Palettes
 
     public function __construct()
     {
-        $this->handlesToId = array_flip($this->handles);
-        foreach ($this->handles as $id => $handle) {
-            $this->get[$id] = [$handle, $this->names[$id]];
+        $this->handlesToId = array_flip(self::HANDLES);
+        foreach (self::HANDLES as $id => $handle) {
+            $this->get[$id] = [$handle, self::NAMES[$id]];
         }
     }
 

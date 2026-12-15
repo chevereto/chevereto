@@ -58,7 +58,7 @@ if (is_route('page') || is_route('plugin')) {
     $body_class = 'page';
 }
 ?>
-<body id="<?php echo $templateUsed; ?>" class="<?php echo $body_class; ?>" data-route="<?php echo get_route_path(true); ?>">
+<body id="<?php echo $templateUsed; ?>" class="<?php echo $body_class; ?>" data-route="<?php echo get_route_path(true); ?>" data-show-submit="<?php echo Handler::cond('show_submit') ? '1' : '0'; ?>">
 <?php
 try {
     require_theme_file('custom_hooks/body_open');
@@ -99,7 +99,7 @@ if (Handler::cond('show_header')) {
                                             $cols = min(5, round(count($categories) / 5, 0, PHP_ROUND_HALF_UP));
                                         }
                                         ?>
-                            <span class="top-btn-text"><span class="icon fas fa-compass"></span><span class="btn-text phone-hide phablet-hide"><?php _se('Explore'); ?></span></span>
+                            <span class="top-btn-text"><span class="icon fas fa-compass"></span><span class="btn-text phone-hide phablet-hide tablet-hide laptop-hide desktop-hide"><?php echo _s('Explore'); ?></span></span>
                             <div class="pop-box --auto-cols <?php if ($cols > 1) {
                                             echo sprintf('pbcols%d ', $cols);
                                         } ?>arrow-box arrow-box-top anchor-left">
@@ -111,11 +111,11 @@ if (Handler::cond('show_header')) {
 if (Handler::var('explore_discovery') !== []) {
     $explore_discovery = Handler::var('explore_discovery');
 ?>
-                                        <div class="pop-box-label"><?php _se('Discovery'); ?></div>
+                                        <div class="pop-box-label"><?php echo _s('Discovery'); ?></div>
                                         <ul>
 <?php
 foreach ($explore_discovery as $k => $v) {
-    echo '<li><a href="' . $v['url'] . '"><span class="btn-icon ' . $v['icon'] . '"></span><span class="btn-text">' . $v['label'] . '</span></a></li>';
+    echo '<li class="with-icon"><a href="' . $v['url'] . '"><span class="btn-icon ' . $v['icon'] . '"></span><span class="btn-text">' . $v['label'] . '</span></a></li>';
 }
 ?>
                                         </ul>
@@ -125,11 +125,11 @@ if (Handler::var('explore_content') !== []) {
     $explore_content = Handler::var('explore_content');
 ?>
                                         <div class="or-separator margin-top-5 margin-bottom-5"></div>
-                                        <div class="pop-box-label"><?php _se('Content'); ?></div>
+                                        <div class="pop-box-label"><?php echo _s('Content'); ?></div>
                                         <ul>
 <?php
 foreach ($explore_content as $k => $v) {
-    echo '<li><a href="' . $v['url'] . '"><span class="btn-icon ' . $v['icon'] . '"></span><span class="btn-text">' . $v['label'] . '</span></a></li>';
+    echo '<li class="with-icon"><a href="' . $v['url'] . '"><span class="btn-icon ' . $v['icon'] . '"></span><span class="btn-text">' . $v['label'] . '</span></a></li>';
 }
 ?>
                                         </ul>
@@ -137,7 +137,7 @@ foreach ($explore_content as $k => $v) {
 <?php
 if (count($categories) > 0) {
 ?>                                      <div class="or-separator margin-top-5 margin-bottom-5"></div>
-                                        <div class="pop-box-label phone-margin-top-20"><?php _se('Categories'); ?></div>
+                                        <div class="pop-box-label phone-margin-top-20"><?php echo _s('Categories'); ?></div>
                                         <ul>
 <?php
 foreach ($categories as $k => $v) {
@@ -158,7 +158,7 @@ $tags_top = Handler::var('tags_top') ?? [];
 if($tags_top !== []) {
 ?>
                                     <div class="or-separator margin-top-5 margin-bottom-5"></div>
-                                    <div class="pop-box-label phone-margin-top-20"><?php _se('Top %s', _n('Tag', 'Tags', 20)); ?></div>
+                                    <div class="pop-box-label phone-margin-top-20"><?php echo _s('Top %s', _n('Tag', 'Tags', 20)); ?></div>
                                     <div class="pop-box-block margin-top-5 margin-bottom-5">
 <?php
 
@@ -181,29 +181,29 @@ foreach($tags_top as $k => $v) {
                     <?php
                             } ?>
 
-                    <?php if (Handler::cond('random_enabled')) {
+                    <?php if (Handler::cond('random_enabled') && !Handler::cond('explore_enabled')) {
                                 ?>
                         <li id="top-bar-random" data-nav="random" class="top-btn-el phone-hide">
-                            <a aria-label="<?php _se('Random'); ?>" href="<?php echo get_base_url('?random'); ?>"><span class="top-btn-text"><span class="icon fas fa-random"></span><span class="btn-text phone-hide phablet-hide"><?php _se('Random'); ?></span></span></a>
+                            <a aria-label="<?php echo _s('Random'); ?>" href="<?php echo get_base_url('?random'); ?>"><span class="top-btn-text"><span class="icon fas fa-random"></span><span class="btn-text phone-hide phablet-hide tablet-hide laptop-hide desktop-hide"><?php echo _s('Random'); ?></span></span></a>
                         </li>
                     <?php
                             } ?>
 
                     <?php if (Handler::cond('search_enabled')) {
                                 ?>
-                        <li data-action="top-bar-search" data-nav="search" class="phone-hide pop-btn">
-                            <span class="top-btn-text"><span class="icon fas fa-search"></span><span class="btn-text phone-hide phablet-hide"><?php _se('Search'); ?></span></span>
+                        <li data-action="top-bar-search" data-nav="search" class="phone-hide pop-btn" aria-keyshortcuts="/">
+                            <span class="top-btn-text"><span class="icon fas fa-search"></span><span class="btn-text phone-hide phablet-hide tablet-hide laptop-hide desktop-hide"><?php echo _s('Search'); ?></span></span>
                         </li>
                         <li data-action="top-bar-search-input" class="top-bar-search-input phone-hide pop-btn pop-keep-click hidden">
                             <div class="input-search">
                                 <form action="<?php echo get_base_url('search/images'); ?>/" method="get">
-                                    <input required class="search" type="text" placeholder="<?php _se('Search'); ?>" autocomplete="off" spellcheck="false" name="q">
+                                    <input required class="search" type="text" placeholder="<?php echo _s('Search'); ?>" autocomplete="off" spellcheck="false" name="q">
                                 </form>
-                                <span class="fas fa-search icon--search"></span><span class="icon--close fas fa-times" data-action="clear-search" title="<?php _se('Close'); ?>"></span><span class="icon--settings fa-solid fa-sliders" data-modal="form" data-target="advanced-search" title="<?php _se('Advanced search'); ?>"></span>
+                                <span class="fas fa-search icon--search"></span><span class="icon--close fas fa-times" data-action="clear-search" title="<?php echo _s('Close'); ?>"></span><span class="icon--settings fa-solid fa-sliders" data-modal="form" data-target="advanced-search" title="<?php echo _s('Advanced search'); ?>"></span>
                             </div>
                         </li>
                         <div class="hidden" data-modal="advanced-search">
-                            <span class="modal-box-title"><i class="fa-solid fa-sliders margin-right-5"></i><?php _se('Advanced search'); ?></span>
+                            <span class="modal-box-title"><i class="fa-solid fa-sliders margin-right-5"></i><?php echo _s('Advanced search'); ?></span>
                             <?php require_theme_file('snippets/form_advanced_search'); ?>
                         </div>
                     <?php
@@ -216,7 +216,7 @@ foreach($tags_top as $k => $v) {
                 <?php if (Handler::var('system_notices') !== []) {
         ?>
                     <li data-nav="notices" class="phone-hide top-btn-el" data-modal="simple" data-target="modal-notices">
-                        <span class="top-btn-text"><span class="icon fas fa-exclamation-triangle"></span><span class="btn-text phone-hide phablet-hide"><?php _se('Notices (%s)', count(Handler::var('system_notices'))); ?></span></span>
+                        <span class="top-btn-text"><span class="icon fas fa-exclamation-triangle"></span><span class="btn-text phone-hide phablet-hide tablet-hide laptop-hide desktop-hide"><?php echo _s('Notices (%s)', count(Handler::var('system_notices'))); ?></span></span>
                     </li>
                 <?php
     } ?>
@@ -227,7 +227,7 @@ foreach($tags_top as $k => $v) {
         } ?>top-btn-el" <?php if (!getSetting('guest_uploads')) {
             ?> data-login-needed="true" <?php
         } ?>>
-                        <a aria-label="<?php _se('Upload'); ?>" href="<?php echo get_base_url('upload'); ?>" class="top-btn-text"><span class="icon fas fa-cloud-upload-alt"></span><span class="btn-text phone-hide phablet-hide"><?php _se('Upload'); ?></span></a>
+                        <a aria-label="<?php echo _s('Upload'); ?>" href="<?php echo get_base_url('upload'); ?>" class="top-btn-text"><span class="icon fas fa-cloud-upload-alt"></span><span class="btn-text phone-hide phablet-hide tablet-hide laptop-hide desktop-hide"><?php echo _s('Upload'); ?></span></a>
                     </li>
                 <?php
     } ?>
@@ -238,7 +238,7 @@ foreach($tags_top as $k => $v) {
                     <li id="top-bar-signin" data-nav="signin" class="<?php if (is_route('login')) {
                             echo 'current ';
                         } ?>top-btn-el">
-                        <a aria-label="<?php _se('Sign in'); ?>" href="<?php echo get_base_url('login'); ?>" class="top-btn-text"><span class="icon fas fa-sign-in-alt"></span><span class="btn-text phone-hide phablet-hide"><?php _se('Sign in'); ?></span>
+                        <a aria-label="<?php echo _s('Sign in'); ?>" href="<?php echo get_base_url('login'); ?>" class="top-btn-text"><span class="icon fas fa-sign-in-alt"></span><span class="btn-text phone-hide phablet-hide tablet-hide laptop-hide desktop-hide"><?php echo _s('Sign in'); ?></span>
                         </a>
                     </li>
                     <?php
@@ -249,23 +249,23 @@ foreach($tags_top as $k => $v) {
                             $notifications_counter = strtr('<span data-content="notifications-counter" class="top-btn-number%c">' . $notifications_display . '</span>', ['%c' => $notifications_unread > 0 ? ' on' : '']); ?>
                         <li data-action="top-bar-notifications" class="top-bar-notifications phone-hide pop-btn pop-keep-click">
                             <div class="top-btn-text position-relative">
-                                <div class="soft-hidden menu-fullscreen-show"><i class="icon fas fa-bell"></i><?php echo $notifications_counter; ?><span class="btn-text"><?php _se('Notifications'); ?></span></div>
+                                <div class="soft-hidden menu-fullscreen-show"><i class="icon fas fa-bell"></i><?php echo $notifications_counter; ?><span class="btn-text"><?php echo _s('Notifications'); ?></span></div>
                                 <div class="menu-fullscreen-hide"><span class="icon fas fa-bell"></span><?php echo $notifications_counter; ?></div>
                             </div>
                             <div class="top-bar-notifications-container c9 pop-box arrow-box arrow-box-top anchor-center">
                                 <div class="pop-box-inner">
                                     <div class="top-bar-notifications-header phone-hide phablet-hide">
-                                        <span class="pop-box-label margin-0"><i class="fas fa-bell"></i> <?php _se('Notifications'); ?></span>
+                                        <span class="pop-box-label margin-0"><i class="fas fa-bell"></i> <?php echo _s('Notifications'); ?></span>
                                     </div>
                                     <div class="top-bar-notifications-list antiscroll-wrap hidden">
                                         <ul class="antiscroll-inner r8 overflow-scroll overflow-x-hidden touch-scroll"></ul>
                                     </div>
                                     <div class="loading text-align-center margin-top-20 margin-bottom-20 hidden">
                                         <div class="loading-indicator"></div>
-                                        <div class="loading-text"><?php _se('loading'); ?></div>
+                                        <div class="loading-text"><?php echo _s('loading'); ?></div>
                                     </div>
                                     <div class="empty text-align-center margin-top-20 margin-bottom-20 hidden">
-                                        <?php _se("You don't have notifications"); ?>
+                                        <?php echo _s("You don't have notifications"); ?>
                                     </div>
                                 </div>
                             </div>
@@ -289,14 +289,14 @@ foreach($tags_top as $k => $v) {
                         <div class="pop-box arrow-box arrow-box-top anchor-right">
                             <div class="pop-box-inner pop-box-menu">
                                 <ul>
-                                    <li class="with-icon"><a href="<?php echo Login::getUser()['url']; ?>"><span class="btn-icon fas fa-id-card"></span><?php _se('My Profile'); ?></a></li>
+                                    <li class="with-icon"><a href="<?php echo Login::getUser()['url']; ?>"><span class="btn-icon fas fa-id-card"></span><?php echo _s('My Profile'); ?></a></li>
                                     <?php
                                     if (Login::getUser()['home'] === 'files') {
                                         ?>
-                                    <li class="with-icon"><a href="<?php echo Login::getUser()['url_albums']; ?>"><span class="btn-icon fas fa-images"></span><?php _ne('Album', 'Albums', 20); ?></a></li>
+                                    <li class="with-icon"><a href="<?php echo Login::getUser()['url_albums']; ?>"><span class="btn-icon fas fa-images"></span><?php echo _s('Albums'); ?></a></li>
                                     <?php
                                     } else { ?>
-                                    <li class="with-icon"><a href="<?php echo Login::getUser()['url_images']; ?>"><span class="btn-icon fas fa-photo-film"></span><?php _ne('File', 'Files', 20); ?></a></li>
+                                    <li class="with-icon"><a href="<?php echo Login::getUser()['url_images']; ?>"><span class="btn-icon fas fa-photo-film"></span><?php echo _s('Files'); ?></a></li>
                                     <?php } ?>
                                     <?php if (getSetting('enable_likes')) {
                                         ?>
@@ -307,9 +307,9 @@ foreach($tags_top as $k => $v) {
                                 </ul>
                                 <?php if(getSetting('theme_palette_user_select')) { ?>
                                 <div class="or-separator margin-top-5 margin-bottom-5"></div>
-                                <div class="pop-box-label"><?php _se('Palette'); ?></div>
+                                <div class="pop-box-label"><?php echo _s('Palette'); ?></div>
                                 <div data-action="top-bar-tone">
-                                    <div class="pop-box-block pop-keep-click phone-padding-0" data-content="palettes">
+                                    <div class="pop-box-block pop-keep-click" data-content="palettes">
 <?php
                         /** @var Palettes $palettes */
                         $palettes = Handler::var('palettes');
@@ -326,16 +326,16 @@ foreach($tags_top as $k => $v) {
                                 <?php } ?>
 <?php if (Handler::cond('content_manager')) { ?>
                                 <div class="or-separator margin-top-5 margin-bottom-5"></div>
-                                <div class="pop-box-label"><?php Handler::cond('admin') ? _se('Administrator') : _se('Manager') ?></div>
+                                <div class="pop-box-label"><?php echo Handler::cond('admin') ? _s('Administrator') : _s('Manager') ?></div>
                                 <ul>
-<?php if (Handler::cond('show_content_manager') && env()['CHEVERETO_EDITION'] !== 'free') { ?>
+<?php if (Handler::cond('show_content_manager')) { ?>
                                     <li class="with-icon">
                                         <a href="<?php echo Handler::var('moderate_link'); ?>"><span class="btn-icon fas fa-check-double"></span><?php echo Handler::var('moderate_label'); ?></a>
                                     </li>
 <?php } ?>
 <?php if (Handler::cond('admin')) { ?>
-                                    <li class="with-icon"><a href="<?php echo get_base_url('dashboard'); ?>"><span class="btn-icon fas fa-tachometer-alt"></span><?php _se('Dashboard'); ?></a></li>
-                                    <li class="with-icon"><a href="<?php echo get_base_url('dashboard/settings'); ?>"><span class="btn-icon fas fa-cog"></span><?php _se('Settings'); ?></a></li>
+                                    <li class="with-icon"><a href="<?php echo get_base_url('dashboard'); ?>"><span class="btn-icon fas fa-tachometer-alt"></span><?php echo _s('Dashboard'); ?></a></li>
+                                    <li class="with-icon"><a href="<?php echo get_base_url('dashboard/settings'); ?>"><span class="btn-icon fas fa-cog"></span><?php echo _s('Settings'); ?></a></li>
 <?php } ?>
                                 </ul>
 <?php } ?>
@@ -343,9 +343,9 @@ foreach($tags_top as $k => $v) {
                                 <ul>
                                     <li class="with-icon">
                                     <form id="form-logout" action="<?php echo get_base_url('logout'); ?>" method="post" class="display-inline">
-                                        <input type="hidden" name="auth_token" value="<?php echo Handler::var('auth_token'); ?>">
+                                        <input type="hidden" name="csrf_token" value="<?php echo Handler::var('csrf_token'); ?>">
                                     </form>
-                                        <a data-action="logout"><span class="btn-icon fas fa-sign-out-alt"></span><?php _se('Sign out'); ?></a>
+                                        <a data-action="logout"><span class="btn-icon fas fa-sign-out-alt"></span><?php echo _s('Sign out'); ?></a>
                                     </li>
                                 </ul>
                             </div>
@@ -391,7 +391,7 @@ foreach($tags_top as $k => $v) {
                                 ?>
                         <li data-nav="about" class="phone-hide pop-btn pop-keep-click">
                             <span class="top-btn-text">
-                                <span class="icon far fa-question-circle"></span><span class="btn-text phone-hide phablet-hide laptop-hide tablet-hide desktop-hide"><?php _se('About'); ?></span>
+                                <span class="icon far fa-question-circle"></span><span class="btn-text phone-hide phablet-hide tablet-hide laptop-hide desktop-hide"><?php echo _s('About'); ?></span>
                             </span>
                             <div class="pop-box arrow-box arrow-box-top anchor-right">
                                 <div class="pop-box-inner pop-box-menu">
@@ -418,23 +418,27 @@ foreach($tags_top as $k => $v) {
     </header>
     <?php if (Handler::var('system_notices') !== []) { ?>
         <div id="modal-notices" class="hidden">
-            <span class="modal-box-title"><i class="fas fa-exclamation-triangle"></i> <?php _se('Notices (%s)', count(Handler::var('system_notices'))); ?></span>
+            <span class="modal-box-title"><i class="fas fa-exclamation-triangle"></i> <?php echo _s('Notices (%s)', count(Handler::var('system_notices'))); ?></span>
             <ul class="list-style-type-decimal list-style-position-inside">
             <?php foreach (Handler::var('system_notices') as $notice) { ?>
                 <li class="margin-top-10 margin-bottom-10"><?php echo $notice; ?></li>
             <?php } ?>
             </ul>
-            <hr class="line-separator margin-top-10 margin-bottom-10">
             <p class="font-size-small margin-0"><?php
                 $gotoSystemSettings = '<a href="'
                     . get_base_url('dashboard/settings/system')
                     . '"><i class="fas fa-server margin-right-035em"></i>'
                     . _s('%s settings', _s('System')) . '</a>';
-                _se('To stop showing system notices automatically, go to %go and enable %s.',
-                [
-                    '%go' => $gotoSystemSettings,
-                    '%s' => '<b>'._s('Silent notices').'</b>'
-                ]);
+                if(!getSetting('enable_silent_notices')) {
+                    echo <<<HTML
+                    <hr class="line-separator margin-top-10 margin-bottom-10">
+                    HTML;
+                    echo _s('To stop showing system notices automatically, go to %go and enable %s.',
+                    [
+                        '%go' => $gotoSystemSettings,
+                        '%s' => '<b>'._s('Silent notices').'</b>'
+                    ]);
+                }
             ?></p>
         </div>
         <?php

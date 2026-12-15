@@ -3,27 +3,30 @@ use Chevereto\Legacy\G\Handler;
 
 ?>
 <div class="list-item-image-tools" data-action="list-tools">
-	<div class="list-tool tool-select" data-action="select" title="<?php _se('Select'); ?>">
+	<div class="list-tool tool-menu pop-btn">
+		<span class="btn-icon fas fa-ellipsis-vertical" title="<?php echo _s('Options'); ?>"></span>
+		<span class="pop-btn-text no-select hidden" data-content="label"><?php echo _s('Options'); ?></span>
+		<div class="pop-box anchor-right arrow-box arrow-box-top margin-top-0 margin-right-10">
+			<div class="pop-box-inner pop-box-menu">
+				<ul>
+					<?php
+                        if (Handler::getRouteName() == 'moderate') {
+                            ?>
+					<li class="with-icon"><a data-action="approve"><span class="btn-icon fas fa-check"></span><?php echo _s('Approve'); ?></a></li>
+					<?php
+                        }
+                        if (Handler::cond('allowed_nsfw_flagging')) {
+                            ?>
+					<li class="with-icon"><a data-action="flag"><span class="label-flag-unsafe"><span class="btn-icon fas fa-flag"></span><?php echo _s('Flag as unsafe'); ?></span><span class="label-flag-safe"><span class="btn-icon far fa-flag"></span><?php echo _s('Flag as safe'); ?></span></a></li>
+					<?php
+                        }
+                    ?>
+					<li class="with-icon"><a data-action="delete"><span class="btn-icon fas fa-trash-alt"></span><?php echo _s('Delete'); ?></a></li>
+				</ul>
+			</div>
+		</div>
+	</div>
+	<div class="list-tool tool-select" data-action="select" title="<?php echo _s('Select'); ?>">
 		<span data-icon-selected="fa-check-square" data-icon-unselected="fa-square" class="btn-icon far fa-square"></span>
-	</div>
-    <?php
-    if (Handler::cond('allowed_nsfw_flagging')) {
-        ?>
-	<div class="list-tool tool-flag" data-action="flag" title="<?php _se('Toggle unsafe flag'); ?>">
-        <span class="btn-icon far fa-flag label-flag-unsafe"></span>
-		<span class="btn-icon fas fa-flag label-flag-safe"></span>
-	</div>
-    <?php
-    }
-    if (Handler::getRouteName() == 'moderate') {
-        ?>
-    <div class="list-tool tool-approve" data-action="approve" title="<?php _se('Approve'); ?>">
-		<span class="btn-icon fas fa-check"></span>
-	</div>
-    <?php
-    }
-    ?>
-	<div class="list-tool list-tool phone-hide" data-action="delete" title="<?php _se('Delete'); ?>">
-		<span class="btn-icon fas fa-trash-alt"></span>
 	</div>
 </div>

@@ -11,12 +11,17 @@
 
 namespace Chevereto\Legacy\G;
 
+use Chevere\Authorization\Interfaces\RolesMaskInterface;
+use Chevere\Authorization\Roles;
+use Chevere\Authorization\RolesMask;
 use Chevereto\Config\Config;
+use Chevereto\Http\ErrorSurface;
 use Closure;
 use Exception;
 use LogicException;
 use Throwable;
 use function Chevereto\Legacy\get_captcha_component;
+use function Chevereto\Legacy\getRequestCsrfToken;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\headersNoCache;
 use function Chevereto\Vars\get;
@@ -75,8 +80,12 @@ class Handler
 
     private string $content;
 
-    public function __construct(bool $loadTemplate, ?Closure $before = null, ?Closure $after = null)
-    {
+    public function __construct(
+        bool $loadTemplate,
+        public readonly RolesMaskInterface $rolesMask = new RolesMask(new Roles()),
+        ?Closure $before = null,
+        ?Closure $after = null,
+    ) {
         $this->relative_root = Config::host()->hostnamePath();
         $this->base_url = URL_APP_PUBLIC;
         $this->path_theme = PATH_PUBLIC_LEGACY_THEME;
@@ -126,11 +135,11 @@ class Handler
         if (self::$base_request === 'index') {
             redirect('', 301);
         }
-        if (self::$base_request !== '' && ! empty(server()['QUERY_STRING'])) {
+        if (! in_array(self::$base_request, ['', '/'], true) && ! empty(server()['QUERY_STRING'])) {
             $fixed_qs_request = rtrim($this->relative_root, '/') . $this->handled_request;
             parse_str(server()['QUERY_STRING'], $parse);
             if ($parse !== []) {
-                $fixed_qs_request = rtrim($fixed_qs_request, '/') . '/';
+                $fixed_qs_request = rtrim($fixed_qs_request, '/');
                 $index = -1;
                 foreach ($parse as $k => $v) {
                     $index++;
@@ -328,6 +337,9 @@ class Handler
         redirect($url, $status);
     }
 
+    /**
+     * @deprecated
+     */
     public function hookTemplate(array $args = []): void
     {
         if (in_array($args['where'], ['before', 'after'], true) && $args['code']) {
@@ -337,21 +349,27 @@ class Handler
 
     public static function getAuthToken(): string
     {
-        $token = isset(session()['G_auth_token'])
-            ? session()['G_auth_token']
+        $token = isset(session()['G_csrf_token'])
+            ? session()['G_csrf_token']
             : random_string(40);
-        sessionVar()->put('G_auth_token', $token);
+        sessionVar()->put('G_csrf_token', $token);
 
         return $token;
     }
 
-    public static function checkAuthToken(string $token): bool
+    /**
+     * Checks if the given csrf token matches the session value
+     *
+     * @param ?string $userToken Leave empty to retrieve automatically from request
+     */
+    public static function checkCSRFToken(?string $userToken = null): bool
     {
-        if (strlen($token) < 40) {
+        $userToken ??= getRequestCsrfToken();
+        if (strlen($userToken) < 40) {
             return false;
         }
 
-        return hash_equals((string) session()['G_auth_token'], $token);
+        return hash_equals((string) session()['G_csrf_token'], $userToken);
     }
 
     public static function setVar(string $var, mixed $value): void
@@ -457,14 +475,24 @@ class Handler
                 'safe_post' => post() ? safe_html(post()) : null,
                 'safe_get' => get() ? safe_html(get()) : null,
                 'safe_request' => request() ? safe_html(request()) : null,
-                'auth_token' => self::getAuthToken(),
+                'csrf_token' => self::getAuthToken(),
             ];
 
             self::$vars = self::$vars !== []
                     ? array_merge(self::$vars, $magic)
                     : $magic;
             if (! self::$prevented_route) {
-                $route($this);
+                try {
+                    $route($this);
+                } catch (Throwable $throwable) {
+                    $surface = new ErrorSurface($throwable);
+                    if (! $surface->canSurface
+                        || ! $this->hasViewTemplate(strval($surface->code))
+                    ) {
+                        throw $throwable;
+                    }
+                    $this->issueError($surface->code);
+                }
             }
         } else {
             $this->issueError(404);
@@ -482,6 +510,23 @@ class Handler
             }
         }
         self::$template_used = $this->template;
+    }
+
+    private function hasViewTemplate(string $name): bool
+    {
+        $basename = $name . '.php';
+        foreach ([
+            $this->path_theme . 'overrides/views/' . $basename,
+            $this->path_theme . 'overrides/' . $basename,
+            $this->path_theme . 'views/' . $basename,
+            $this->path_theme . $basename,
+        ] as $file) {
+            if (file_exists($file)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isIndex(): bool

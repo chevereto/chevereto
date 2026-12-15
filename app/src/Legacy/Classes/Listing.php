@@ -13,9 +13,10 @@ namespace Chevereto\Legacy\Classes;
 
 use BadMethodCallException;
 use Chevereto\Legacy\G\Handler;
+use Chevereto\Permissions\ContentPermission;
+use Chevereto\User\User;
 use DateTime;
 use Exception;
-use LogicException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RecursiveRegexIterator;
@@ -24,6 +25,7 @@ use function Chevereto\Legacy\cheveretoVersionInstalled;
 use function Chevereto\Legacy\decodeID;
 use function Chevereto\Legacy\encodeID;
 use function Chevereto\Legacy\G\ends_with;
+use function Chevereto\Legacy\G\filter_string_polyfill;
 use function Chevereto\Legacy\G\forward_slash;
 use function Chevereto\Legacy\G\get_base_url;
 use function Chevereto\Legacy\G\get_route_name;
@@ -407,7 +409,40 @@ class Listing
 
     private bool $isOutputAssoc = false;
 
+    private array $params = [];
+
+    private array $tabs = [];
+
+    private array $request = [];
+
     private array $ids = [];
+
+    public function __construct(
+        private ?CacheType $cacheType = null,
+        private ?int $id = null
+    ) {
+    }
+
+    public function setParam(mixed ...$value): void
+    {
+        foreach ($value as $k => $v) {
+            $this->params[$k] = $v;
+            if ($k === 'sort') {
+                $this->setSortType($v[0]);
+                $this->setSortOrder($v[1]);
+            }
+        }
+    }
+
+    public function params(): array
+    {
+        return $this->params;
+    }
+
+    public function tabs(): array
+    {
+        return $this->tabs;
+    }
 
     public function first(): array
     {
@@ -453,6 +488,23 @@ class Listing
     public function limit(): int
     {
         return $this->limit;
+    }
+
+    public function setParams(array $request, bool $jsonRequest = false, string $type = ''): void
+    {
+        unset($request['lang'], $request['viewer'], $request['slideshow']);
+        $this->request = $request;
+        $this->params = $this->getParams($request, $jsonRequest, $type);
+        if (isset($this->params['reverse'])) {
+            $this->setReverse($this->params['reverse']);
+        }
+        if (isset($this->params['seek'])) {
+            $this->setSeek($this->params['seek']);
+        }
+        $this->setOffset($this->params['offset']);
+        $this->setLimit($this->params['limit']);
+        $this->setSortType($this->params['sort'][0]);
+        $this->setSortOrder($this->params['sort'][1]);
     }
 
     public function setApproved(int $flag): void
@@ -556,9 +608,14 @@ class Listing
         $this->owner = $user_id;
     }
 
-    public function setRequester(array $user): void
+    public function setRequester(array|User $user): void
     {
-        $this->requester = $user;
+        if ($user instanceof User) {
+            $user = [...$user];
+        }
+        $this->requester = ($user['id'] ?? 0) > 0
+            ? $user
+            : [];
     }
 
     public function setCategory($category): void
@@ -719,9 +776,8 @@ class Listing
 
             SQL;
             if (preg_match('/like_user_id/', $this->where)) {
-                if (! ($this->requester['is_content_manager'] ?? false)
-                    && in_array($this->type, ['images', 'albums'], true)
-                ) {
+                $requester = Login::getRequester();
+                if (! $requester->hasPermission(ContentPermission::ViewPrivate)) {
                     $likeUser = preg_match('/like_user_id\s*=\s*(:\w+|\d+)/', $this->where, $likeUserMatch)
                         ? $likeUserMatch[1]
                         : '0';
@@ -751,7 +807,7 @@ class Listing
                             SQL
                         );
                     }
-                    $this->bind(':forced_privacy', $forcedPrivacy);
+                    $this->bind('forced_privacy', $forcedPrivacy);
                 }
                 $joins[$this->type]['likes'] = $likes_join;
             } elseif ($this->requester !== [] && ! in_array($this->type, ['users', 'tags'])) {
@@ -1032,10 +1088,10 @@ class Listing
             return strcmp($a['param'], $b['param']);
         });
         $formatClass = match ($this->type) {
-            'images', 'files' => Image::class,
-            'users' => User::class,
-            'albums' => Album::class,
-            'tags' => Tag::class,
+            'images', 'files' => ImageService::class,
+            'users' => UserService::class,
+            'albums' => AlbumService::class,
+            'tags' => TagService::class,
             default => throw new Exception('Invalid type for formatting: ' . $this->type),
         };
         $prefix = DB::getFieldPrefix($this->type) . '_';
@@ -1054,9 +1110,12 @@ class Listing
                 $this->has_page_next = $cached['has_page_next'];
                 $this->has_page_prev = $cached['has_page_prev'];
                 $this->nsfw = $cached['nsfw'];
-                $this->output = unserialize(gzuncompress($cached['output']), [
-                    'allowed_classes' => false,
-                ]);
+                $this->output = unserialize(
+                    gzuncompress($cached['output']),
+                    [
+                        'allowed_classes' => false,
+                    ]
+                );
                 $filler = [];
                 foreach ($cached['joinSelect'] as $joinSelect) {
                     $filler = array_merge($filler, array_fill_keys(static::COLUMNS[$joinSelect], null));
@@ -1190,7 +1249,10 @@ class Listing
         }
         $this->sfw = ! $this->nsfw;
         Handler::setCond('show_viewer_zero', isset(request()['viewer']) && $this->count > 0);
-        if (! $cacheable) {
+        if (! Cache::isEnabled()) {
+            return;
+        }
+        if (! isset($cacheKeyListingPage, $listingPageHash)) {
             return;
         }
         Cache::instance()->set(
@@ -1211,28 +1273,30 @@ class Listing
             ],
             300
         );
-        $cacheType = match ($type_singular) {
-            'image' => 'i',
-            'album' => 'a',
-            'user' => 'u',
-            'tag' => 't',
-            default => throw new LogicException('Invalid cache type::' . $type_singular),
-        };
+        $cacheTypeItem = CacheType::fromContext($type_singular);
         $cache = Cache::instance();
         foreach ($this->ids as $id) {
-            $cacheKeyTypeIdListing = $cache->getKey("{$cacheType}:{$id}:l");
+            $cacheKeyTypeIdListing = $cache->getKey($cacheTypeItem, $id, CacheType::LISTING);
             $cache->redis()->sAdd($cacheKeyTypeIdListing, $listingPageHash);
             $cache->redis()->expire($cacheKeyTypeIdListing, 300);
         }
         foreach ($albumIds as $id) {
-            $cacheKeyTypeIdListing = $cache->getKey("a:{$id}:l");
+            $cacheKeyTypeIdListing = $cache->getKey(CacheType::ALBUM, $id, CacheType::LISTING);
+            $cache->redis()->sAdd($cacheKeyTypeIdListing, $listingPageHash);
+            $cache->redis()->expire($cacheKeyTypeIdListing, 300);
+        }
+        if ($this->id) {
+            $cacheKeyTypeIdListing = $cache->getKey($this->cacheType, $this->id, CacheType::LISTING);
             $cache->redis()->sAdd($cacheKeyTypeIdListing, $listingPageHash);
             $cache->redis()->expire($cacheKeyTypeIdListing, 300);
         }
     }
 
-    public static function deleteTypeIdCache(string $type, int ...$id): void
+    public static function deleteTypeIdCache(string|CacheType $type, int ...$id): void
     {
+        if ($type instanceof CacheType) {
+            $type = $type->value;
+        }
         if (! Cache::isEnabled()) {
             return;
         }
@@ -1249,7 +1313,7 @@ class Listing
         }
     }
 
-    public static function getTabs($args = [], &$autoParams = [], $expanded = false)
+    public function setTabs($args = [], $expanded = false): void
     {
         $default = [
             'list' => true,
@@ -1364,22 +1428,22 @@ class Listing
             ],
             'images' => [
                 'icon' => 'fas fa-photo-film',
-                'label' => _n('File', 'Files', 20),
+                'label' => _s('Files'),
                 'content' => 'images',
             ],
             'videos' => [
                 'icon' => 'fas fa-video',
-                'label' => _n('Video', 'Videos', 20),
+                'label' => _s('Videos'),
                 'content' => 'images',
             ],
             'albums' => [
                 'icon' => 'fas fa-images',
-                'label' => _n('Album', 'Albums', 20),
+                'label' => _s('Albums'),
                 'content' => 'albums',
             ],
             'tags' => [
                 'icon' => 'fas fa-tags',
-                'label' => _n('Tag', 'Tags', 20),
+                'label' => _s('Tags'),
                 'content' => 'tags',
             ],
         ];
@@ -1414,7 +1478,7 @@ class Listing
         if ((bool) env()['CHEVERETO_ENABLE_USERS']) {
             $contents['users'] = [
                 'icon' => $listings['users']['icon'],
-                'label' => _n('User', 'Users', 20),
+                'label' => _s('Users'),
             ];
         }
         $i = 0;
@@ -1484,7 +1548,7 @@ class Listing
                 $params['tag'] = $args['tag'];
             }
             $http_build_query = http_build_query($params);
-            $url = get_base_url($basename . '/?' . $http_build_query);
+            $url = get_base_url($basename . '?' . $http_build_query);
             $current = isset($args['REQUEST'], $args['REQUEST']['sort'])
                 ? $args['REQUEST']['sort'] == ($v['sort'] ?? false)
                 : false;
@@ -1538,22 +1602,21 @@ class Listing
             }
         }
         $tabs[$currentKey]['current'] = 1;
-        self::fillCurrentTabPeekSeek($tabs, $currentKey, $autoParams);
+        self::fillCurrentTabPeekSeek($tabs, $currentKey, $this->params);
         $currentSort = explode('_', $tabs[$currentKey]['sort'] ?? '');
         if (count($currentSort) > 2) {
-            $autoParams['sort'] = [
+            $this->params['sort'] = [
                 implode('_', array_slice($currentSort, 0, -1)),
                 end($currentSort),
             ];
         }
+        $this->tabs = $tabs;
         if ($expanded) {
-            return [
+            $this->tabs = [
                 'tabs' => $tabs,
                 'currentKey' => $currentKey,
             ];
         }
-
-        return $tabs;
     }
 
     public static function fillCurrentTabPeekSeek(array &$tabs, $currentKey, array $autoParams): void
@@ -1639,7 +1702,7 @@ class Listing
                     $fileToTags[$fileId] = [];
                 }
                 if (! isset($tags[$tagId])) {
-                    $tag = Tag::row($tag['name']);
+                    $tag = TagService::row($tag['name']);
                     $tags[$tagId] = $tag;
                 } else {
                     $tag = $tags[$tagId];
@@ -1657,7 +1720,7 @@ class Listing
                 case 'album/image':
                 case 'user/liked/image':
                 default:
-                    $Class = Image::class;
+                    $Class = ImageService::class;
                     $imageId = $row['image_id'];
                     $row['image_tags'] = [];
                     if ($fileToTags[$imageId] ?? false) {
@@ -1669,20 +1732,20 @@ class Listing
                 case 'album':
                 case 'user/album':
                 case 'user/liked/album':
-                    $Class = Album::class;
+                    $Class = AlbumService::class;
 
                     break;
                 case 'tag':
-                    $Class = Tag::class;
+                    $Class = TagService::class;
 
                     break;
                 case 'user':
                 case 'user/user':
-                    $Class = User::class;
+                    $Class = UserService::class;
 
                     break;
             }
-            if ($Class === Image::class) {
+            if ($Class === ImageService::class) {
                 $item = $Class::formatArray($row, fillAlbumCover: false);
             } else {
                 $item = $Class::formatArray($row);
@@ -1732,7 +1795,94 @@ class Listing
         return $listing->htmlOutput($template);
     }
 
-    public static function getParams($request = [], bool $json_call = false, string $type = '')
+    public function setOutputAssoc(bool $isOutputAssoc): void
+    {
+        $this->isOutputAssoc = $isOutputAssoc;
+    }
+
+    public function getPagination(string $basePath, ?array $request = null): array
+    {
+        $request = $request ?? $this->request;
+        parse_str(
+            filter_string_polyfill(http_build_query($request)),
+            $currentPageQs
+        );
+        $prevUrl = null;
+        $nextUrl = null;
+        $currentUrl = $basePath;
+        if ($currentPageQs !== []) {
+            $currentUrl .= '?' . http_build_query($currentPageQs);
+        }
+        $page = intval(($request['page'] ?? null) ?: 1);
+        $pages = [];
+        foreach (['prev', 'next'] as $v) {
+            $params = $currentPageQs;
+            $seek = $this->{'seek' . ($v == 'prev' ? 'Start' : 'End')};
+            if ($this->{'has_page_' . $v}()) {
+                $params['page'] = $v == 'prev'
+                    ? $page - 1
+                    : $page + 1;
+                if ($seek) {
+                    unset($params['peek'], $params['seek']);
+                    $params[$v == 'prev' ? 'peek' : 'seek'] = $seek;
+                }
+                ${$v . 'Url'} = $basePath . '?' . http_build_query($params);
+            } else {
+                ${$v . 'Url'} = null;
+            }
+        }
+        $pages = [];
+        $pages['prev'] = [
+            'label' => _s('Previous'),
+            'url' => $prevUrl,
+        ];
+        $pages[] = [
+            'label' => $page,
+            'url' => $currentUrl,
+        ];
+        $pages['next'] = [
+            'label' => _s('Next'),
+            'url' => $nextUrl,
+        ];
+
+        return $pages;
+    }
+
+    /**
+     * validate_input aka "first stage validation"
+     * This checks for valid input source data before exec
+     * @Exception 1XX
+     */
+    protected function validateInput()
+    {
+        self::setValidSortTypes();
+        if (empty($this->offset)) {
+            $this->offset = 0;
+        }
+        $check_missing = ['type', 'offset', 'limit', 'sort_type', 'sort_order'];
+        missing_values_to_exception($this, Exception::class, $check_missing, 400);
+        if (! in_array($this->type, self::$valid_types, true)) {
+            throw new Exception('Invalid $type "' . $this->type . '"', 400);
+        }
+        if ($this->offset < 0 || $this->limit < 0) {
+            throw new Exception('Limit integrity violation', 400);
+        }
+        if (! in_array($this->sort_type, self::$valid_sort_types, true)) {
+            throw new Exception('Invalid $sort_type "' . $this->sort_type . '"', 400);
+        }
+        if (! preg_match('/^(asc|desc)$/', $this->sort_order)) {
+            throw new Exception('Invalid $sort_order "' . $this->sort_order . '"', 400);
+        }
+    }
+
+    protected static function setValidSortTypes()
+    {
+        if (getSetting('enable_likes') && ! in_array('likes', self::$valid_sort_types, true)) {
+            self::$valid_sort_types[] = 'likes';
+        }
+    }
+
+    private function getParams($request = [], bool $json_call = false, string $type = ''): array
     {
         self::setValidSortTypes();
         $items_per_page = getSetting('listing_items_per_page');
@@ -1791,45 +1941,6 @@ class Listing
         $params['page_show'] = empty($request['page']) ? null : (int) $request['page'];
 
         return $params;
-    }
-
-    public function setOutputAssoc(bool $isOutputAssoc): void
-    {
-        $this->isOutputAssoc = $isOutputAssoc;
-    }
-
-    /**
-     * validate_input aka "first stage validation"
-     * This checks for valid input source data before exec
-     * @Exception 1XX
-     */
-    protected function validateInput()
-    {
-        self::setValidSortTypes();
-        if (empty($this->offset)) {
-            $this->offset = 0;
-        }
-        $check_missing = ['type', 'offset', 'limit', 'sort_type', 'sort_order'];
-        missing_values_to_exception($this, Exception::class, $check_missing, 600);
-        if (! in_array($this->type, self::$valid_types, true)) {
-            throw new Exception('Invalid $type "' . $this->type . '"', 610);
-        }
-        if ($this->offset < 0 || $this->limit < 0) {
-            throw new Exception('Limit integrity violation', 621);
-        }
-        if (! in_array($this->sort_type, self::$valid_sort_types, true)) {
-            throw new Exception('Invalid $sort_type "' . $this->sort_type . '"', 630);
-        }
-        if (! preg_match('/^(asc|desc)$/', $this->sort_order)) {
-            throw new Exception('Invalid $sort_order "' . $this->sort_order . '"', 640);
-        }
-    }
-
-    protected static function setValidSortTypes()
-    {
-        if (getSetting('enable_likes') && ! in_array('likes', self::$valid_sort_types, true)) {
-            self::$valid_sort_types[] = 'likes';
-        }
     }
 
     private function getWhere(string $where): string

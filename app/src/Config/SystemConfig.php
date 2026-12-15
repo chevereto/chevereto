@@ -16,7 +16,7 @@ final class SystemConfig
     public function __construct(
         private int $debugLevel = 1,
         private string $errorLog = 'php://stderr',
-        private array $imageFormatsAvailable = ['PNG', 'GIF', 'JPEG', 'BMP', 'WEBP'],
+        private array $imageFormatsAvailable = ['AVIF', 'JXL', 'JPEG', 'PNG', 'BMP', 'GIF', 'WEBP'],
         private string $imageLibrary = 'imagick',
         private string $sessionSaveHandler = 'files',
         private string $sessionSavePath = '/tmp',

@@ -11,11 +11,11 @@
 
 use Chevereto\Encryption\EncryptionInstance;
 use Chevereto\Encryption\Interfaces\EncryptionInterface;
-use Chevereto\Legacy\Classes\Album;
+use Chevereto\Legacy\Classes\AlbumService;
 use Chevereto\Legacy\Classes\DB;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\Storage;
+use Chevereto\Legacy\Classes\StorageService;
 use Chevereto\Legacy\Classes\TwoFactor;
 use Chevereto\Legacy\Classes\Variable;
 use function Chevereto\Legacy\feedback;
@@ -57,17 +57,17 @@ foreach ($variables as $key => $value) {
 feedbackSeparator();
 feedbackStep($doing, 'storages');
 new EncryptionInstance($fromEncryption);
-$storages = Storage::get();
+$storages = StorageService::get();
 new EncryptionInstance($toEncryption);
 foreach ($storages as $storage) {
     feedback('> Storage #' . $storage['id']);
     $values = [];
-    foreach (Storage::ENCRYPTED_NAMES as $key) {
+    foreach (StorageService::ENCRYPTED_NAMES as $key) {
         $value = $storage[$key] ?? '';
         feedback("  {$key}: {$value}");
         $values[$key] = $value;
     }
-    Storage::update(
+    StorageService::update(
         id: $storage['id'],
         values: $values,
         checkCredentials: false
@@ -149,7 +149,7 @@ foreach ($albumsPassword as $album) {
     $values = [
         'password' => $password,
     ];
-    Album::update(
+    AlbumService::update(
         id: (int) $album['id'],
         values: $values,
     );

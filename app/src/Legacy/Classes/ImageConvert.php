@@ -11,7 +11,8 @@
 
 namespace Chevereto\Legacy\Classes;
 
-use Intervention\Image\ImageManagerStatic;
+use function Chevereto\Legacy\imageDecodeFirstFrame;
+use function Chevereto\Legacy\imageManager;
 
 class ImageConvert
 {
@@ -26,8 +27,12 @@ class ImageConvert
         if (!in_array($to, ['jpg', 'jpeg', 'gif', 'png'])) {
             return;
         }
-        $image = ImageManagerStatic::make($source);
-        $image->encode($to, $quality)->save($destination);
+        $image = is_string($source)
+            ? imageDecodeFirstFrame($source)
+            : imageManager()->decode($source);
+        $image
+            ->encodeUsingFileExtension($to, quality: $quality)
+            ->save($destination);
         $this->out = $destination;
     }
 

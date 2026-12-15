@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace Chevereto\Http\Middlewares;
 
+use Chevere\Http\Attributes\Response;
 use Chevere\Http\Interfaces\MiddlewareNameInterface;
+use Chevere\Http\Status;
 use Chevere\Http\Traits\MiddlewareNameWithArgumentsTrait;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
@@ -21,19 +23,26 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+#[Response(
+    new Status(400, 401)
+)]
 final class SignedRequest implements MiddlewareInterface
 {
     use MiddlewareNameWithArgumentsTrait;
 
     private string $secret = '';
 
-    public function setUp(string $secret): void
-    {
+    public function setUp(
+        #[\SensitiveParameter]
+        string $secret
+    ): void {
         $this->secret = $secret;
     }
 
-    public static function with(string $secret): MiddlewareNameInterface
-    {
+    public static function with(
+        #[\SensitiveParameter]
+        string $secret
+    ): MiddlewareNameInterface {
         return static::middlewareName(...get_defined_vars());
     }
 
@@ -48,7 +57,7 @@ final class SignedRequest implements MiddlewareInterface
         if ($hexSignature === '') {
             return (new Psr17Factory())
                 ->createResponse(
-                    401,
+                    400,
                     'Missing X-Signature header'
                 );
         }

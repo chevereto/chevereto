@@ -20,14 +20,14 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04]
-        php: ["8.2"]
+        php: ["8.3"]
     env:
       tools: composer
       ini-values: default_charset='UTF-8'
     name: Build on PHP ${{ matrix.php }} ${{ matrix.os }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
@@ -58,7 +58,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag || github.ref_name }}
             type=semver,pattern={{major}},value=${{ inputs.tag || github.ref_name }}
           labels: |
-            org.opencontainers.image.title=Chevereto V4
+            org.opencontainers.image.title=Chevereto V5
             org.opencontainers.image.description=Ultimate image and video sharing software
             org.opencontainers.image.vendor=Chevereto
       - name: Set up QEMU
@@ -87,7 +87,7 @@ jobs:
       - name: Packaging
         run: |
           rm -rf .git .gitignore .github .ecs .vscode
-          rm -rf README.md SECURITY.md chevereto.svg rector.php
+          rm -rf README.md SECURITY.md chevereto.svg app/rector.php
           rm -rf app/tests app/phpunit*.xml
           rm -rf app/.editions app/bin/edition
           mkdir images/_assets
@@ -95,7 +95,7 @@ jobs:
           mv .package ..
           ls -la ../.package
       - name: Checkout chevereto/docker
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
         with:
           repository: chevereto/docker
           path: docker

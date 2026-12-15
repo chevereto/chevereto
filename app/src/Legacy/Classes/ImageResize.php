@@ -12,8 +12,7 @@
 namespace Chevereto\Legacy\Classes;
 
 use Exception;
-use Intervention\Image\Image;
-use Intervention\Image\ImageManagerStatic;
+use Intervention\Image\Interfaces\ImageInterface;
 use RangeException;
 use function Chevere\Message\message;
 use function Chevereto\Legacy\G\add_ending_slash;
@@ -21,6 +20,7 @@ use function Chevereto\Legacy\G\get_basename_without_extension;
 use function Chevereto\Legacy\G\get_filename;
 use function Chevereto\Legacy\G\get_image_fileinfo;
 use function Chevereto\Legacy\G\is_writable;
+use function Chevereto\Legacy\imageDecodeFirstFrame;
 use function Chevereto\Legacy\missing_values_to_exception;
 
 class ImageResize
@@ -35,7 +35,7 @@ class ImageResize
 
     private array $resized;
 
-    private Image $image;
+    private ImageInterface $image;
 
     private string $source;
 
@@ -58,7 +58,6 @@ class ImageResize
         if (! file_exists($this->source)) {
             throw new Exception("Source file doesn't exists", 600);
         }
-        $this->image = ImageManagerStatic::make($source);
     }
 
     public function setDestination(string $destination): void
@@ -178,12 +177,17 @@ class ImageResize
                 );
             }
         }
+        // Square hint keeps both sides >= target regardless of EXIF rotation
+        $this->image = imageDecodeFirstFrame(
+            $this->source,
+            max($this->width, $this->height)
+        );
         if ($this->options['fitted']) {
-            $this->image->fit($this->width, $this->height);
+            $this->image->cover($this->width, $this->height);
         } else {
             $this->image->resize($this->width, $this->height);
         }
-        $this->image->save($this->resized_file);
+        $this->image->save($this->resized_file, quality: 90);
         if (! file_exists($this->resized_file)) {
             throw new Exception("Can't create final output image", 630);
         }

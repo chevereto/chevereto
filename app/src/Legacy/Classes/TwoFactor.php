@@ -11,7 +11,7 @@
 
 namespace Chevereto\Legacy\Classes;
 
-use Chevereto\Http\RequestUser;
+use Chevereto\Http\Requester;
 use LogicException;
 use PragmaRX\Google2FAQRCode\Google2FA;
 use PragmaRX\Google2FAQRCode\QRCode\Chillerlan;
@@ -34,7 +34,7 @@ class TwoFactor
     public function __construct()
     {
         $this->google2FA = new Google2FA();
-        $this->google2FA->setQrcodeService(
+        $this->google2FA->setQRCodeService(
             new Chillerlan()
         );
         $this->secret = $this->google2FA->generateSecretKey(16);
@@ -105,9 +105,9 @@ class TwoFactor
         ]);
     }
 
-    public static function delete(int $userId, RequestUser $requestUser): void
+    public static function delete(int $userId, Requester $requester): void
     {
-        User::assertCanEdit($userId, $requestUser);
+        UserService::assertCanEdit($userId, $requester);
         DB::delete(
             'two_factors',
             [

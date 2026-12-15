@@ -15,7 +15,7 @@ use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\get_route_name;
 use function Chevereto\Legacy\get_share_links;
 use function Chevereto\Vars\env;
-use function Chevereto\Vars\request;
+use function Chevereto\Vars\get;
 
 return function (Handler $handler) {
     if (! $handler::cond('content_manager')) {
@@ -33,7 +33,7 @@ return function (Handler $handler) {
         'icon' => 'fas fa-check-double',
     ];
     $list['list'] = get_route_name();
-    $listingParams = [
+    $args = [
         'listing' => $list['list'],
         'basename' => get_route_name(),
         'params_hidden' => [
@@ -45,29 +45,23 @@ return function (Handler $handler) {
         'exclude_criterias' => ['most-viewed', 'most-liked'],
         'order' => ['most-oldest', 'most-recent'],
     ];
-    $getParams = Listing::getParams(request());
-    $tabs = Listing::getTabs($listingParams, $getParams, true);
+    $listing = new Listing();
+    $listing->setParams(get());
+    $listing->setTabs($args, true);
+    $tabs = $listing->tabs();
     $currentKey = $tabs['currentKey'];
     $type = $tabs['tabs'][$currentKey]['type'];
     $tabs = $tabs['tabs'];
     parse_str($tabs[$currentKey]['params'], $tabs_params);
-    $getParams['sort'] = explode('_', $tabs_params['sort']); // Hack this stuff
-    $handler::setVar('list_params', $getParams);
-    $listing = new Listing();
+    $fix_sort = explode('_', $tabs_params['sort']);
+    $listing->setParam(sort: $fix_sort);
+    $listing->setSortType($fix_sort[0]);
+    $listing->setSortOrder($fix_sort[1]);
+    $handler::setVar('list_params', $listing->params());
     $listing->setApproved(0);
     $listing->setType($type);
-    if (isset($getParams['reverse'])) {
-        $listing->setReverse($getParams['reverse']);
-    }
-    if (isset($getParams['seek'])) {
-        $listing->setSeek($getParams['seek']);
-    }
-    $listing->setOffset($getParams['offset']);
-    $listing->setLimit($getParams['limit']); // how many results?
-    $listing->setSortType($getParams['sort'][0]); // date | size | views | likes
-    $listing->setSortOrder($getParams['sort'][1]); // asc | desc
     $listing->setRequester(Login::getUser());
-    $listing->setParamsHidden($listingParams['params_hidden']);
+    $listing->setParamsHidden($args['params_hidden']);
     $listing->exec();
     $handler::setVar('list', $list);
     $handler::setVar('listing', $listing);

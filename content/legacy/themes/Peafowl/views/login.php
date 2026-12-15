@@ -23,26 +23,30 @@ try {
 		<div class="flex-center">
 			<div class="content-box card-box col-8-max text-align-center">
 				<div class="fancy-box">
-					<h1 class="fancy-box-heading"><i class="fas fa-sign-in-alt"></i> <?php _se('Sign in with your account'); ?></h1>
-					<?php if (getSetting('enable_signups')) {
-    ?>
-					<div class="content-section"><?php _se("Don't have an account? %signup% now.", ['%signup%' => '<a href=' . get_base_url('signup') . '><i class="fas fa-user-plus margin-right-5"></i>' . _s('Sign up') . '</a>']); ?></div>
-					<?php
-} ?>
+					<h1 class="fancy-box-heading"><i class="fas fa-sign-in-alt"></i> <?php echo _s('Sign in with your account'); ?></h1>
+					<div class="content-section">
+						<?php if (getSetting('enable_signups')) { ?>
+						<?php echo _s("Don't have an account? %signup% now.", ['%signup%' => '<a href=' . get_base_url('signup') . '><i class="fas fa-user-plus margin-right-5"></i>' . _s('Sign up') . '</a>']); ?>
+						<?php } ?>
+						<a href="<?php echo get_base_url('account/password-forgot'); ?>"><i class="fas fa-key margin-right-5"></i><?php echo _s('Forgot password?'); ?></a>
+					</div>
 					<form class="content-section" method="post" autocomplete="off" data-action="validate">
 						<fieldset class="fancy-fieldset">
 							<div>
-								<input autofocus autocomplete="nickname" name="login-subject" tabindex="1" autocorrect="off" autocapitalize="off" type="text" placeholder="<?php _se('Username or Email address'); ?>" class="input" required>
+								<input autofocus autocomplete="nickname" name="login-subject" tabindex="1" autocorrect="off" autocapitalize="off" type="text" placeholder="<?php echo _s('Username or Email address'); ?>" class="input" required>
 							</div>
 							<div class="input-with-button">
-								<input autocomplete="current-password" name="password" tabindex="2" type="password" placeholder="<?php _se('Password'); ?>" class="input" required>
-								<button type="submit" tabindex="3" class="cursor-pointer icon--input-submit fas fa-arrow-alt-circle-right"></button>
+								<input autocomplete="current-password" name="password" tabindex="2" type="password" placeholder="<?php echo _s('Password'); ?>" class="input" required>
+								<button type="button" class="input-action-icon cursor-pointer --hide-password" data-action="toggle-password">
+									<span data-show-if="--hide-password" class="fas fa-eye-slash"></span>
+									<span data-show-if="--show-password" class="fas fa-eye"></span>
+								</button>
 							</div>
 						</fieldset>
-						<div class="input-label-below text-align-right margin-top-5">
-							<a href="<?php echo get_base_url('account/password-forgot'); ?>"><i class="fas fa-key margin-right-5"></i><?php _se('Forgot password?'); ?></a>
-						</div>
 						<?php require_theme_file('snippets/quickty/recaptcha_form'); ?>
+						<div class="btn-container">
+							<button class="btn btn-input accent" type="submit"><i class="btn-icon fas fa-sign-in-alt"></i><span class="btn-text"><?php echo _s('Sign in'); ?></span></button>
+						</div>
 					</form>
 					<?php require_theme_file('snippets/quickty/login_providers'); ?>
 				</div>

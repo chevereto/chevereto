@@ -316,6 +316,7 @@ class Stat
 
                 break;
 
+                // TODO: Review GREATEST(cast need)
             case 'delete':
                 switch ($args['table']) {
                     case 'images':

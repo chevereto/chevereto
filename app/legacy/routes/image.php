@@ -9,12 +9,14 @@
  * file that was distributed with this source code.
  */
 
-use Chevereto\Legacy\Classes\Album;
-use Chevereto\Legacy\Classes\Image;
-use Chevereto\Legacy\Classes\IpBan;
+use Chevereto\Legacy\Classes\AlbumService;
+use Chevereto\Legacy\Classes\ImageService;
+use Chevereto\Legacy\Classes\ImageViewDenial;
+use Chevereto\Legacy\Classes\IpBanService;
 use Chevereto\Legacy\Classes\Login;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
+use Chevereto\User\User;
 use function Chevereto\Legacy\encodeID;
 use function Chevereto\Legacy\flatten_array;
 use function Chevereto\Legacy\G\get_current_url;
@@ -27,12 +29,13 @@ use function Chevereto\Legacy\G\safe_html;
 use function Chevereto\Legacy\G\str_replace_first;
 use function Chevereto\Legacy\get_share_links;
 use function Chevereto\Legacy\getComments;
-use function Chevereto\Legacy\getFriendlyExif;
 use function Chevereto\Legacy\getIdFromURLComponent;
 use function Chevereto\Legacy\getIpButtonsArray;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\headersNoCache;
 use function Chevereto\Legacy\isShowEmbedContent;
+use function Chevereto\Legacy\rich_text_html;
+use function Chevereto\Legacy\rich_text_plain;
 use function Chevereto\Legacy\virtualRouteHandleRedirect;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\session;
@@ -61,13 +64,8 @@ return function (Handler $handler) {
         sessionVar()->put('image_view_stock', []);
     }
     $logged_user = Login::getUser();
-    User::statusRedirect($logged_user['status'] ?? null);
-    $image = Image::getById(
-        $id,
-        ! in_array($id, session()['image_view_stock']),
-        true,
-        $logged_user
-    );
+    UserService::statusRedirect($logged_user['status'] ?? null);
+    $image = ImageService::getById(id: $id, pretty: true);
     if ($image === [] || ! isset($image['url'])) {
         $handler->issueError(404);
 
@@ -82,8 +80,8 @@ return function (Handler $handler) {
     if ($handler->isRequestLevel(3)) {
         if ($request_handle[1] === 'delete') {
             $password = $request_handle[2] ?? '';
-            if (Image::verifyPassword($image['delete_hash'], $password)) {
-                Image::delete($id);
+            if (ImageService::verifyPassword($image['delete_hash'], $password)) {
+                ImageService::delete($id);
                 redirect($image['path_viewer'] . '?deleted', 301);
             }
         }
@@ -92,76 +90,70 @@ return function (Handler $handler) {
 
         return;
     }
-    if (! $image['is_approved']
-        && (! ($logged_user['is_manager'] ?? false) && ! ($logged_user['is_admin'] ?? false))
-    ) {
-        $handler->issueError(403);
+    $denial = ImageService::getViewDenial(
+        $image,
+        (int) ($logged_user['id'] ?? 0),
+        (bool) $handler::cond('content_manager'),
+    );
+    switch ($denial) {
+        case ImageViewDenial::Forbidden:
+            $handler->issueError(403);
 
-        return;
+            return;
+        case ImageViewDenial::NotFound:
+            $handler->issueError(404);
+
+            return;
+        case ImageViewDenial::LoginRequired:
+            headersNoCache();
+            redirect('login', 302);
+
+            return;
+        case ImageViewDenial::PasswordRequired:
+            sessionVar()->put('redirect_password_to', $image['path_viewer']);
+            headersNoCache();
+            redirect($image['album']['url'], 302);
+
+            return;
+        case null:
+            break;
     }
+    ImageService::present(
+        $image,
+        requester: $logged_user === []
+            ? User::newGuest()
+            : User::fromArray($logged_user),
+        sumView: ! in_array($id, session()['image_view_stock']),
+    );
     if ($image['path_viewer'] != get_current_url(true, ['lang'])) {
         redirect($image['path_viewer'], 302);
     }
     $handler::setVar('canonical', $image['url_viewer']);
-    if ((! $handler::cond('content_manager')
-            && ($image['user']['status'] ?? null) == 'banned')
-    ) {
-        $handler->issueError(404);
-
-        return;
-    }
     sessionVar()->put('last_viewed_image', encodeID((int) $id));
-    $is_owner = isset($image['user']['id']) ? ($image['user']['id'] == ($logged_user['id'] ?? null)) : false;
-    if (getSetting('website_privacy_mode') == 'private') {
-        if ($handler::cond('forced_private_mode')) {
-            $image['album']['privacy'] = getSetting('website_content_privacy_mode');
-        }
-        if (! Login::getUser()
-            && ($image['album']['privacy'] ?? null) != 'private_but_link'
-        ) {
-            headersNoCache();
-            redirect('login', 302);
-        }
-    }
-    if (! $handler::cond('content_manager')
-        && ! $is_owner
-        && ($image['album']['privacy'] ?? null) == 'password'
-        && ! Album::checkSessionPassword($image['album'])
-    ) {
-        sessionVar()->put('redirect_password_to', $image['path_viewer']);
-        headersNoCache();
-        redirect($image['album']['url'], 302);
-    }
-    if (isset($image['user']['is_private'])
-        && $image['user']['is_private'] == 1
-        && ! $handler::cond('content_manager')
-        && $image['user']['id'] != ($logged_user['id'] ?? null)
-    ) {
-        unset($image['user']);
-        $image['user'] = User::getPrivate();
-    }
-    if (! $handler::cond('content_manager')
-        && in_array($image['album']['privacy'] ?? null, ['private', 'custom'])
-        && ! $is_owner
-    ) {
-        $handler->issueError(404);
-
-        return;
+    $is_owner = ($logged_user['id'] ?? 0) > 0
+        && ($image['user']['id'] ?? null) == $logged_user['id'];
+    $privacy = $handler::cond('forced_private_mode')
+        ? ImageService::getEffectivePrivacy($image)
+        : ($image['album']['privacy'] ?? 'public');
+    if (isset($image['album'])) {
+        $image['album']['privacy'] = $privacy;
     }
     if (isset($image['user']['id'])
         && ($handler::cond('content_manager') || $is_owner)) {
-        $image['user']['albums'] = User::getAlbums($image['user']);
+        $image['user']['albums'] = UserService::getAlbums($image['user']);
     }
     $is_album_cover = false;
     if (isset($image['album']['id'])) {
-        $album = Album::getById((int) $image['album']['id']);
+        $album = AlbumService::getById((int) $image['album']['id']);
         $is_album_cover = ($album['cover_id'] ?? 0) == $image['id'];
-        $get_album_slice = Image::getAlbumSlice((int) $image['id'], (int) $image['album']['id'], 2);
+        $get_album_slice = ImageService::getAlbumSlice((int) $image['id'], (int) $image['album']['id'], 2);
         $image_album_slice = array_merge($image['album'], $get_album_slice);
     }
     $handler::setCond('album_cover', $is_album_cover);
     $image_safe_html = safe_html($image);
-    $image['alt'] = $image_safe_html['description'] ?? ($image_safe_html['title'] ?? $image_safe_html['name']);
+    $image['alt'] = isset($image['description'])
+        ? safe_html(rich_text_plain($image['description']))
+        : ($image_safe_html['title'] ?? $image_safe_html['name']);
     $hostedAt = _s('%f hosted at %w', [
         '%f' => $image_safe_html['name'] . '.' . $image['extension'],
         '%w' => getSetting('website_name'),
@@ -203,7 +195,9 @@ return function (Handler $handler) {
     }
     $image_exif = [];
     if (getSetting('theme_show_exif_data')) {
-        $image_exif = getFriendlyExif($image['original_exifdata']) ?? [];
+        $image_exif = isset($image['original_exifdata'])
+            ? json_decode(json_encode($image['original_exifdata']))
+            : [];
         if ($image_exif !== []) {
             $tabs[] = [
                 'icon' => 'fas fa-camera',
@@ -223,13 +217,13 @@ return function (Handler $handler) {
                 'url' => '#info',
             ];
         }
-        $bannedIp = IpBan::getSingle([
+        $bannedIp = IpBanService::getSingle([
             'ip' => $image['uploader_ip'],
         ]);
         $image_admin_list_values = [
             [
                 'label' => _s('File ID'),
-                'content' => $image['id'] . ' (' . $image['id_encoded'] . ')',
+                'content' => "{$image['id_encoded']} [{$image['id']}]",
             ],
             getIpButtonsArray($bannedIp, $image['uploader_ip']),
             [
@@ -285,24 +279,30 @@ return function (Handler $handler) {
     $handler::setVar('pre_doctitle', $pre_doctitle);
     $handler::setVar('image', $image);
     $handler::setVar('image_safe_html', $image_safe_html);
+    $handler::setVar('image_description_html', rich_text_html(
+        $image['description'] ?? null,
+        ! ($image['user']['is_admin'] ?? false)
+    ));
     $handler::setVar('image_album_slice', safe_html($image_album_slice ?? [], skip: ['prev', 'next', 'images']));
     $handler::setVar('tabs', $tabs);
     $handler::setVar('owner', $image['user'] ?? []);
     if (isset($image['description'])) {
-        $meta_description = $image['description'];
+        $meta_description = rich_text_plain($image['description']);
     } else {
         $image_tr = [
             '%s' => _s(mb_ucfirst($image['type'])),
             '%i' => $image[$image['title'] === null ? 'filename' : 'title'],
             '%a' => $image['album']['name'] ?? '',
+            '%u' => $image['user']['name'] ?? '',
             '%w' => getSetting('website_name'),
             '%c' => $image['category']['name'] ?? '',
         ];
-        if (isset($image['album']['id'])
-            || (
-                ! ((bool) ($image['user']['is_private'] ?? false)) && isset($image['album']['name'])
-            )) {
+        if (isset($image['album']['id'])) {
             $meta_description = _s('%s %i in %a album', $image_tr);
+        } elseif (isset($image['user']['id'])
+            && ! ((bool) ($image['user']['is_private'] ?? false))
+        ) {
+            $meta_description = _s('%s %i shared by %u', $image_tr);
         } elseif (isset($image['category']['id'])) {
             $meta_description = _s('%s %i in %c category', $image_tr);
         } else {
@@ -319,7 +319,7 @@ return function (Handler $handler) {
         ]);
     }
     $handler::setVar('share_links_array', get_share_links());
-    $handler::setVar('privacy', $image['album']['privacy'] ?? '');
+    $handler::setVar('privacy', $privacy);
     require_theme_file('snippets/embed');
     $embed_share_tpl = get_global('embed_share_tpl');
     $sharing = [];
@@ -340,7 +340,7 @@ return function (Handler $handler) {
         $groupLabel = $group['label'];
         foreach ($group['options'] as $option => $optionValue) {
             foreach ($hasSizes as $sizeKey => $sizeValue) {
-                if (! $sizeValue && str_starts_with($option, $sizeKey . '-')) {
+                if (! $sizeValue && str_ends_with($option, '-' . $sizeKey)) {
                     continue 2;
                 }
             }
@@ -365,7 +365,7 @@ return function (Handler $handler) {
                 'id' => $option,
             ];
             if ($code === 'links'
-                && ! in_array($option, ['viewer-links', 'delete-links'])
+                && ! in_array($option, ['links-viewer', 'links-delete'])
             ) {
                 $entry['url_download'] = $value;
             }

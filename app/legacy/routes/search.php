@@ -12,7 +12,7 @@
 use Chevereto\Legacy\Classes\Listing;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Search;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\redirect;
 use function Chevereto\Legacy\G\safe_html;
@@ -26,7 +26,7 @@ return function (Handler $handler) {
 
         return;
     }
-    if (post() !== [] && ! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if (post() !== [] && ! $handler::checkCSRFToken()) {
         $handler->issueError(403);
 
         return;
@@ -42,7 +42,7 @@ return function (Handler $handler) {
         return;
     }
     $logged_user = Login::getUser();
-    User::statusRedirect($logged_user['status'] ?? null);
+    UserService::statusRedirect($logged_user['status'] ?? null);
     if (! in_array($handler->request()[0], ['images', 'albums', 'users'])) {
         $handler->issueError(404);
 
@@ -61,33 +61,9 @@ return function (Handler $handler) {
     }
     $safe_html_search = safe_html($search->display);
 
-    try {
-        $getParams = Listing::getParams(request());
-        $handler::setVar('list_params', $getParams);
-        $listing = new Listing();
-        $listing->setType($search->type);
-        if (isset($getParams['reverse'])) {
-            $listing->setReverse($getParams['reverse']);
-        }
-        if (isset($getParams['seek'])) {
-            $listing->setSeek($getParams['seek']);
-        }
-        $listing->setOffset($getParams['offset']);
-        $listing->setLimit($getParams['limit']); // how many results?
-        $listing->setSortType($getParams['sort'][0]); // date | size | views
-        $listing->setSortOrder($getParams['sort'][1]); // asc | desc
-        $listing->setWhere($search->wheres);
-        $listing->setRequester(Login::getUser());
-        foreach ($search->binds as $v) {
-            $listing->bind($v['param'], $v['value']);
-        }
-        $listing->setOutputTpl($search->type);
-        $listing->exec();
-        $handler::setVar('listing', $listing);
-    } catch (Exception) {
-        $getParams = [];
-    }
-    $tabs = Listing::getTabs([
+    $listing = new Listing();
+    $listing->setParams(request());
+    $listing->setTabs([
         'listing' => 'search',
         'basename' => 'search',
         'params' => array_filter([
@@ -102,36 +78,31 @@ return function (Handler $handler) {
             'page' => '1',
         ]),
         'params_remove_keys' => ['sort'],
-    ], $getParams);
-    foreach ($tabs as &$v) {
+    ]);
+    $handler::setVar('list_params', $listing->params());
+
+    try {
+        $listing->setType($search->type);
+        $listing->setWhere($search->wheres);
+        $listing->setRequester(Login::getUser());
+        foreach ($search->binds as $v) {
+            $listing->bind($v['param'], $v['value']);
+        }
+        $listing->setOutputTpl($search->type);
+        $listing->exec();
+        $handler::setVar('listing', $listing);
+    } catch (Exception) {
+    }
+    foreach ($listing->tabs() as &$v) {
         $v['current'] = $v['type'] == $search->type;
     }
     $meta_description = '';
-    switch ($search->type) {
-        case 'images':
-            $meta_description = _s('%t search results for %s', [
-                '%t' => _n('Image', 'Images', 1),
-            ]);
-
-            break;
-        case 'albums':
-            $meta_description = _s('%t search results for %s', [
-                '%t' => _n('Album', 'Albums', 1),
-            ]);
-
-            break;
-        case 'users':
-            $meta_description = _s('%t search results for %s', [
-                '%t' => _n('User', 'Users', 1),
-            ]);
-
-            break;
-    }
+    $meta_description = _s('Search results for %s');
     $handler::setVar('pre_doctitle', $search->q . ' - ' . _s('Search'));
     $handler::setVar('meta_description', sprintf($meta_description, $search->q));
     $handler::setVar('search', $search->display);
     $handler::setVar('safe_html_search', $safe_html_search);
-    $handler::setVar('tabs', $tabs);
+    $handler::setVar('tabs', $listing->tabs());
     if ($handler::cond('content_manager')) {
         $handler::setVar('user_items_editor', false);
     }

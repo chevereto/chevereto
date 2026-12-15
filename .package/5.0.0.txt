@@ -1,0 +1,190 @@
+Chevereto 5.0.0 (2026-12-14)
+
+- Added "Powered by Chevereto" on email footers (when enabled)
+- Added /api/account route
+- Added /api/categories route
+- Added /api/categories/{id} route
+- Added /api/files route
+- Added /api/files/{id} route
+- Added /api/files/{id}/like route
+- Added /api/storage-apis route
+- Added /api/tags route
+- Added /api/tags/{id} route
+- Added /api/tools/email-test route
+- Added /api/tools/id-decode/{id} route
+- Added /api/tools/id-encode/{id} route
+- Added /api/tools/stats-totals-rebuild route
+- Added /api/tools/user/{username}/export route
+- Added /api/translations/{locale} route
+- Added /api/upload-storages route
+- Added /api/upload-storages/{id} route
+- Added /api/upload-storages/{id}/records/migrate route
+- Added /api/upload-storages/{id}/stats/rebuild route
+- Added /api/users/{id} route
+- Added /api/users/{id}/albums route
+- Added /api/users/{id}/api-key route
+- Added /api/users/{id}/api-key/{apiId} route
+- Added /api/users/{id}/authenticator-app route
+- Added /api/users/{id}/avatar route
+- Added /api/users/{id}/background route
+- Added /api/users/{id}/files route
+- Added /api/users/{id}/follow route
+- Added /api/users/{id}/followers route
+- Added /api/users/{id}/following route
+- Added /api/users/{id}/liked/albums route
+- Added /api/users/{id}/liked/files route
+- Added /api/users/{id}/password route
+- Added /api/users/{id}/search/albums route
+- Added /api/users/{id}/search/files route
+- Added /api/users/{id}/settings route
+- Added API rejection of requests from banned IP addresses
+- Added API session authentication (requires CSRF token)
+- Added caching to API key verification
+- Added caching to cookie login verification
+- Added CHEVERETO_ENABLE_HOMEPAGE_CUSTOM environment variable
+- Added CHEVERETO_ENABLE_NSFW_CONTROLS environment variable
+- Added CHEVERETO_ENABLE_USERS_CUSTOM environment variable
+- Added CHEVERETO_IMAGICK_MEMORY_LIMIT environment variable (default 1G)
+- Added cron job to purge expired confirmation tokens
+- Added dashboard palette preview page (/dashboard/palette-preview)
+- Added drag to resize control for the image viewer display (portrait orientation)
+- Added embed codes to the share modal on listings
+- Added input report validation on modal forms
+- Added instant search for dashboard settings (Ctrl/⌘ K)
+- Added keyboard shortcut for top bar search (/)
+- Added list item for album cover functionality
+- Added listing menu actions
+- Added MediaMetadata support to video playback
+- Added menu to the album page
+- Added menu to the image (file) page
+- Added option to display user manuals in the "About" menu
+- Added password hide/show toggle to login and signup forms
+- Added RFC 9457 Problem Details support
+- Added rich text editor for album, category, file and tag descriptions
+- Added schwager command for generating API spec
+- Added slideshow functionality for image listings
+- Added stop words validation for categories
+- Added strict typeset handling for settings
+- Added support for fine grained roles & permissions
+- Added support for JPEG XL (JXL) image format
+- Added support for libvips image processing library
+- Added support for routing middleware
+- Added support for Schwager API specification (API V5, Tenants API)
+- Added translation Bengali (bn)
+- Added translation Hindi (hi)
+- Added translation Urdu (ur)
+- Bumped minimum PHP version to 8.3
+- Fixed bug allowing users to forge site storage asset API IDs
+- Fixed bug on notifications for RTL display
+- Fixed bug on PUP.js auto-insert/close feature
+- Fixed bug with account activation links being able to re-activate non-pending (banned) accounts
+- Fixed bug with album image count when moving images from album
+- Fixed bug with album password being kept after changing album privacy
+- Fixed bug with album password being prefilled in the "Create album" form
+- Fixed bug with API not honoring the dashboard guest/user API toggles
+- Fixed bug with banned users being able to use their API key
+- Fixed bug with broken JS when managing following for a private user
+- Fixed bug with error logs including POST data when debug is disabled
+- Fixed bug with file tags being dropped when moving to another album
+- Fixed bug with image pages disclosing the owner name of private profiles (user stream album)
+- Fixed bug with language settings allowing disabled languages to be passed via forged request
+- Fixed bug with listings bypassing website private mode and disabled Explore
+- Fixed bug with login disclosing banned/unconfirmed account status without a valid password
+- Fixed bug with managers being able to ban administrators
+- Fixed bug with managers being able to ban other managers
+- Fixed bug with missing "Forgot password?" link on the login page
+- Fixed bug with missing display title on album embed codes
+- Fixed bug with mobile scroll lock after "Select all" & "Clear selection" actions
+- Fixed bug with multiple-file NSFW flagging not updating cache
+- Fixed bug with not working homepage user IDs when using "split" homepage style
+- Fixed bug with password change not requiring the current password
+- Fixed bug with removing a file from an album not updating album image count and cover
+- Fixed bug with resend activation disclosing the account email address
+- Fixed bug with RTL user profile avatar display
+- Fixed bug with temporary files left behind on avatar/background upload
+- Fixed bug with upload media type detection trusting the client provided MIME type
+- Fixed bug with user asset upload not filtering video files
+- Fixed bug with user profiles being accessible to guests on private websites when the root route isn't "user"
+- Fixed bug with users being able to follow private users
+- Fixed bug with video uploads stuck "loading" forever when the browser doesn't complete the preview seek (Safari)
+- Fixed personal mode "homepage" settings display/editing
+- Fixed safe_html non-string scalar handling
+- Fixed translation placeholders for "album"
+- Fixed user search input display
+- Fixed XSS on IP ban messages (ban page and dashboard)
+- Improved "Create album" button for user profile
+- Improved avatar/background filenames to avoid collisions
+- Improved base global font-size (16px)
+- Improved copy button behavior feedback
+- Improved display for login providers panel (grid display)
+- Improved display for user settings
+- Improved display global padding (16px)
+- Improved display of enabled languages in the dashboard
+- Improved escaping of image names in the album slice
+- Improved escaping of social login provider labels in account connection
+- Improved FFprobe error handling to log details instead of displaying them
+- Improved form select display (unified)
+- Improved menu labels display
+- Improved rounded corners for various UI elements
+- Improved share icon display
+- Improved tenants jobs:worker to log failed tenant jobs and continue with the next tenant
+- Improved tenants jobs:worker to retry listing tenants up to 3 times before exiting
+- Improved user profile design now with taller background
+- Moved "Random" functionality under the "Explore" menu
+- Removed 60 seconds timeout for tenants database:migrate per-tenant migration
+- Removed 60 seconds timeout for tenants jobs:worker per-tenant cron run
+- Removed custom logo editing for Free edition
+- Removed password strength meter bar and message
+- Removed support for Tinkerwell REPL
+- Removed video icon next to video duration on listings
+- Updated "Powered by Chevereto" footer to drop "media sharing software"
+- Updated "split" homepage style to fall back to "landing" when Explore is disabled and no homepage users are set
+- Updated API on private websites to only allow guests to reach /api/translations/{locale}
+- Updated canonical URL to drop trailing slash when query string is present
+- Updated CHEVERETO_IMAGE_FORMATS_AVAILABLE default to include JXL
+- Updated dashboard user editing now using the user idEncoded in the URL
+- Updated Font Awesome to version 7 (font icon pack)
+- Updated langs command to build the language cache with the new translator
+- Updated list item tools (select, share) to show on hover
+- Updated menu items with smaller icons (scaled to 0.8x)
+- Updated signup and account routes to don't expose existing usernames or emails
+- Updated tabs to text-only (no icons)
+- Updated top bar buttons to icon-only (no labels)
+- Updated translation Arabic (ar)
+- Updated translation Bahasa Indonesia (id)
+- Updated translation Bosnian (Bosnia and Herzegovina) (bs-BA)
+- Updated translation Bulgarian (bg-BG)
+- Updated translation Catalan (ca)
+- Updated translation Chinese (Simplified, China) (zh-CN)
+- Updated translation Chinese (Traditional, Taiwan) (zh-TW)
+- Updated translation Croatian (hr)
+- Updated translation Czech (cs)
+- Updated translation Danish (da)
+- Updated translation Dutch (nl)
+- Updated translation Estonian (Estonia) (et-EE)
+- Updated translation Finnish (fi)
+- Updated translation French (fr)
+- Updated translation German (de)
+- Updated translation German (Germany) (de-DE)
+- Updated translation Greek (el)
+- Updated translation Hebrew (he)
+- Updated translation Hungarian (hu)
+- Updated translation Italian (it)
+- Updated translation Japanese (ja)
+- Updated translation Korean (ko)
+- Updated translation Lithuanian (Lithuania) (lt-LT)
+- Updated translation Norwegian Bokmål (nb)
+- Updated translation Persian (fa)
+- Updated translation Polish (pl)
+- Updated translation Portuguese (Brazil) (pt-BR)
+- Updated translation Portuguese (pt)
+- Updated translation Romanian (ro)
+- Updated translation Russian (ru)
+- Updated translation Serbian (sr-RS)
+- Updated translation Slovak (sk)
+- Updated translation Spanish (es)
+- Updated translation Swedish (sv)
+- Updated translation Thai (th)
+- Updated translation Turkish (tr)
+- Updated translation Ukrainian (uk)
+- Updated translation Vietnamese (vi)

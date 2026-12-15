@@ -32,10 +32,6 @@ final class Cache
 
     public static function hash(string $message): string
     {
-        if (function_exists('sodium_crypto_generichash')) {
-            return bin2hex(sodium_crypto_generichash($message, '', 20));
-        }
-
-        return sha1($message);
+        return hash('xxh128', $message);
     }
 }

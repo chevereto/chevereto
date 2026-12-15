@@ -12,7 +12,10 @@
 namespace Chevereto\Legacy\G;
 
 use LogicException;
+use Throwable;
+use function Chevereto\Legacy\get_static_url;
 use function Chevereto\Legacy\headersNoCache;
+use function Chevereto\Vars\env;
 
 /**
  * INCLUDE TAGS
@@ -89,7 +92,42 @@ function include_theme_header()
 
 function require_theme_footer()
 {
-    require_theme_file('footer');
+    ob_start();
+
+    try {
+        require_theme_file('footer');
+        $footer = ob_get_clean();
+    } catch (Throwable $e) {
+        ob_end_clean();
+
+        throw $e;
+    }
+    if ((bool) (env()['CHEVERETO_ENABLE_FORCE_POWERED_BY_FOOTER'] ?? false)) {
+        $poweredBy = get_powered_by_footer();
+        if (! str_contains($footer, $poweredBy)) {
+            $bodyClose = strripos($footer, '</body>');
+            $footer = $bodyClose === false
+                ? $footer . $poweredBy
+                : substr_replace($footer, $poweredBy . "\n", $bodyClose, 0);
+        }
+    }
+    echo $footer;
+}
+
+function get_powered_by_footer(): string
+{
+    $poweredBy = <<<HTML
+    <div class="footer">
+        <div class="content-width">
+            <a href="https://chevereto.com" rel="generator" target="_blank">%s</a>
+        </div>
+    </div>
+    HTML;
+
+    return sprintf(
+        $poweredBy,
+        _s('Powered by %s', '<img src="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_SYSTEM . 'chevereto-blue.svg') . '" alt="Chevereto">')
+    );
 }
 
 /** @deprecate */
@@ -123,7 +161,7 @@ function get_theme_file_url($string)
  */
 
 // Returns the HTML input with the auth token
-function get_input_auth_token($name = 'auth_token')
+function get_input_csrf_token($name = 'csrf_token')
 {
     return '<input type="hidden" name="' . $name . '" value="' . Handler::getAuthToken() . '">';
 }

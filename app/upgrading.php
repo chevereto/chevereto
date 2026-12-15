@@ -88,7 +88,7 @@ if (! is_dir($workingDir)) {
     mkdir($workingDir, 0755, true);
 }
 if (! is_writable($workingDir)) {
-    abort('[!] Working dir is not writable', 500);
+    abort('[!] Working dir is not writable');
 }
 $envFile = __DIR__ . '/env.php';
 $env = [];
@@ -97,7 +97,7 @@ if (file_exists($envFile)) {
 }
 $env = array_merge(getCheveretoEnv(), $_SERVER, $env);
 if (($env['CHEVERETO_SERVICING'] ?? null) === 'docker') {
-    abort('[!] This feature is not available when using Docker', 403);
+    abort('[!] This feature is not available when using Docker');
 }
 if (! class_exists('ZipArchive')) {
     abort('[!] ZipArchive is not available');
@@ -113,6 +113,7 @@ $pathUrl = $parseUri['path'] ?? '';
 $rootUrl = rtrim(dirname($pathUrl), '/') . '/';
 $actions = ['download', 'extract'];
 $filePath = $workingDir . '/' . 'chevereto.zip';
+$action = '';
 if (PHP_SAPI === 'cli') {
     echo <<<LOGO
           __                        __
@@ -136,26 +137,26 @@ if (PHP_SAPI === 'cli') {
     $action = (string) ($_GET['action'] ?? '');
     $token = (string) ($_GET['token'] ?? '');
     if (! file_exists($lockUpgrading)) {
-        abort('[!] Upgrade is not expected', 403);
+        abort('[!] Upgrade is not expected');
     }
     $upgradeToken = file_get_contents($lockUpgrading);
     if ($upgradeToken === false) {
-        abort('[!] Invalid token file', 403);
+        abort('[!] Invalid token file');
     }
     if (! hash_equals($upgradeToken, $token)) {
-        abort('[!] Invalid token', 403);
+        abort('[!] Invalid token');
     }
     if (($env['CHEVERETO_CONTEXT'] ?? null) === 'saas') {
-        abort('[!] Self-upgrade is not allowed on SaaS context', 403);
+        abort('[!] Self-upgrade is not allowed on SaaS context');
     }
     if (! in_array($action, $actions, true)) {
-        abort('[!] Provide action=download or action=extract', 400);
+        abort('[!] Provide action=download or action=extract');
     }
 }
 $upgradeToken ??= time();
 if ($singleStep || $action === 'download') {
     if (file_exists($lockDownloading)) {
-        abort('[!] Downloading is already in progress', 400);
+        abort('[!] Downloading is already in progress');
     }
     logger('Lock downloading process');
     file_put_contents($lockDownloading, $upgradeToken);
@@ -173,7 +174,7 @@ if ($singleStep || $action === 'download') {
     } catch (Throwable $e) {
         logger('Unlock downloading process');
         unlink($lockDownloading);
-        abort($e->getMessage(), 400);
+        abort($e->getMessage());
     }
     logger($response->message);
     logger('Unlock downloading process');
@@ -190,10 +191,10 @@ if ($singleStep || $action === 'extract') {
         echo file_get_contents(LOGGER);
     }
     if (file_exists($lockExtracting)) {
-        abort('[!] Extracting is already in progress', 400);
+        abort('[!] Extracting is already in progress');
     }
     if (! file_exists($filePath)) {
-        abort('[!] Package not downloaded', 400);
+        abort('[!] Package not downloaded');
     }
     logger('Lock extracting process');
     file_put_contents($lockExtracting, $upgradeToken);
@@ -203,7 +204,7 @@ if ($singleStep || $action === 'extract') {
     } catch (Throwable $e) {
         logger('Unlock extracting process');
         unlink($lockExtracting);
-        abort($e->getMessage(), $e->getCode());
+        abort($e->getMessage());
     }
     logger($response->message);
     unlink($filePath);
@@ -319,6 +320,8 @@ function getFormatBytes($bytes, int $round = 1): string
             return "{$size} {$v}";
         }
     }
+
+    return '';
 }
 
 function getBytesToMb($bytes, int $round = 2): float

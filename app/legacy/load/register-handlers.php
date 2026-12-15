@@ -113,7 +113,7 @@ set_exception_handler(function (Throwable $throwable) {
                 <p>This error has been logged with ID {$incidentId}. To diagnose the issue:</p>
                 <ol>
                     <li>Check your server error logs for this ID</li>
-                    <li>Review the <a href="https://v4-docs.chevereto.com/developer/how-to/debug" target="_blank">debugging guide</a> in the documentation</li>
+                    <li>Review the <a href="https://v5-docs.chevereto.com/developer/how-to/debug" target="_blank">debugging guide</a> in the documentation</li>
                     <li>Need help? Check our <a href="https://chevereto.com/support" target="_blank">support</a> alternatives</li>
                 </ol>
                 HTML;
@@ -143,6 +143,7 @@ set_exception_handler(function (Throwable $throwable) {
         $internalHandler = $internalHandler->withPutExtra('Method', $method);
         $extra .= xrDebugExtraSection('URI', $uri);
         $extra .= xrDebugExtraSection('Method', $method);
+        $logHandler = $internalHandler;
         $parameters = [
             'POST' => post(),
             'GET' => get(),
@@ -166,22 +167,26 @@ set_exception_handler(function (Throwable $throwable) {
         writers()->output()
             ->write($docPublic->__toString() . "\n");
     }
-    $internalHandler ??= $publicHandler;
-    if ($parameters !== []) {
+    $logHandler ??= $publicHandler;
+    $logParameters = $parameters;
+    if (($doDebug ?? false) === false) {
+        unset($logParameters['POST']);
+    }
+    if ($logParameters !== []) {
         $parametersPlain = (new VarDump(
             new PlainFormat(),
             new HeadlessPlainOutput()
         ))
-            ->withVariables(...$parameters)
+            ->withVariables(...$logParameters)
             ->export();
-        $internalHandler = $internalHandler
+        $logHandler = $logHandler
             ->withPutExtra('Parameters', $parametersPlain);
         if (! isset($parametersHtml)) {
             $extra .= xrDebugExtraSection('Parameters', $parametersPlain);
         }
     }
     // TODO: Investigate why `docker log-error` doesn't show the log with the ID and extra sections. It shows generic handling.
-    $docLogs = new PlainDocument($internalHandler);
+    $docLogs = new PlainDocument($logHandler);
     $logMessage = '[' . $publicHandler->id() . '] '
         . $docLogs->__toString()
         . "\n\n";

@@ -21,10 +21,10 @@
 
 use Chevereto\Legacy\Classes\Akismet;
 use Chevereto\Legacy\Classes\ApiKey;
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\Classes\Upload;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\decodeID;
 use function Chevereto\Legacy\encodeID;
@@ -69,23 +69,32 @@ return function (Handler $handler) {
         }
         $verify = ApiKey::verify($key);
         if ($verify === []) {
-            if (! (bool) env()['CHEVERETO_ENABLE_API_GUEST']) {
+            if (! (bool) env()['CHEVERETO_ENABLE_API_GUEST']
+                || ! getSetting('enable_api_guest')
+            ) {
                 throw new Exception('Invalid API key.', 100);
             }
             $apiV1Key = (string) (getSetting('api_v1_key') ?? '');
             if ($apiV1Key === '') {
-                throw new Exception("API V1 public key can't be null. Go to /dashboard and set the Guest API key.", 0);
+                throw new Exception("Guest API key can't be null. Go to /dashboard and set the Guest API key.", 0);
             }
             if (! hash_equals($apiV1Key, $key)) {
                 throw new Exception('Invalid API key.', 100);
             }
         } else {
-            $user = User::getSingle($verify['user_id']);
+            if (! (bool) env()['CHEVERETO_ENABLE_API_USER']
+                || ! getSetting('enable_api_user')
+            ) {
+                throw new Exception('API key usage is currently disabled', 403);
+            }
+            $user = UserService::getSingle($verify['user_id']);
+            if (($user['status'] ?? null) !== 'valid') {
+                throw new Exception('User account is not active.', 403);
+            }
         }
         $isAdmin = boolval(($user['is_admin'] ?? false));
         $upload_enabled = $isAdmin ?: getSetting('enable_uploads');
         $upload_allowed = $upload_enabled;
-        // vdd(allowed: $upload_allowed, enabled: $upload_enabled);
         if ($user === []) {
             if (! getSetting('guest_uploads')
                 || getSetting('website_privacy_mode') === 'private'
@@ -220,17 +229,18 @@ return function (Handler $handler) {
             );
         }
         $type = is_string($source) ? 'url' : 'file';
-        $uploadToWebsite = Image::uploadToWebsite($type, $source, $user, $params, isFiles: $isFiles);
+        $uploadToWebsite = ImageService::uploadToWebsite($type, $source, $user, $params, isFiles: $isFiles);
         $uploaded_id = intval($uploadToWebsite[0]);
-        $image = Image::formatArray(Image::getById($uploaded_id), true);
-        $image['delete_url'] = Image::getDeleteUrl(
+        $image = ImageService::formatArray(ImageService::getById($uploaded_id), true);
+        $image['delete_url'] = ImageService::getDeleteUrl(
             type: $image['type'],
             idEncoded: encodeID($uploaded_id),
             password: $uploadToWebsite[1]
         );
         unset($image['user'], $image['album']);
+        $image = ImageService::formatArrayApiV1($image);
         if (! $image['is_approved']) {
-            unset($image['image']['url'], $image['thumb']['url'], $image['medium']['url'], $image['url'], $image['display_url']);
+            unset($image['image']['url'], $image['thumb']['url'], $image['medium']['url'], $image['url'], $image['display']['url']);
         }
         $json_array = [];
         $json_array['status_code'] = 200;

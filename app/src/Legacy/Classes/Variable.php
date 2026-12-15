@@ -130,7 +130,6 @@ class Variable
         }
         $type = getType($value);
         $value = static::getValueAsString($type, $value);
-        // Persist encrypted, cache plaintext (as constructor/fetchRow do)
         $stored = hasEncryption() && in_array($name, static::ENCRYPTED_NAMES)
             ? encodeEncrypt($value)
             : $value;
@@ -164,7 +163,6 @@ class Variable
                 throw $e;
             }
         }
-        // Unchanged value reports 0 rows, still refresh a stale cache
         if ($persisted
             && (static::$variables[$name] ?? null) !== static::getTyped($value, $type)
         ) {

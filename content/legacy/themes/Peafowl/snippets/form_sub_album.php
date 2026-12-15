@@ -13,19 +13,19 @@ if (!defined('ACCESS') || !ACCESS) {
 	<?php
         $label = 'form-album-name';
     ?>
-    <label for="<?php echo $label; ?>"><?php _se('Name'); ?></label>
-    <input type="text" name="<?php echo $label; ?>" class="text-input" value="" placeholder="<?php _se('Unnamed %s', _n('album', 'albums', 1)); ?>" maxlength="<?php echo Settings::ALBUM_NAME_MAX_LENGTH; ?>" required autocomplete="off">
+    <label for="<?php echo $label; ?>"><?php echo _s('Name'); ?></label>
+    <input type="text" name="<?php echo $label; ?>" class="text-input" value="" placeholder="<?php echo _s('Unnamed %s', _n('album', 'albums', 1)); ?>" maxlength="<?php echo Settings::ALBUM_NAME_MAX_LENGTH; ?>" required autocomplete="off">
 </div>
 <div class="input-label">
-	<label for="form-album-description"><?php _se('Description'); ?> <span class="optional"><?php _se('optional'); ?></span></label>
-	<textarea id="form-album-description" name="form-album-description" class="text-input no-resize" placeholder="<?php _se('Brief description of this %s', _n('album', 'albums', 1)); ?>"></textarea>
+	<label for="form-album-description"><?php echo _s('Description'); ?> <span class="optional"><?php echo _s('optional'); ?></span></label>
+	<textarea id="form-album-description" name="form-album-description" class="text-input no-resize" data-rich-text placeholder="<?php echo _s('Brief description of this %s', _n('album', 'albums', 1)); ?>"></textarea>
 </div>
 <?php if (getSetting('website_privacy_mode') == 'public' or (getSetting('website_privacy_mode') == 'private' and getSetting('website_content_privacy_mode') == 'default')) {
         ?>
 <div class="input-label overflow-auto">
     <div class="c8 grid-columns">
-		<label for="form-privacy"><?php _se('Privacy'); ?></label>
-		<select name="form-privacy" id="form-privacy" class="text-input" data-combo="form-privacy-combo" rel="template-tooltip" data-tiptip="right" data-title="<?php _se('Who can view this content'); ?>">
+		<label for="form-privacy"><?php echo _s('Privacy'); ?></label>
+		<select name="form-privacy" id="form-privacy" class="text-input" data-combo="form-privacy-combo" rel="template-tooltip" data-tiptip="right" data-title="<?php echo _s('Who can view this content'); ?>">
 			<?php
                 $permissions = [
                     'public' => ['label' => _s('Public')],
@@ -46,8 +46,8 @@ if (!defined('ACCESS') || !ACCESS) {
 	<div data-combo-value="password" class="switch-combo soft-hidden">
 		<div class="input-label overflow-auto">
 			<div class="c8 grid-columns">
-				<label for="form-album-password"><?php _se('Password'); ?></label>
-				<input type="password" name="form-album-password" class="text-input" value="" placeholder="<?php _se('Set password'); ?>">
+				<label for="form-album-password"><?php echo _s('Password'); ?></label>
+				<input type="password" name="form-album-password" class="text-input" value="" placeholder="<?php echo _s('Set password'); ?>">
 			</div>
 		</div>
 	</div>

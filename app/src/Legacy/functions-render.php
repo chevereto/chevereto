@@ -12,10 +12,10 @@
 namespace Chevereto\Legacy;
 
 use Chevereto\Config\Config;
-use Chevereto\Legacy\Classes\Album;
+use Chevereto\Legacy\Classes\AlbumService;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use LogicException;
 use Throwable;
@@ -29,12 +29,14 @@ use function Chevereto\Legacy\G\get_base_url;
 use function Chevereto\Legacy\G\get_public_url;
 use function Chevereto\Legacy\G\get_route_name;
 use function Chevereto\Legacy\G\get_set_status_header_desc;
+use function Chevereto\Legacy\G\is_route;
 use function Chevereto\Legacy\G\json_document_output;
 use function Chevereto\Legacy\G\json_prepare;
 use function Chevereto\Legacy\G\require_theme_file;
 use function Chevereto\Legacy\G\safe_html;
 use function Chevereto\Legacy\G\sanitize_path_slashes;
 use function Chevereto\Legacy\G\set_status_header;
+use function Chevereto\Legacy\G\truncate;
 use function Chevereto\Legacy\G\url_to_relative;
 use function Chevereto\Vars\cookie;
 use function Chevereto\Vars\env;
@@ -88,6 +90,7 @@ function get_static_url($filepath, $options = [])
     $return = absolute_to_url($filepath, $url);
     if ($options['versionize']) {
         $return = versionize_src($return);
+        // $return .= '&v=' . rand();
     }
 
     return $return;
@@ -158,13 +161,14 @@ function get_checkbox_html($options = [])
         'value_unchecked' => 0,
         'label' => $options['name'],
         'checked' => false,
+        'attr' => '',
     ], $options);
     $tooltip = isset($options['tooltip']) ? (' rel="tooltip" title="' . $options['tooltip'] . '"') : null;
 
     return '<div class="checkbox-label">' . "\n" .
         '	<label for="' . $options['name'] . '"' . $tooltip . '>' . "\n" .
         '		<input type="hidden" name="' . $options['name'] . '" value="' . $options['value_unchecked'] . '">' . "\n" .
-        '		<input type="checkbox" name="' . $options['name'] . '" id="' . $options['name'] . '" ' . ((bool) $options['checked'] ? ' checked' : null) . ' value="' . $options['value_checked'] . '">' . $options['label'] . "\n" .
+        '		<input type="checkbox" name="' . $options['name'] . '" id="' . $options['name'] . '" ' . ((bool) $options['checked'] ? ' checked' : null) . ' value="' . $options['value_checked'] . '"' . $options['attr'] . '>' . $options['label'] . "\n" .
         '	</label>' . "\n" .
         '</div>';
 }
@@ -343,12 +347,28 @@ function get_share_links(array $share_element = [])
     return $return;
 }
 
+/**
+ * Rich text editor (Quill) is used for descriptions/bio, which are only editable
+ * by logged users or when uploading (guests included).
+ */
+function is_rich_text_editor_needed(): bool
+{
+    return Login::isLoggedUser()
+        || (
+            Handler::cond('upload_allowed')
+            && (getSetting('upload_gui') == 'js' || is_route('upload'))
+        );
+}
+
 function include_peafowl_head()
 {
     echo '<meta name="generator" content="Chevereto 4">' . "\n" .
         '<link rel="stylesheet" href="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB . 'peafowl.min.css') . '">' . "\n" .
         '<link rel="stylesheet" href="' . get_theme_file_url('style.min.css') . '">' . "\n\n" .
-        '<link rel="stylesheet" href="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB . 'font-awesome-6/css/all.min.css') . '">' . "\n" .
+        '<link rel="stylesheet" href="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB . 'font-awesome-7/css/all.min.css') . '">' . "\n" .
+        (is_rich_text_editor_needed()
+            ? '<link rel="stylesheet" href="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB . 'js/quill.snow.css') . '">' . "\n"
+            : '') .
         '<script data-cfasync="false">document.documentElement.className += " js"; var devices = ["phone", "phablet", "tablet", "laptop", "desktop", "largescreen"], window_to_device = function () { for (var e = [480, 768, 992, 1200, 1880, 2180], t = [], n = "", d = document.documentElement.clientWidth || document.getElementsByTagName("body")[0].clientWidth || window.innerWidth, c = 0; c < devices.length; ++c)d >= e[c] && t.push(devices[c]); for (0 == t.length && t.push(devices[0]), n = t[t.length - 1], c = 0; c < devices.length; ++c)document.documentElement.className = document.documentElement.className.replace(devices[c], ""), c == devices.length - 1 && (document.documentElement.className += " " + n), document.documentElement.className = document.documentElement.className.replace(/\s+/g, " "); if ("laptop" == n || "desktop" == n) { var o = document.getElementById("pop-box-mask"); null !== o && o.parentNode.removeChild(o) } }; window_to_device(), window.onresize = window_to_device;</script>' . "\n\n";
     if (Handler::cond('captcha_needed') && getSetting('captcha_api') == '3') {
         echo '<script src="https://www.recaptcha.net/recaptcha/api.js?render=' . getSetting('captcha_sitekey') . '"></script>';
@@ -381,9 +401,11 @@ function include_peafowl_foot()
     foreach ($resources as $k => &$v) {
         $v = get_static_url($v);
     }
-    $echo = [
-        '<script defer data-cfasync="false" src="' . $resources['chevereto'] . '" id="chevereto-js"></script>',
-    ];
+    $echo = [];
+    if (is_rich_text_editor_needed()) {
+        $echo[] = '<script defer data-cfasync="false" src="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB . 'js/quill.js') . '"></script>';
+    }
+    $echo[] = '<script defer data-cfasync="false" src="' . $resources['chevereto'] . '" id="chevereto-js"></script>';
     if (Handler::cond('captcha_needed')) {
         $script = match (getSetting('captcha_api')) {
             '2', 'hcaptcha' => <<<JS
@@ -451,17 +473,19 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
     };
 
     if ($stock_tpl === 'USER') {
-        if ($item['is_private'] == 1) {
+        if ($item['is_private']) {
             if ($isRequesterAdmin || $isRequesterManager) {
                 $item['name'] = '🔒 ' . $item['name'];
             } else {
                 unset($item);
-                $item = User::getPrivate();
+                $item = UserService::getPrivate();
             }
         }
     } else {
-        if (array_key_exists('user', $item)) {
-            User::fill($item['user']);
+        if (array_key_exists('user', $item)
+            && ($item['user']['url'] ?? null) === null
+        ) {
+            UserService::fill($item['user']);
         }
     }
     if (in_array($stock_tpl, ['IMAGE', 'ALBUM'], true)) {
@@ -474,7 +498,7 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
     $play_gif = false;
     if ($stock_tpl === 'IMAGE') {
         if ($item['is_animated']) {
-            $play_gif = $item['display_url'] !== $item['url'];
+            $play_gif = $item['display']['url'] !== $item['url'];
         }
     } else {
         $play_gif = (bool) ($item['images_slice'][0]['is_animated'] ?? false);
@@ -483,7 +507,7 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
         $conditional_replaces['tpl_list_item/item_image_play_gif'] = null;
     }
     $fill_tpl = $tpl;
-    if ($stock_tpl === 'ALBUM' && $isRequesterAdmin === false && $item['privacy'] === 'password' && ! ($item['user']['id'] && $item['user']['id'] === ($requester['id'] ?? null)) && Album::checkSessionPassword($item) === false) {
+    if ($stock_tpl === 'ALBUM' && $isRequesterAdmin === false && $item['privacy'] === 'password' && ! ($item['user']['id'] && $item['user']['id'] === ($requester['id'] ?? null)) && AlbumService::checkSessionPassword($item) === false) {
         $fill_tpl = 'album_password';
     }
     $filled_template = $template["tpl_list_item/{$fill_tpl}"];
@@ -494,12 +518,12 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
         $conditional_replaces['tpl_list_item/item_share'] = null;
     }
     if (isset($item['user'])
-        && ($item['user']['is_private'] ?? 0) == 1
+        && ($item['user']['is_private'] ?? false)
         && ! $isRequesterAdmin
         && $item['user']['id'] != ($requester['id'] ?? null)
     ) {
         unset($item['user']);
-        $item['user'] = User::getPrivate();
+        $item['user'] = UserService::getPrivate();
         $conditional_replaces['tpl_list_item/image_description_owner'] = null;
         $conditional_replaces['tpl_list_item/image_description_user'] = null;
         $conditional_replaces['tpl_list_item/image_description_guest'] = null;
@@ -507,7 +531,7 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
         $conditional_replaces['tpl_list_item/image_description_private'] = null;
     }
     if (isset($item['user'])
-        && ($item['user']['is_private'] ?? 0) == 1
+        && ($item['user']['is_private'] ?? false)
         && ($isRequesterAdmin || ($requester['is_manager'] ?? false))
     ) {
         $item['user']['name'] = '🔒 ' . $item['user']['name'];
@@ -515,7 +539,7 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
     $conditional_replaces[! isset($item['user'], $item['user']['id']) ? 'tpl_list_item/image_description_user' : 'tpl_list_item/image_description_guest'] = null;
     $conditional_replaces[! isset($item['user'], $item['user']['avatar']) ? 'tpl_list_item/image_description_user_avatar' : 'tpl_list_item/image_description_user_no_avatar'] = null;
     if ($stock_tpl === 'IMAGE') {
-        $hasImageCover = isset($item['file_resource']['chain']['image']);
+        $hasImageCover = isset($item['file_resource']['chain']['file']);
         $conditional_replaces['tpl_list_item/item_cover_type'] = $hasImageCover ? '--media' : '--bodyEmpty';
         $conditional_replaces['tpl_list_item/' . (! $hasImageCover ? 'image_cover_image' : 'image_cover_empty')] = null;
     }
@@ -621,29 +645,29 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
     $object = array_filter_array(
         $item,
         [
-            'id_encoded',
-            'image',
-            'medium',
-            'thumb',
-            'name',
-            'title',
-            'display_url',
-            'display_title',
+            'display',
             'extension',
             'filename',
             'height',
             'how_long_ago',
-            'size_formatted',
-            'url',
+            'id_encoded',
+            'file',
+            'is_360',
+            'medium',
+            'frame',
+            'name',
             'path_viewer',
-            'url_viewer',
+            'size_formatted',
+            'tags_string',
+            'tags',
+            'thumb',
+            'title',
+            'type',
             'url_frame',
             'url_short',
+            'url_viewer',
+            'url',
             'width',
-            'is_360',
-            'type',
-            'tags',
-            'tags_string',
         ]
     );
     if (isset($item['user'])) {
@@ -652,16 +676,29 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
             $object['user'][$k] = $item['user'][$k] ?? '';
         }
     }
-    if (isset($item['album'])) {
-        $object['album'] = [
-            'cta_html' => $item['album']['cta_html'] ?? '',
-        ];
-    }
+    $object['album'] = [
+        'cta_html' => $item['album']['cta_html'] ?? '',
+    ];
     $replacements['DATA_OBJECT'] = "data-object='"
         . rawurlencode(json_encode(G\array_utf8encode($object)))
         . "'";
     if ($stock_tpl === 'IMAGE') {
         $replacements['SIZE_TYPE'] = getSetting('theme_image_listing_sizing') . '-size';
+        $hasAlbum = isset($item['album']['id_encoded']);
+        if (! $hasAlbum) {
+            $streamName = isset($item['user']['username'])
+                ? UserService::getStreamName($item['user']['username'])
+                : '';
+            $replacements['IMAGE_ALBUM_ID_ENCODED'] = '';
+            $replacements['IMAGE_ALBUM_PRIVACY'] = 'public';
+            $replacements['IMAGE_ALBUM_URL'] = $item['user']['url'] ?? '';
+            $replacements['IMAGE_ALBUM_NAME_TRUNCATED'] = truncate($streamName, 28);
+        }
+        $replacements['IMAGE_ALBUM_COVER_CLASS'] = $hasAlbum ? '' : 'hidden';
+        $replacements['IMAGE_IS_ALBUM_COVER'] = (int) (
+            $hasAlbum
+            && ($item['album']['cover_id_encoded'] ?? null) === $item['id_encoded']
+        );
     }
     $replacements['IMG_LOADING_ATTRIBUTE'] = $pos > 5
         ? 'lazy'
@@ -1178,7 +1215,7 @@ function badgePaid(string $edition): string
         return '';
     }
 
-    return sprintf('<span class="badge badge--paid"><i class="fa-solid fa-dollar-sign"></i> %s</span>', $edition);
+    return sprintf('<span class="badge badge--paid">%s</span>', $edition);
 }
 
 function linkPaid(string $edition): ?string
@@ -1193,17 +1230,27 @@ function linkPaid(string $edition): ?string
     return 'https://chevereto.com/pricing';
 }
 
-function inputDisabledPaid(string $edition): string
+function tooltipPaid(string $edition): string
 {
     if (in_array($edition, editionCombo()[env()['CHEVERETO_EDITION']], true)) {
         return '';
     }
 
-    return ' disabled="disabled" title="'
+    return ' title="'
         . _s('This is a paid feature (%s edition)', $edition)
         . '"'
         . ' rel="tooltip"'
         . ' data-tiptip="right"';
+}
+
+function inputDisabledPaid(string $edition): string
+{
+    $tooltip = tooltipPaid($edition);
+    if ($tooltip === '') {
+        return '';
+    }
+
+    return ' disabled="disabled"' . $tooltip;
 }
 
 function getIpButtonsArray(array $bannedIp, string $ip): array

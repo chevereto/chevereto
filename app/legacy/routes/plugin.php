@@ -10,6 +10,7 @@
  */
 
 use Chevereto\Legacy\Classes\Login;
+use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\get_global;
 use function Chevereto\Legacy\G\get_public_url;
@@ -18,6 +19,11 @@ use function Chevereto\Legacy\G\str_replace_first;
 use function Chevereto\Legacy\getSetting;
 
 return function (Handler $handler) {
+    if (Settings::isEnvRestricted('enable_plugin_route')) {
+        $handler->issueError(404);
+
+        return;
+    }
     if (! getSetting('enable_plugin_route') && ! Login::isAdmin()) {
         $handler->issueError(404);
 

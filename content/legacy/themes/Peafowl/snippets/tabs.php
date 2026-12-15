@@ -18,7 +18,7 @@ foreach ($tabs as $tab) {
     }
 }
 ?><div class="phone-display-inline-block phablet-display-inline-block hidden tab-menu --hide" data-action="tab-menu">
-    <span class="btn-icon <?php echo $current['icon'] ?? ''; ?>" data-content="tab-icon"></span><span class="btn-text" data-content="current-tab-label"><?php echo $current["label"] ?? ''; ?></span><span class="tab-menu--hide btn-icon fas fa-angle-down"></span><span class="tab-menu--show btn-icon fas fa-angle-up"></span>
+    <span class="btn-text" data-content="current-tab-label"><?php echo $current["label"] ?? ''; ?></span><span class="tab-menu--hide btn-icon fas fa-angle-down"></span><span class="tab-menu--show btn-icon fas fa-angle-up"></span>
 </div>
 <div class="content-tabs-container content-tabs-container--mobile phone-display-block phablet-display-block">
     <div class="content-tabs-shade phone-show phablet-show hidden"></div>
@@ -36,8 +36,8 @@ foreach ($tabs as $tab) {
                         '<a ',
                         isset($tab['id']) ? ('id="' . $tab['id'] . '-link" data-tab="' . $tab["id"] . '" ') : '',
                         'href="' . ($tab['url'] ?? '') . '">',
-                        '<span class="btn-icon ' . ($tab['icon'] ?? '') . '"></span>',
-                        '<span class="btn-text">' . $tab["label"] . '</span>',
+                        // '<span class="btn-icon ' . ($tab['icon'] ?? '') . '"></span>',
+                        '<span>' . $tab["label"] . '</span>',
                         '</a></li>' . "\n"
                     ];
                     echo implode('', $echo);

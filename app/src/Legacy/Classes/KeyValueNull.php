@@ -11,8 +11,10 @@
 
 namespace Chevereto\Legacy\Classes;
 
+use BackedEnum;
 use BadMethodCallException;
 use Redis;
+use Stringable;
 
 class KeyValueNull implements KeyValueInterface
 {
@@ -51,8 +53,17 @@ class KeyValueNull implements KeyValueInterface
         return [];
     }
 
-    public function getKey(string $key): string
+    public function getKey(string|int|Stringable|BackedEnum ...$key): string
     {
-        return $this->prefix . $key;
+        $parts = array_map(
+            static fn ($k): string => match (true) {
+                $k instanceof BackedEnum => (string) $k->value,
+                $k instanceof Stringable => (string) $k,
+                default => (string) $k,
+            },
+            $key
+        );
+
+        return $this->prefix . implode(':', $parts);
     }
 }

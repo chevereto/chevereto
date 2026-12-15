@@ -375,7 +375,7 @@
                         : document.querySelector(".quickReplyContent textarea");
                 }
             },
-            "quill": {
+            quill: {
                 settings: {
                     autoInsert: "html-embed-medium",
                     html:
@@ -874,7 +874,7 @@
         postSettings: function (id) {
             this.popups[id].window.postMessage(
                 { id: id, settings: this.settings },
-                this.settings.url
+                this.originUrl
             );
         },
         liveBind: function (qs, et, c) {
@@ -925,7 +925,7 @@
                         ? srcEl.dataset[key]
                         : this.defaultSettings[key];
                 if (value === "1" || value === "0") {
-                    value = value == "true";
+                    value = value === "1";
                 }
                 if (
                     typeof value == "string" &&
@@ -1037,9 +1037,10 @@
             }
             var parser = document.createElement("a");
             parser.href = this.settings.url;
+            this.originUrl = parser.protocol + "//" + parser.host;
             this.originUrlPattern =
                 "^" +
-                (parser.protocol + "//" + parser.hostname)
+                (parser.protocol + "//" + parser.host)
                     .replace(/\./g, "\\.")
                     .replace(/\//g, "\\/") +
                 "$";

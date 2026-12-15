@@ -1,0 +1,449 @@
+api: chevereto-tenants-api
+name: 'Chevereto Tenants API'
+version: 5.0.0
+securitySchemes:
+  apiKey:
+    type: apiKey
+    description: 'Tenants API key'
+    name: X-API-Key
+    in: header
+  signature:
+    type: apiKey
+    description: 'Hex-encoded HMAC-SHA256 of the raw request body. See https://v5-docs.chevereto.com/api/tenants/signing'
+    name: X-Signature
+    in: header
+paths:
+  /_/api/auth/verify:
+    name: /_/api/auth/verify
+    regex: /_/api/auth/verify
+    endpoints:
+      POST:
+        description: 'Verify Tenants API authentication.'
+        responses:
+          200:
+            - context: TenantsAuthVerifyPost
+              headers:
+                - 'Content-Type: application/json'
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+  /_/api/config/traefik:
+    name: /_/api/config/traefik
+    regex: /_/api/config/traefik
+    endpoints:
+      GET:
+        description: 'Get the Traefik configuration for all tenants.'
+        responses:
+          200:
+            - context: TenantsConfigTraefikGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: string
+          400:
+            - context: TenantsApiKeyAuthorization
+          401:
+            - context: TenantsApiKeyAuthorization
+          403:
+            - context: 'RestrictIpAccess allow:array'
+  /_/api/tenants:
+    name: /_/api/tenants
+    regex: /_/api/tenants
+    endpoints:
+      GET:
+        description: 'List all tenants.'
+        responses:
+          200:
+            - context: TenantsGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: iterable
+                parameters:
+                  K:
+                    type: int
+                  V:
+                    type: 'array#map'
+                    parameters:
+                      id:
+                        type: string
+                      hostname:
+                        type: string
+                      is_enabled:
+                        type: bool
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      plan_id:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+                      limits:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: 'array#map'
+                      env:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: 'array#map'
+                      stats:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: 'array#map'
+                      last_job_at:
+                        type: union
+                        parameters:
+                          - type: 'null'
+                          - type: string
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+      POST:
+        description: 'Create a tenant.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              id:
+                type: string
+                regex: '^[A-Za-z0-9]{1,16}+$'
+              hostname:
+                type: string
+                regex: '^.{0,253}$'
+              is_enabled:
+                type: bool
+              plan_id:
+                required: false
+                type: string
+              limits:
+                required: false
+                type: 'array#map'
+              env:
+                required: false
+                type: 'array#map'
+        responses:
+          201:
+            - context: TenantsPost
+              headers:
+                - 'Content-Type: application/json'
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+            - context: TenantsPost
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          409:
+            - context: TenantsPost
+  /_/api/tenants-plans:
+    name: /_/api/tenants-plans
+    regex: /_/api/tenants-plans
+    endpoints:
+      GET:
+        description: 'List all tenant plans.'
+        responses:
+          200:
+            - context: TenantsPlansGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+      POST:
+        description: 'Create a tenant plan.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              id:
+                type: string
+              limits:
+                required: false
+                type: 'array#map'
+              env:
+                required: false
+                type: 'array#map'
+        responses:
+          201:
+            - context: TenantsPlansPost
+              headers:
+                - 'Content-Type: application/json'
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+            - context: TenantsPlansPost
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          409:
+            - context: TenantsPlansPost
+  '/_/api/tenants-plans/{id}':
+    name: '/_/api/tenants-plans/{id}'
+    regex: '^(?|/_/api/tenants\-plans/([^/]+))$'
+    variables:
+      id:
+        regex: '[^/]+'
+    endpoints:
+      DELETE:
+        description: 'Delete a tenant plan.'
+        responses:
+          204:
+            - context: TenantPlanDelete
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          404:
+            - context: TenantPlanDelete
+      GET:
+        description: 'Get a tenant plan.'
+        responses:
+          200:
+            - context: TenantPlanGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          404:
+            - context: TenantPlanGet
+      PATCH:
+        description: 'Update a tenant plan.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              limits:
+                required: false
+                type: 'array#map'
+              env:
+                required: false
+                type: 'array#map'
+        responses:
+          204:
+            - context: TenantPlanPatch
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          404:
+            - context: TenantPlanPatch
+  '/_/api/tenants/{id}':
+    name: '/_/api/tenants/{id}'
+    regex: '^(?|/_/api/tenants/([A-Za-z0-9]{1,16}+))$'
+    variables:
+      id:
+        regex: '[A-Za-z0-9]{1,16}+'
+    endpoints:
+      DELETE:
+        description: 'Delete a tenant.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              drop_tables:
+                required: false
+                type: bool
+        responses:
+          204:
+            - context: TenantDelete
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          404:
+            - context: TenantDelete
+      GET:
+        description: 'Get a tenant.'
+        responses:
+          200:
+            - context: TenantGet
+              headers:
+                - 'Content-Type: application/json'
+              body:
+                type: 'array#map'
+                parameters:
+                  id:
+                    type: string
+                  hostname:
+                    type: string
+                  is_enabled:
+                    type: bool
+                  created_at:
+                    type: string
+                  updated_at:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  plan_id:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+                  limits:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                  env:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                  stats:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: 'array#map'
+                  last_job_at:
+                    type: union
+                    parameters:
+                      - type: 'null'
+                      - type: string
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          404:
+            - context: TenantGet
+      PATCH:
+        description: 'Update a tenant.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              hostname:
+                required: false
+                type: string
+                regex: '^.{0,253}$'
+              is_enabled:
+                required: false
+                type: bool
+              plan_id:
+                required: false
+                type: string
+              limits:
+                required: false
+                type: 'array#map'
+              env:
+                required: false
+                type: 'array#map'
+        responses:
+          204:
+            - context: TenantPatch
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+            - context: TenantPatch
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          404:
+            - context: TenantPatch
+          409:
+            - context: TenantPatch
+  '/_/api/tenants/{id}/install':
+    name: '/_/api/tenants/{id}/install'
+    regex: '^(?|/_/api/tenants/([A-Za-z0-9]{1,16}+)/install)$'
+    variables:
+      id:
+        regex: '[A-Za-z0-9]{1,16}+'
+    endpoints:
+      POST:
+        description: 'Install Chevereto for a tenant.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              username:
+                type: string
+                regex: '^^[\w]{3,16}$$'
+              email:
+                type: string
+                regex: '^.+\@{1}.+$'
+              password:
+                type: string
+                regex: '^^.{6,128}$$'
+        responses:
+          201:
+            - context: TenantInstallPost
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          404:
+            - context: TenantInstallPost
+          409:
+            - context: TenantInstallPost
+          500:
+            - context: TenantInstallPost
+  '/_/api/tenants/{id}/user-password-reset':
+    name: '/_/api/tenants/{id}/user-password-reset'
+    regex: '^(?|/_/api/tenants/([A-Za-z0-9]{1,16}+)/user\-password\-reset)$'
+    variables:
+      id:
+        regex: '[A-Za-z0-9]{1,16}+'
+    endpoints:
+      PATCH:
+        description: 'Reset the password of a user within a tenant.'
+        request:
+          body:
+            type: 'array#map'
+            parameters:
+              username:
+                type: string
+                regex: '^^[\w]{3,16}$$'
+              password:
+                required: false
+                type: string
+                regex: '^^.{6,128}$$'
+        responses:
+          200:
+            - context: TenantUserPasswordResetPatch
+              body:
+                type: string
+          400:
+            - context: 'SignedRequest secret:<redacted>'
+          401:
+            - context: 'SignedRequest secret:<redacted>'
+          403:
+            - context: 'RestrictIpAccess allow:array'
+          404:
+            - context: TenantUserPasswordResetPatch
+          500:
+            - context: TenantUserPasswordResetPatch

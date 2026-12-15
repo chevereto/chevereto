@@ -12,39 +12,39 @@
 use Chevereto\Legacy\Classes\Akismet;
 use Chevereto\Legacy\Classes\ApiKey;
 use Chevereto\Legacy\Classes\Confirmation;
-use Chevereto\Legacy\Classes\DB;
-use Chevereto\Legacy\Classes\Image;
-use Chevereto\Legacy\Classes\IpBan;
+use Chevereto\Legacy\Classes\ImageService;
+use Chevereto\Legacy\Classes\IpBanService;
 use Chevereto\Legacy\Classes\L10n;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\RequestLog;
 use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\Classes\TwoFactor;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
+use function Chevereto\Legacy\decodeID;
 use function Chevereto\Legacy\G\array_filter_array;
 use function Chevereto\Legacy\G\dateinterval;
-use function Chevereto\Legacy\G\datetime_diff;
 use function Chevereto\Legacy\G\get_base_url;
 use function Chevereto\Legacy\G\get_public_url;
 use function Chevereto\Legacy\G\is_url_web;
+use function Chevereto\Legacy\G\is_valid_timezone;
+use function Chevereto\Legacy\G\nullify_array;
 use function Chevereto\Legacy\G\nullify_string;
 use function Chevereto\Legacy\G\redirect;
 use function Chevereto\Legacy\G\safe_html;
 use function Chevereto\Legacy\generate_hashed_token;
-use function Chevereto\Legacy\get_available_languages;
 use function Chevereto\Legacy\getIpButtonsArray;
 use function Chevereto\Legacy\getSetting;
+use function Chevereto\Legacy\is_enabled_language;
 use function Chevereto\Legacy\send_mail;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\post;
-use function Chevereto\Vars\request;
 use function Chevereto\Vars\session;
 use function Chevereto\Vars\sessionVar;
 
 return function (Handler $handler) {
     $POST = post();
-    if ($POST !== [] and ! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if ($POST !== [] and ! $handler::checkCSRFToken()) {
         $handler->issueError(403);
 
         return;
@@ -53,7 +53,7 @@ return function (Handler $handler) {
     if ($logged_user === []) {
         redirect('login', 302);
     }
-    User::statusRedirect($logged_user['status'] ?? null);
+    UserService::statusRedirect($logged_user['status'] ?? null);
     $handler->setTemplate('settings');
     $is_dashboard_user = $handler::cond('dashboard_user');
     if (! $is_dashboard_user) {
@@ -128,7 +128,7 @@ return function (Handler $handler) {
         unset($allowed_to_edit[$key]);
     }
     $user = $is_dashboard_user
-        ? User::getSingle($handler->request()[1], 'id')
+        ? UserService::getSingle(decodeID($handler->request()[1]))
         : $logged_user;
     if ($user === []) {
         $handler->issueError(404);
@@ -146,12 +146,13 @@ return function (Handler $handler) {
         && isset($POST['language'])
         && $logged_user['language'] !== $POST['language']
         && $logged_user['id'] === $user['id']
-        && array_key_exists($POST['language'], L10n::getEnabledLanguages())
+        && array_key_exists($POST['language'], L10n::enabledLanguages())
     ) {
         L10n::processTranslation($POST['language']);
     }
     $route_homepage = false;
-    if (getSetting('website_mode') === 'personal'
+    if ((bool) (env()['CHEVERETO_ENABLE_HOMEPAGE_CUSTOM'] ?? true)
+        && getSetting('website_mode') === 'personal'
         && getSetting('website_mode_personal_routing') !== '/'
         && $logged_user['id'] === getSetting('website_mode_personal_uid')
     ) {
@@ -188,7 +189,7 @@ return function (Handler $handler) {
             'icon' => $icons[$route],
             'label' => $label,
             'url' => get_base_url(
-                ($is_dashboard_user ? ('dashboard/user/' . $user['id']) : 'settings')
+                ($is_dashboard_user ? ('dashboard/user/' . $user['id_encoded']) : 'settings')
                 . ($route === $default_route ? '' : '/' . $route)
             ),
             'current' => $handler::cond('settings_' . $aux),
@@ -231,9 +232,7 @@ return function (Handler $handler) {
                     if (! isset($POST[$k])) {
                         continue;
                     }
-                    $POST[$k] = in_array($POST[$k], ['On', 1], false)
-                        ? 1
-                        : 0;
+                    $POST[$k] = in_array($POST[$k], ['On', 1], false);
                 }
                 nullify_string($POST['image_expiration']);
                 $__post = [];
@@ -249,7 +248,7 @@ return function (Handler $handler) {
                 }
                 $handler::updateVar('post', $__post);
                 $handler::updateVar('safe_post', $__safe_post);
-                if (! User::isValidUsername($POST['username'])) {
+                if (! UserService::isValidUsername($POST['username'])) {
                     $input_errors['username'] = _s('Invalid username');
                 }
                 if (empty($POST['email'])
@@ -262,73 +261,30 @@ return function (Handler $handler) {
                     if (isset($POST['image_expiration'])
                         && (
                             ! dateinterval($POST['image_expiration'])
-                            || ! array_key_exists($POST['image_expiration'], Image::getAvailableExpirations())
+                            || ! array_key_exists($POST['image_expiration'], ImageService::getAvailableExpirations())
                         )
                     ) {
                         $input_errors['image_expiration'] = _s('Invalid image expiration: %s', $POST['image_expiration']);
                     }
                 }
                 if (getSetting('language_chooser_enable')) {
-                    if (isset($POST['language'])
-                        && ! array_key_exists($POST['language'], get_available_languages())
-                    ) {
+                    if (isset($POST['language']) && ! is_enabled_language($POST['language'])) {
                         $POST['language'] = getSetting('default_language');
                     }
                 }
-                if (! in_array($POST['timezone'], timezone_identifiers_list(), false)) {
+                if (isset($POST['timezone']) && ! is_valid_timezone($POST['timezone'])) {
                     $POST['timezone'] = date_default_timezone_get();
                 }
                 if (is_array($input_errors) && count($input_errors) > 0) {
                     $is_error = true;
                 }
-                if (! $is_error) {
-                    $user_db = DB::get('users', [
-                        'username' => $POST['username'],
-                        'email' => $POST['email'],
-                    ], 'OR', []);
-                    if ($user_db) {
-                        foreach ($user_db as $row) {
-                            if ($row['user_id'] === $user['id']) {
-                                continue;
-                            } // Same guy?
-                            if (! in_array($row['user_status'], ['valid', 'banned'], true)) { // Don't touch the valid and banned users
-                                $must_delete_old_user = false;
-                                $confirmation_db = Confirmation::get([
-                                    'user_id' => $row['user_id'],
-                                ]);
-                                if ($confirmation_db !== false) {
-                                    if (datetime_diff($confirmation_db['confirmation_date_gmt'], null, 'h') > 48) {
-                                        Confirmation::delete([
-                                            'id' => $confirmation_db['confirmation_id'],
-                                        ]);
-                                        $must_delete_old_user = true;
-                                    }
-                                } else {
-                                    $must_delete_old_user = true;
-                                }
-                                if ($must_delete_old_user) {
-                                    DB::delete('users', [
-                                        'id' => $row['user_id'],
-                                    ]);
-
-                                    continue;
-                                }
-                            }
-                            if (hash_equals((string) $row['user_username'], (string) $POST['username'])
-                                && $user['username'] !== $row['user_username']
-                            ) {
-                                $input_errors['username'] = 'Username already being used';
-                            }
-                            if (! empty($POST['email'])
-                                && hash_equals((string) $row['user_email'], (string) $POST['email'])
-                                && $user['email'] !== $row['user_email']
-                            ) {
-                                $input_errors['email'] = _s('Email already being used');
-                            }
-                        }
-                        if (count($input_errors) > 0) {
-                            $is_error = true;
-                        }
+                if (! $is_error
+                    && (isset($POST['username']) || isset($POST['email']))
+                ) {
+                    $validateUpdate = UserService::validateNoOverflow($user, $POST['username'] ?? null, $POST['email'] ?? null);
+                    $input_errors = array_merge($input_errors, $validateUpdate);
+                    if (count($input_errors) > 0) {
+                        $is_error = true;
                     }
                 }
                 if (! $is_error
@@ -374,9 +330,7 @@ return function (Handler $handler) {
                 break;
             case 'profile':
                 if (isset($POST['is_private'])) {
-                    $POST['is_private'] = in_array($POST['is_private'], ['On', 1], false)
-                        ? 1
-                        : 0;
+                    $POST['is_private'] = in_array($POST['is_private'], ['On', 1], false);
                 }
                 if (! preg_match('/^.{1,60}$/', $POST['name'] ?? '')) {
                     $input_errors['name'] = _s('Invalid name');
@@ -388,7 +342,7 @@ return function (Handler $handler) {
                 }
                 if (! $handler::cond('content_manager') && getSetting('akismet')) {
                     $akismet = new Akismet();
-                    $isSpam = $akismet->isSpam($POST['bio'] ?? '', $POST['name'], $user['email'], $POST['website']);
+                    $isSpam = $akismet->isSpam($POST['bio'], $POST['name'], $user['email'], $POST['website']);
                     $is_error = $isSpam;
                     $error_message = _s('Spam detected');
                 }
@@ -396,17 +350,16 @@ return function (Handler $handler) {
                 break;
 
             case 'password':
-                if (! $is_dashboard_user) {
-                    if (isset($POST['current-password'])) {
-                        if (! Login::checkPassword($user['id'], $POST['current-password'])) {
-                            $input_errors['current-password'] = _s('Wrong password');
-                        }
-                        if ($POST['current-password'] === ($POST['new-password'] ?? null)) {
-                            $input_errors['new-password'] = _s('Use a new password');
-                            $handler::updateVar('safe_post', [
-                                'current-password' => null,
-                            ]);
-                        }
+                if (! $is_dashboard_user && Login::hasPassword($user['id'])) {
+                    if (! is_string($POST['current-password'] ?? null)
+                        || ! Login::checkPassword($user['id'], $POST['current-password'])
+                    ) {
+                        $input_errors['current-password'] = _s('Wrong password');
+                    } elseif ($POST['current-password'] === ($POST['new-password'] ?? null)) {
+                        $input_errors['new-password'] = _s('Use a new password');
+                        $handler::updateVar('safe_post', [
+                            'current-password' => null,
+                        ]);
                     }
                 }
                 if (! preg_match('/' . Settings::USER_PASSWORD_PATTERN . '/', $POST['new-password'] ?? '')) {
@@ -437,26 +390,13 @@ return function (Handler $handler) {
                 $editing_array = array_filter_array($POST, $allowed_to_edit, 'exclusion');
                 $update_settings = [];
                 foreach ($allowed_to_edit as $k) {
-                    if (! array_key_exists($k, Settings::get()) or Settings::get($k) == $editing_array[$k]) {
+                    if (! array_key_exists($k, Settings::get()) || Settings::get($k) == $editing_array[$k]) {
                         continue;
                     }
                     $update_settings[$k] = $editing_array[$k];
                 }
                 if ($update_settings !== []) {
-                    $db = DB::getInstance();
-                    $db->beginTransaction();
-                    $db->query('UPDATE ' . DB::getTable('settings') . ' SET setting_value = :value WHERE setting_name = :name;');
-                    foreach ($update_settings as $k => $v) {
-                        $db->bind(':name', $k);
-                        $db->bind(':value', $v);
-                        $db->exec();
-                    }
-                    if ($db->commitTransaction()) {
-                        $is_changed = true;
-                        foreach ($update_settings as $k => $v) {
-                            Settings::setValue($k, $v);
-                        }
-                    }
+                    Settings::update($update_settings);
                 }
 
                 break;
@@ -472,11 +412,15 @@ return function (Handler $handler) {
         if (! $is_error) {
             if (in_array($doing, ['account', 'profile'], true)) {
                 foreach ($POST as $k => $v) {
+                    if (! in_array($k, $allowed_to_edit, true) && $k !== 'role') {
+                        continue;
+                    }
                     if (($user[$k] ?? null) !== $v) {
                         $is_changed = true;
                     }
                 }
                 if ($is_changed) {
+                    nullify_array($POST);
                     $editing_array = array_filter_array($POST, $allowed_to_edit, 'exclusion');
                     if (! $is_dashboard_user) {
                         unset($editing_array['status'], $editing_array['is_admin'], $editing_array['is_manager']);
@@ -489,18 +433,8 @@ return function (Handler $handler) {
                         }
                     }
                     if ($logged_user['is_admin'] && isset($POST['role'])) {
-                        $is_manager = 0;
-                        $is_admin = 0;
-                        switch ($POST['role']) {
-                            case 'manager':
-                                $is_manager = 1;
-
-                                break;
-                            case 'admin':
-                                $is_admin = 1;
-
-                                break;
-                        }
+                        $is_admin = $POST['role'] === 'admin';
+                        $is_manager = $POST['role'] === 'manager';
                         if ($user['is_admin'] != $is_admin) {
                             $pushAdmin = true;
                             $editing_array['is_admin'] = $is_admin;
@@ -518,7 +452,7 @@ return function (Handler $handler) {
                     }
 
                     try {
-                        $userUpdate = User::update($user['id'], $editing_array);
+                        $userUpdate = UserService::update($user['id'], $editing_array);
                     } catch (Throwable $e) {
                         $userUpdate = false;
                         $is_error = true;
@@ -526,8 +460,10 @@ return function (Handler $handler) {
                         $error_message = $e->getMessage();
                     }
                     if ($userUpdate) {
-                        if (isset($isAdmin) && ($pushAdmin ?? false)) {
-                            $handler::setCond('admin', (bool) $is_admin);
+                        if ($is_owner && ($pushAdmin ?? false) && ! $is_admin) {
+                            redirect('settings', 302);
+
+                            return;
                         }
                         $user = array_merge($user, $editing_array);
                         $handler::updateVar('safe_post', [
@@ -535,9 +471,9 @@ return function (Handler $handler) {
                         ]);
                     }
                     if (! $is_dashboard_user) {
-                        $logged_user = User::getSingle($user['id']);
+                        $logged_user = UserService::getSingle($user['id']);
                     } else {
-                        $user = User::getSingle($user['id'], 'id');
+                        $user = UserService::getSingle($user['id']);
                     }
                     $changed_message = _s('Changes have been saved.');
                 }
@@ -587,8 +523,8 @@ return function (Handler $handler) {
             return;
         }
         if (! ApiKey::has(intval($user['id']))) {
-            $apiCreated = ApiKey::insert(intval($user['id']));
-            $handler::setVar('api_v1_key', $apiCreated);
+            $apiKeyInsert = ApiKey::insert(intval($user['id']))['key'];
+            $handler::setVar('api_v1_key', $apiKeyInsert);
         }
         $apiPub = ApiKey::getUserPublic(intval($user['id']));
         $handler::setVar('api_v1_public_display', $apiPub['public']);
@@ -625,7 +561,7 @@ return function (Handler $handler) {
     $handler::setVar('user', $is_dashboard_user ? $user : $logged_user);
     $handler::setVar('safe_html_user', safe_html($handler::var('user')));
     if ($doing === 'account') {
-        $bannedIp = IpBan::getSingle([
+        $bannedIp = IpBanService::getSingle([
             'ip' => $handler::var('user')['registration_ip'],
         ]);
         $user_list_values = [
@@ -639,14 +575,15 @@ return function (Handler $handler) {
             ],
             [
                 'label' => _s('User ID'),
-                'content' => $handler::var('user')['id'] . ' (' . $handler::var('user')['id_encoded'] . ')',
+                'content' => $handler::var('user')['id_encoded']
+                    . ' [' . $handler::var('user')['id'] . ']',
             ],
             [
                 'label' => _s('Images'),
                 'content' => $handler::var('user')['image_count'],
             ],
             [
-                'label' => _n('Album', 'Albums', 20),
+                'label' => _s('Albums'),
                 'content' => $handler::var('user')['album_count'],
             ],
             [

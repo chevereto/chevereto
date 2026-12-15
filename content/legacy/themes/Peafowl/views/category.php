@@ -25,36 +25,40 @@ require_theme_header();
 <?php
 if(Handler::cond('admin')) {
 ?>
-            <a data-action="edit" title="<?php _se('Edit'); ?> (E)" class="btn btn-small default" data-modal="edit" data-target="form-modal" data-category-id="<?php echo Handler::var('category')['id']; ?>"><span class="icon fas fa-edit"></span></a>
-            <a data-action="delete" title="<?php _se('Delete'); ?> (Del)" class="btn btn-small default" data-category-id="<?php echo Handler::var('category')['id']; ?>" data-args="<?php echo Handler::var('category')['id']; ?>" data-confirm="<?php _se("Do you really want to delete this %s?", _s('category')); ?> <?php _se("This can't be undone."); ?>" data-submit-fn="CHV.fn.category.delete.submit" data-before-fn="CHV.fn.category.delete.before" data-ajax-deferred="CHV.fn.category.delete.complete"><span class="icon fas fa-trash-alt"></span></a>
+            <a data-action="edit" title="<?php echo _s('Edit'); ?> (E)" class="btn btn-small default" data-modal="edit" data-target="form-modal" data-category-id="<?php echo Handler::var('category')['id']; ?>"><span class="icon fas fa-edit"></span></a>
+            <a data-action="delete" title="<?php echo _s('Delete'); ?> (Del)" class="btn btn-small default" data-category-id="<?php echo Handler::var('category')['id']; ?>" data-args="<?php echo Handler::var('category')['id']; ?>" data-confirm="<?php echo _s("Do you really want to delete this %s?", _s('category')); ?> <?php echo _s("This can't be undone."); ?>" data-submit-fn="CHV.fn.category.delete.submit" data-before-fn="CHV.fn.category.delete.before" data-ajax-deferred="CHV.fn.category.delete.complete" data-ajax-method="DELETE" data-ajax-content-type="application/json" data-ajax-url="<?php echo get_base_url(strtr('/api/categories/{id}', ['{id}' => Handler::var('category')['id']])); ?>"><span class="icon fas fa-trash-alt"></span></a>
 <?php
 }
 ?>
         </div>
     </div>
-    <div data-content="category-description"><?php echo safe_html(Handler::var('category')['description']); ?></div>
+    <div class="rich-text" data-content="category-description"><?php echo Handler::var('category_description_html'); ?></div>
 </div>
-<div class="top-sub-bar follow-scroll margin-bottom-5">
+<div class="top-sub-bar follow-scroll">
     <div class="content-width">
         <div class="header header-tabs no-select">
             <h2 class="header-title">
                 <i class="header-icon fas fa-columns color-accent"></i>
-                <span class="phone-hide"><?php _se('Category'); ?></span>
+                <span class="phone-hide"><?php echo _s('Category'); ?></span>
             </h2>
 <?php if (Handler::var('list') !== null) { ?>
             <h1 class="header-title"><strong><?php echo '<span class="header-icon ' . Handler::var('list')['icon'] . '"></span><span class="phone-hide margin-left-5">' . Handler::var('list')['label']; ?></span></strong>
             </h1>
 <?php } ?>
     	<?php require_theme_file("snippets/tabs"); ?>
-		<?php
-            if (Handler::cond('content_manager')) {
-                require_theme_file("snippets/user_items_editor"); ?>
-            <div class="header-content-right">
-                <?php require_theme_file("snippets/listing_tools_editor"); ?>
+            <?php
+                if (Handler::cond('content_manager')) {
+                    require_theme_file("snippets/user_items_editor");
+                }
+            ?>
+            <div class="header-content-right header--centering">
+                <?php require_theme_file("snippets/listing_slideshow"); ?>
+                <?php
+                    if (Handler::cond('content_manager')) {
+                        require_theme_file("snippets/listing_tools_editor");
+                    }
+                ?>
             </div>
-		<?php
-            }
-        ?>
         </div>
     </div>
 </div>
@@ -75,10 +79,9 @@ document.addEventListener("DOMContentLoaded", function() {
     CHV.obj.categories = <?php echo json_encode(Handler::var('categories')); ?>;
 });
 </script>
-<div data-modal="form-modal" class="hidden" data-submit-fn="CHV.fn.category.edit.submit" data-before-fn="CHV.fn.category.edit.before" data-ajax-deferred="CHV.fn.category.edit.complete" data-ajax-url="<?php echo get_base_url('json'); ?>">
-    <span class="modal-box-title"><i class="fas fa-edit"></i> <?php _se('Edit %s', _s('category')); ?></span>
+<div data-modal="form-modal" class="hidden" data-submit-fn="CHV.fn.category.edit.submit" data-before-fn="CHV.fn.category.edit.before" data-ajax-deferred="CHV.fn.category.edit.complete" data-ajax-method="PATCH" data-ajax-content-type="application/json" data-ajax-url="<?php echo get_base_url(strtr('/api/categories/{id}', ['{id}' => Handler::var('category')['id']])); ?>">
+    <span class="modal-box-title"><i class="fas fa-edit"></i> <?php echo _s('Edit %s', _s('category')); ?></span>
     <div class="modal-form">
-        <input type="hidden" name="form-category-id">
         <?php require_theme_file('snippets/form_category_edit'); ?>
     </div>
 </div>

@@ -12,7 +12,7 @@ if (count($providersEnabled) > 0) {
     <div class="margin-top-30 margin-bottom-30">
         <div class="or-separator"></div>
     </div>
-    <div class="content-section"><?php _se('Sign in with another account'); ?></div>
+    <div class="content-section"><?php echo _s('Sign in with another account'); ?></div>
     <div class="content-section social-icons">
 <?php
 

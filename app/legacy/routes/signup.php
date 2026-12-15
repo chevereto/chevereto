@@ -16,7 +16,7 @@ use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\RequestLog;
 use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\Classes\StopForumSpam;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\captcha_check;
 use function Chevereto\Legacy\G\datetime_diff;
@@ -30,7 +30,6 @@ use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\must_use_captcha;
 use function Chevereto\Legacy\send_mail;
 use function Chevereto\Vars\post;
-use function Chevereto\Vars\request;
 
 return function (Handler $handler) {
     $POST = post();
@@ -40,7 +39,7 @@ return function (Handler $handler) {
 
         return;
     }
-    if ($POST !== [] && ! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if ($POST !== [] && ! $handler::checkCSRFToken()) {
         $handler->issueError(403);
 
         return;
@@ -55,9 +54,9 @@ return function (Handler $handler) {
         redirect('account/awaiting-confirmation', 302);
     }
     $logged_user = Login::getUser();
-    User::statusRedirect($logged_user['status'] ?? null);
+    UserService::statusRedirect($logged_user['status'] ?? null);
     if ($logged_user) {
-        redirect(User::getUrl($logged_user), 302);
+        redirect(UserService::getUrl($logged_user), 302);
     }
     $failed_access_requests = $handler::var('failed_access_requests');
     $is_error = false;
@@ -93,7 +92,7 @@ return function (Handler $handler) {
         if (! filter_var($POST['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
             $input_errors['email'] = _s('Invalid email');
         }
-        if (! User::isValidUsername($POST['username'] ?? '')) {
+        if (! UserService::isValidUsername($POST['username'] ?? '')) {
             $input_errors['username'] = _s('Invalid username');
         }
         if (! preg_match('/' . Settings::USER_PASSWORD_PATTERN . '/', $POST['password'] ?? '')) {
@@ -130,10 +129,11 @@ return function (Handler $handler) {
                         $must_delete_old_user = false;
                         $confirmation_db = Confirmation::get([
                             'user_id' => $row['user_id'],
+                            'type' => 'account-activate',
+                            'status' => 'active',
                         ]);
                         if ($confirmation_db !== false) {
-                            // 24x2 = 48 tic tac tic tac
-                            if (datetime_diff($confirmation_db['confirmation_date_gmt'], null, 'h') > 48) {
+                            if (datetime_diff($confirmation_db['confirmation_date_gmt'], null, 'h') >= 48) {
                                 Confirmation::delete([
                                     'id' => $confirmation_db['confirmation_id'],
                                 ]);
@@ -151,10 +151,10 @@ return function (Handler $handler) {
                         }
                     }
                     if (hash_equals((string) $row['user_username'], (string) $POST['username'])) {
-                        $input_errors['username'] = 'Username already being used';
+                        $input_errors[] = 'Username already being used';
                     }
                     if (hash_equals((string) $row['user_email'], (string) $POST['email'])) {
-                        $input_errors['email'] = _s('Email already being used');
+                        $input_errors[] = _s('Email already being used');
                     }
                     if (! $show_resend_activation) {
                         $show_resend_activation = $row['user_status'] == 'awaiting-confirmation';
@@ -166,12 +166,12 @@ return function (Handler $handler) {
                     'username' => $POST['username'],
                     'email' => $POST['email'],
                     'timezone' => getSetting('default_timezone'),
-                    'language' => L10n::getLocale(),
+                    'language' => L10n::locale(),
                     'status' => getSetting('require_user_email_confirmation') ? 'awaiting-confirmation' : 'valid',
                 ];
 
                 try {
-                    $inserted_user = User::insert($user_array);
+                    $inserted_user = UserService::insert($user_array);
                 } catch (Exception $e) {
                     if ($e->getCode() === 666) {
                         $handler->issueError(403);
@@ -214,7 +214,7 @@ return function (Handler $handler) {
                         $mail['message'] = get_email_body_str('mails/account-confirm');
                         send_mail($POST['email'], $mail['subject'], $mail['message']);
                     } else {
-                        $user = User::getSingle($inserted_user, 'id');
+                        $user = UserService::getSingle($inserted_user, 'id');
                         $logged_user = Login::login($user['id']);
                         Login::insertCookie('cookie', $inserted_user);
 
@@ -243,7 +243,7 @@ return function (Handler $handler) {
                 'type' => 'signup',
                 'result' => 'fail',
             ]);
-            $error_message ??= _s('Check the errors in the form to continue.');
+            $error_message ??= _s('Unable to process your request');
             if ((getSetting('captcha') ?? false) && must_use_captcha($failed_access_requests['day'] + 1)) {
                 $captcha_needed = true;
             }

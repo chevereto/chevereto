@@ -6,7 +6,6 @@ use function Chevereto\Legacy\G\get_base_url;
 use function Chevereto\Legacy\G\require_theme_file;
 use function Chevereto\Legacy\G\require_theme_footer;
 use function Chevereto\Legacy\G\require_theme_header;
-use function Chevereto\Legacy\G\safe_html;
 
 // @phpstan-ignore-next-line
 if (!defined('ACCESS') || !ACCESS) {
@@ -37,16 +36,16 @@ $tagsDescriptions = array_filter($tagsDescriptions);
 <?php
 if($tagsCount === 1 && Handler::cond('content_manager')) {
 ?>
-            <a data-action="edit" title="<?php _se('Edit'); ?> (E)" class="btn btn-small default" data-modal="edit" data-target="form-modal"><span class="icon fas fa-edit"></span></a>
-            <a data-action="delete" title="<?php _se('Delete'); ?> (Del)" class="btn btn-small default" <?php echo $tagAttribute . ' ' . $tagArgs; ?> data-confirm="<?php _se("Do you really want to delete this %s?", _s('tag')); ?> <?php _se("This can't be undone."); ?>" data-submit-fn="CHV.fn.tag.delete.submit" data-before-fn="CHV.fn.tag.delete.before" data-ajax-deferred="CHV.fn.tag.delete.complete"><span class="icon fas fa-trash-alt"></span></a>
+            <a data-action="edit" title="<?php echo _s('Edit'); ?> (E)" class="btn btn-small default" data-modal="edit" data-target="form-modal"><span class="icon fas fa-edit"></span></a>
+            <a data-action="delete" title="<?php echo _s('Delete'); ?> (Del)" class="btn btn-small default" data-confirm="<?php echo _s("Do you really want to delete this %s?", _n('tag', 'tags', 1)); ?> <?php echo _s("This can't be undone."); ?>" data-submit-fn="CHV.fn.tag.delete.submit" data-before-fn="CHV.fn.tag.delete.before" data-ajax-deferred="CHV.fn.tag.delete.complete" data-ajax-method="DELETE" data-ajax-content-type="application/json" data-ajax-url="<?php echo get_base_url(strtr('/api/tags/{id}', ['{id}' => $tagsIds])); ?>"><span class="icon fas fa-trash-alt"></span></a>
 <?php
 }
 ?>
         </div>
     </div>
-    <div data-content="tag-description"><?php echo safe_html(Handler::var('tags_descriptions')); ?></div>
+    <div class="rich-text" data-content="tag-description"><?php echo Handler::var('tags_descriptions_html'); ?></div>
 </div>
-<div class="top-sub-bar follow-scroll margin-bottom-5">
+<div class="top-sub-bar follow-scroll">
     <div class="content-width">
         <div class="header header-tabs no-select">
             <h2 class="header-title">
@@ -54,15 +53,19 @@ if($tagsCount === 1 && Handler::cond('content_manager')) {
                 <span class="phone-hide"><?php echo _n('Tag', 'Tags', $tagsCount); ?></span>
             </h2>
     	<?php require_theme_file("snippets/tabs"); ?>
-		<?php
-            if (Handler::cond('content_manager')) {
-                require_theme_file("snippets/user_items_editor"); ?>
-            <div class="header-content-right">
-                <?php require_theme_file("snippets/listing_tools_editor"); ?>
+            <?php
+                if (Handler::cond('content_manager')) {
+                    require_theme_file("snippets/user_items_editor");
+                }
+            ?>
+            <div class="header-content-right header--centering">
+                <?php require_theme_file("snippets/listing_slideshow"); ?>
+                <?php
+                    if (Handler::cond('content_manager')) {
+                        require_theme_file("snippets/listing_tools_editor");
+                    }
+                ?>
             </div>
-		<?php
-            }
-        ?>
         </div>
     </div>
 </div>
@@ -87,10 +90,9 @@ document.addEventListener("DOMContentLoaded", function() {
     CHV.obj.tags = <?php echo json_encode($tags); ?>;
 });
 </script>
-<div data-modal="form-modal" class="hidden" data-submit-fn="CHV.fn.tag.edit.submit" data-before-fn="CHV.fn.tag.edit.before" data-ajax-deferred="CHV.fn.tag.edit.complete" data-ajax-url="<?php echo get_base_url('json'); ?>">
-    <span class="modal-box-title"><i class="fas fa-edit"></i> <?php _se('Edit %s', _s('tag')); ?></span>
+<div data-modal="form-modal" class="hidden" data-submit-fn="CHV.fn.tag.edit.submit" data-before-fn="CHV.fn.tag.edit.before" data-ajax-deferred="CHV.fn.tag.edit.complete" data-ajax-method="PATCH" data-ajax-content-type="application/json" data-ajax-url="<?php echo get_base_url(strtr('/api/tags/{id}', ['{id}' => $tag['id']])); ?>">
+    <span class="modal-box-title"><i class="fas fa-edit"></i> <?php echo _s('Edit %s', _n('tag', 'tags', 1)); ?></span>
     <div class="modal-form">
-        <input type="hidden" name="form-tag-id">
         <?php require_theme_file('snippets/form_tag_edit'); ?>
     </div>
 </div>

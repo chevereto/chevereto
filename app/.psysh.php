@@ -24,7 +24,7 @@ include loaderHandler(
     _request: [],
     _server: [],
     _session: [
-        'G_auth_token' => str_repeat('a', 40),
+        'G_csrf_token' => str_repeat('a', 40),
     ],
 );
 

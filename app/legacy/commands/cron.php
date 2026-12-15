@@ -11,13 +11,14 @@
 
 use Chevere\ThrowableHandler\Documents\PlainDocument;
 use Chevereto\Config\Config;
+use Chevereto\Legacy\Classes\Confirmation;
 use Chevereto\Legacy\Classes\DB;
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\L10n;
 use Chevereto\Legacy\Classes\Lock;
 use Chevereto\Legacy\Classes\Queue;
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\Classes\Variable;
 use function Chevere\Message\message;
 use function Chevere\ThrowableHandler\throwableHandler;
@@ -46,11 +47,12 @@ if (getSetting('maintenance')) {
 $jobs = [
     'deleteExpiredFiles',
     'cleanUnconfirmedUsers',
+    'deleteExpiredConfirmations',
     'removeDeleteLog',
     'storageDelete',
     'deleteExpiredUploads',
 ];
-if ((bool) env()['CHEVERETO_ENABLE_UPDATE_CHECK']) {
+if (getSetting('enable_automatic_updates_check')) {
     $jobs[] = 'checkForUpdates';
 }
 if ((bool) env()['CHEVERETO_ENABLE_NEWS_CHECK']) {
@@ -122,13 +124,13 @@ function writeLastRan(float $time_start): void
 
     PLAIN;
     if (version_compare(cheveretoVersionInstalled(), '4.2.0', '>=')) {
-        $sql = <<<MySQL
+        $sql = <<<SQL
         INSERT `%table_stats%` (stat_type, stat_date_gmt, stat_cron_time, stat_cron_runs)
             VALUES ("date", DATE("%date_gmt%"), %time%, 1)
             ON DUPLICATE KEY
                 UPDATE stat_cron_time = stat_cron_time + %time%,
                 stat_cron_runs = stat_cron_runs + 1;
-        MySQL;
+        SQL;
         $sql = (string) message(
             $sql,
             table_stats: DB::getTable('stats'),
@@ -154,9 +156,7 @@ function storageDelete(): void
     $lock = new Lock($job);
     if ($lock->create()) {
         try {
-            Queue::process([
-                'type' => $job,
-            ]);
+            Queue::process($job);
         } finally {
             $lock->destroy();
         }
@@ -171,7 +171,7 @@ function deleteExpiredFiles(): void
     $lock = new Lock($job);
     if ($lock->create()) {
         try {
-            Image::deleteExpired(50);
+            ImageService::deleteExpired(50);
         } finally {
             $lock->destroy();
         }
@@ -186,7 +186,22 @@ function cleanUnconfirmedUsers(): void
     $lock = new Lock($job);
     if ($lock->create()) {
         try {
-            User::cleanUnconfirmed(5);
+            UserService::cleanUnconfirmed(5);
+        } finally {
+            $lock->destroy();
+        }
+
+        return;
+    }
+    echoLocked($job);
+}
+function deleteExpiredConfirmations(): void
+{
+    $job = 'delete-expired-confirmations';
+    $lock = new Lock($job);
+    if ($lock->create()) {
+        try {
+            Confirmation::deleteExpired();
         } finally {
             $lock->destroy();
         }
@@ -276,10 +291,10 @@ function deleteExpiredUploads(): void
             $uploadsChunksTable = DB::getTable('uploads_chunks');
             $db = DB::getInstance();
             $db->query(
-                <<<MySQL
+                <<<SQL
                 SELECT `upload_chunk_upload_id` `id`, `upload_chunk_index` `index`, `upload_chunk_path` path
                 FROM `{$uploadsChunksTable}` WHERE `upload_chunk_date_gmt` <= :time;
-                MySQL
+                SQL
             );
             $db->bind(':time', datetime_sub(datetimegmt(), 'P1D'));
             $chunks = $db->fetchAll();
@@ -297,9 +312,9 @@ function deleteExpiredUploads(): void
             $ids = array_unique($ids);
             $idsString = implode(',', $ids);
             $db->query(
-                <<<MySQL
+                <<<SQL
                 DELETE FROM `{$uploadsTable}`  WHERE `upload_id` IN ({$idsString});
-                MySQL
+                SQL
             );
             $db->exec();
         } finally {

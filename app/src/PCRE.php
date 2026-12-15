@@ -35,6 +35,13 @@ enum PCRE: string
      */
     case RouteName = '/^[a-z0-9]+(?:[\-_][a-z0-9]+)*$/D';
 
+    case Hostname = '/^.{0,253}$/';
+
+    /**
+     * Matches a tenant id: 1 to 16 ASCII alphanumeric characters
+     */
+    case TenantId = '/^[A-Za-z0-9]{1,16}+$/D';
+
     /**
      * Matches any non-empty string, not consisting entirely of whitespace
      */

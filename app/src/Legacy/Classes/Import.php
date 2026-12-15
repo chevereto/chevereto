@@ -13,7 +13,7 @@ namespace Chevereto\Legacy\Classes;
 
 use Chevereto\Authorization\Authorization;
 use Chevereto\Authorization\RoleBit;
-use Chevereto\Http\RequestUser;
+use Chevereto\Http\Requester;
 use Exception;
 use FilesystemIterator;
 use LogicException;
@@ -106,7 +106,7 @@ class Import
                 }
             }
             static::$max_execution_time = (int) ini_get('max_execution_time');
-            static::$imageExtensions = Image::getEnabledImageExtensions();
+            static::$imageExtensions = ImageService::getEnabledImageExtensions();
             static::$imageExtensionsRegex = '/\.(' . implode('|', static::$imageExtensions) . ')$/i';
         }
     }
@@ -145,7 +145,14 @@ class Import
             throw new Exception('Import ID ' . $this->id . 'not found', 100);
         }
         $this->path = $this->import['path'];
-        $this->options = $this->import['options'] ? unserialize($this->import['options']) : null;
+        $this->options = $this->import['options']
+            ? unserialize(
+                $this->import['options'],
+                [
+                    'allowed_classes' => false,
+                ]
+            )
+            : null;
         $this->parsedImport = array_merge($this->import, [
             'options' => $this->options,
         ]);
@@ -242,7 +249,14 @@ class Import
         }
         $format = DB::formatRows($all, 'import');
         foreach ($format as &$v) {
-            $v['options'] = $v['options'] ? unserialize($v['options']) : null;
+            $v['options'] = $v['options']
+            ? unserialize(
+                $v['options'],
+                [
+                    'allowed_classes' => false,
+                ]
+            )
+            : null;
         }
 
         return $format;
@@ -258,7 +272,14 @@ class Import
         }
         $format = DB::formatRows($all, 'import');
         foreach ($format as &$v) {
-            $v['options'] = $v['options'] ? unserialize($v['options']) : null;
+            $v['options'] = $v['options']
+            ? unserialize(
+                $v['options'],
+                [
+                    'allowed_classes' => false,
+                ]
+            )
+            : null;
         }
 
         return $format;
@@ -270,9 +291,13 @@ class Import
             $values['options'] = serialize($values['options']);
         }
         $values['time_updated'] = datetimegmt();
-        DB::update('imports', $values, [
-            'id' => $this->id,
-        ]);
+        DB::update(
+            'imports',
+            $values,
+            [
+                'id' => $this->id,
+            ]
+        );
     }
 
     public function reset(): void
@@ -592,20 +617,20 @@ class Import
                                 // If username exists, assign its $content_id
                                 $user = [];
                                 if ($userLookup) {
-                                    $user = User::getSingle($username, 'username');
+                                    $user = UserService::getSingle($username, 'username');
                                 }
                                 if ($user !== []) {
                                     $this->logProcess("Username {$username} already exists");
                                     $insertId = $user['id'];
                                     if ($this->parsed !== []) {
                                         $this->logProcess("About to update {$username} ({$insertId}) with parsed data " . json_encode($this->parsed));
-                                        User::update($insertId, $this->parsed);
+                                        UserService::update($insertId, $this->parsed);
                                         $this->logProcess('Updated parsed user metadata');
                                     }
                                 } else {
                                     // Make sure to insert a new user
                                     $u = 0;
-                                    while (User::getSingle($usernameClean, 'username') !== []) {
+                                    while (UserService::getSingle($usernameClean, 'username') !== []) {
                                         $this->logProcess("Must try a different username as {$usernameClean} already exists");
                                         // It strips the number previously appended, so we get user1, user2, and so on.
                                         if ($u > 0) {
@@ -620,16 +645,16 @@ class Import
                                         $parsed['username'] = $usernameClean;
                                     }
                                     $this->logProcess("About to insert user {$usernameClean}");
-                                    $insertId = User::insert($parsed);
+                                    $insertId = UserService::insert($parsed);
                                     $this->logProcess("Username {$usernameClean} (id {$insertId}) inserted");
-                                    $user = User::getSingle($insertId, 'id');
+                                    $user = UserService::getSingle($insertId);
                                 }
                                 if ($user !== [] && isset($this->metadata['profileImages'])) {
-                                    $requestUser = new RequestUser(
-                                        roles: Authorization::roles()->forMask(
-                                            RoleBit::Admin->value | RoleBit::Manager->value
-                                        ),
+                                    $requestUser = new Requester(
+                                        roles: Authorization::roles()->forMask(RoleBit::User->value),
+                                        id: (int) $user['id'],
                                     );
+
                                     try {
                                         foreach ($this->metadata['profileImages'] as $k => $v) {
                                             $userAsset = [
@@ -642,7 +667,7 @@ class Import
                                             $this->logProcess("Uploading user {$k} image");
                                             if (file_exists($userAsset['tmp_name'])) {
                                                 try {
-                                                    User::uploadPicture($user, $k, $userAsset, $requestUser, isFiles: false);
+                                                    UserService::uploadPicture($user, $k, $userAsset, $requestUser, isFiles: false);
                                                 } catch (Exception) {
                                                     $this->logProcess(sprintf('Failed to upload user %s', $k), true);
                                                 }
@@ -697,7 +722,7 @@ class Import
                                         'parent_id' => $parent_id,
                                     ], $this->parsed);
                                     $this->logProcess('About to insert album "' . $parsed['name'] . '" under user_id ' . ($parsed['user_id'] ?: 'guest') . ' and parent album id ' . $parsed['parent_id']);
-                                    $insertId = Album::insert($parsed);
+                                    $insertId = AlbumService::insert($parsed);
                                     if (isset($user_id)) {
                                         DB::increment('users', [
                                             'album_count' => '+1',
@@ -756,7 +781,7 @@ class Import
                         $user_id = $content_id;
                     } else {
                         $params['album_id'] = $content_id;
-                        $album = Album::getById(id: $content_id, pretty: false);
+                        $album = AlbumService::getById(id: $content_id, pretty: false);
                         if (isset($album['user_id'])) {
                             $user_id = $album['user_id'];
                         }
@@ -767,7 +792,7 @@ class Import
                     $params['use_file_date'] = true;
                     // @deprecate $params['mimetype']
                     $params['mimetype'] = $mimetype;
-                    $user = User::getSingle($user_id, 'id');
+                    $user = UserService::getSingle($user_id);
                     $metaFile = $pathName . '.json';
                     if (! file_exists($metaFile)) {
                         $metaFile = change_pathname_extension($pathName, 'json');
@@ -808,7 +833,7 @@ class Import
                         $this->logProcess('Image using parsed metadata ' . json_encode($this->parsed));
                         $params = array_merge($params, $this->parsed);
                     }
-                    $uploadToWebsite = Image::uploadToWebsite('file', $parsed, $user, $params, false, '127.0.0.1', isFiles: false);
+                    $uploadToWebsite = ImageService::uploadToWebsite('file', $parsed, $user, $params, false, '127.0.0.1', isFiles: false);
                     $insertId = $uploadToWebsite[0];
                     $this->logProcess("Image ID {$insertId} inserted");
                 } catch (Exception $e) {
@@ -1156,9 +1181,9 @@ class Import
         $logFile = $logPath . $type . '.txt';
         $message = time() . ' - ' . '[Thread #' . $this->thread . '] ' . $message . "\n";
         logger($message);
-        $fpc = file_put_contents($logFile, $message . "\n", FILE_APPEND);
+        $fpc = file_put_contents($logFile, $message, FILE_APPEND);
         if ((env()['CHEVERETO_SERVICING'] ?? null) === 'docker' && $type === 'errors') {
-            writeToStderr($message);
+            writeToStderr(rtrim($message, "\n"));
         }
 
         return $fpc !== false;

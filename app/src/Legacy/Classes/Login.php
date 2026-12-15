@@ -13,7 +13,7 @@ namespace Chevereto\Legacy\Classes;
 
 use Chevere\Authorization\Interfaces\RolesMaskInterface;
 use Chevereto\Config\Config;
-use Chevereto\Http\RequestUser;
+use Chevereto\Http\Requester;
 use Exception;
 use InvalidArgumentException;
 use LogicException;
@@ -34,16 +34,19 @@ use function Chevereto\Legacy\G\starts_with;
 use function Chevereto\Legacy\G\str_replace_first;
 use function Chevereto\Legacy\generate_hashed_token;
 use function Chevereto\Legacy\getSetting;
-use function Chevereto\Legacy\hash_hmac_token;
+use function Chevereto\Legacy\hashed_token_info;
 use function Chevereto\Legacy\passwordHash;
 use function Chevereto\Vars\cookie;
 use function Chevereto\Vars\cookieVar;
+use function Chevereto\Vars\env;
 use function Chevereto\Vars\server;
 use function Chevereto\Vars\session;
 use function Chevereto\Vars\sessionVar;
 
 class Login
 {
+    public const CACHE_KEY = 'login_cookie';
+
     public const ENCRYPTED_PROVIDER_NAMES = ['key_id', 'key_secret'];
 
     public const ENCRYPTED_CONNECTION_NAMES = ['token'];
@@ -173,7 +176,7 @@ class Login
         if (! array_key_exists($cookieType, $flip)) {
             throw new Exception(sprintf('Invalid login $by %s', $cookieType), 600);
         }
-        $user = User::getSingle($id, 'id');
+        $user = UserService::getSingle($id);
         RequestLog::delete([
             'user_id' => $id,
             'result' => 'fail',
@@ -214,12 +217,15 @@ class Login
         self::$logged_user = [];
         self::$session = [];
         self::unsetSignup();
+        // Unset KEEP_LOGIN_*
         foreach (array_keys(self::$cookies) as $name) {
             $validate = self::validateCookie($name);
             if ($validate['valid']) {
                 DB::delete('login_cookies', [
                     'id' => $validate['id'],
                 ]);
+                static::unsetCookie($name);
+                self::cacheDelete($validate['user_id'], $validate['id'], $validate['cookie']['token']);
 
                 continue;
             }
@@ -443,23 +449,64 @@ class Login
             $provider = str_replace_first('cookie_', '', $type);
             self::assertProvider($provider);
             self::assertArrayWithKeys($values, ['user_id']);
-            $query = <<<SQL
-            DELETE `%table_prefix%login_cookies`
+            $binds = [
+                ':user_id' => $values['user_id'],
+                ':provider_name' => $provider,
+            ];
+            $from = <<<SQL
             FROM `%table_prefix%login_cookies`
                     JOIN `%table_prefix%login_connections` ON login_cookie_connection_id = login_connection_id
                     JOIN `%table_prefix%login_providers` ON login_connection_provider_id = login_provider_id
             WHERE login_cookie_user_id = :user_id
-            AND login_provider_name = :provider_name;
+            AND login_provider_name = :provider_name
             SQL;
+            $rows = DB::fetchAllQuery(
+                "SELECT login_cookie_id, login_cookie_user_id {$from};",
+                $binds
+            );
+            $deleted = DB::preparedQueryExecute(
+                "DELETE `%table_prefix%login_cookies` {$from};",
+                $binds
+            );
+            self::cacheFlushCookies($rows);
 
-            return DB::preparedQueryExecute($query, [
-                ':user_id' => $values['user_id'],
-                ':provider_name' => $provider,
-            ]);
+            return $deleted;
         }
         $values['connection_id'] = 0;
+        $rows = DB::get(
+            table: 'login_cookies',
+            where: $values,
+            columns: ['login_cookie_id', 'login_cookie_user_id'],
+        ) ?: [];
+        $deleted = DB::delete('login_cookies', $values);
+        self::cacheFlushCookies($rows);
 
-        return DB::delete('login_cookies', $values);
+        return $deleted;
+    }
+
+    /**
+     * Revokes all the persistent login cookies (internal and social) of the given user.
+     */
+    public static function deleteAllCookies(int $userId): int
+    {
+        if (! self::isMacanudo()) {
+            $deleted = 0;
+            foreach (self::$cookies as $type) {
+                $deleted += DB::delete('logins', [
+                    'user_id' => $userId,
+                    'type' => $type,
+                ]);
+            }
+
+            return $deleted;
+        }
+
+        $deleted = DB::delete('login_cookies', [
+            'user_id' => $userId,
+        ]);
+        self::cacheFlush($userId);
+
+        return $deleted;
     }
 
     public static function getConnection(int $id): array
@@ -476,7 +523,12 @@ class Login
         if (hasEncryption()) {
             $fetchSingle = decryptValues(self::ENCRYPTED_CONNECTION_NAMES, $fetchSingle);
         }
-        $fetchSingle['token'] = unserialize($fetchSingle['token'] ?? 'a:0:{}') ?: [];
+        $fetchSingle['token'] = unserialize(
+            $fetchSingle['token'] ?? 'a:0:{}',
+            [
+                'allowed_classes' => false,
+            ]
+        ) ?: [];
 
         return $fetchSingle;
     }
@@ -553,12 +605,17 @@ class Login
         return self::$session;
     }
 
+    public static function setUser(array $user): void
+    {
+        self::$logged_user = $user;
+    }
+
     public static function getUser(): array
     {
         return self::$logged_user;
     }
 
-    public static function getRequestUser(): RequestUser
+    public static function getRequester(): Requester
     {
         static $cache = [];
         $id = self::$logged_user['id'] ?? 0;
@@ -566,7 +623,7 @@ class Login
         $cacheKey = "{$id}:{$roleBitmask}";
 
         return $cache[$cacheKey]
-            ??= new RequestUser(
+            ??= new Requester(
                 roles: self::$rolesMask->roles()->forMask($roleBitmask),
                 id: self::$logged_user['id'] ?? 0,
                 ipAddress: get_client_ip(),
@@ -574,10 +631,10 @@ class Login
             );
     }
 
-    public static function setUser(string $key, mixed $value)
+    public static function setUserProperty(string $property, mixed $value): void
     {
         if (self::$logged_user !== []) {
-            self::$logged_user[$key] = $value;
+            self::$logged_user[$property] = $value;
         }
     }
 
@@ -587,7 +644,7 @@ class Login
     }
 
     /**
-     * @return array
+     * @return array{valid: bool, cookie?: array, id?: int|null, user_id?: int}
      */
     public static function validateCookie(string $cookieName)
     {
@@ -596,41 +653,117 @@ class Login
                 'valid' => false,
             ];
         }
-        $fetchCookie = static::fetchCookie($cookieName);
-        if ($fetchCookie === []) {
+        $fetch = static::fetchCookie($cookieName);
+        if ($fetch === []) {
             return [
                 'valid' => false,
                 'cookie' => [],
-                'id' => null,
+                'id' => 0,
                 'user_id' => 0,
             ];
         }
         /**
          * $fetchCookie = [
-         *  'raw' => 'idEncoded:token:signature:timestamp',
+         *  'id' => $id, // 0 before v5.0.0
+         *  'raw' => 'userIdEncoded:cookieIdEncoded:token:timestamp:signature',
          *  'token' => 'token',
          *  'user_id' => $user_id,
          *  'type' => $type,
-         *  'date_gmt' => $date_gmt,]
+         *  'date_gmt' => $date_gmt,
+         * 'timestamp' => $timestamp,
+         * ]
          */
-        $getCookie = self::getCookie(
-            type: $fetchCookie['type'],
-            values: [
-                'user_id' => $fetchCookie['user_id'],
-                'date_gmt' => $fetchCookie['date_gmt'],
-            ],
-        );
-        $is_valid = password_verify(
-            $fetchCookie['token'],
-            $getCookie['hash'] ?? ''
-        );
-
-        return [
-            'valid' => $is_valid,
-            'cookie' => $fetchCookie,
-            'id' => $getCookie['id'],
-            'user_id' => $fetchCookie['user_id'],
+        $isCheveretoV5 = version_compare(cheveretoVersionInstalled(), '5.0.0', '>=');
+        $cacheKey = self::cacheKey($fetch['user_id'], $fetch['id'], $fetch['token']);
+        $values = [
+            'user_id' => $fetch['user_id'],
+            'date_gmt' => $fetch['date_gmt'],
         ];
+        if ($isCheveretoV5) {
+            $cached = Cache::instance()->get($cacheKey);
+            if ($cached !== false) {
+                return $cached;
+            }
+            $values['id'] = $fetch['id'];
+        }
+        $get = self::getCookie(
+            type: $fetch['type'],
+            values: $values,
+        );
+        if ($isCheveretoV5 && $get['id'] !== $fetch['id']) {
+            $is_valid = false;
+        } else {
+            $is_valid = password_verify(
+                $fetch['token'],
+                $get['hash'] ?? ''
+            );
+        }
+        $return = [
+            'valid' => $is_valid,
+            'cookie' => $fetch,
+            'id' => $get['id'],
+            'user_id' => $fetch['user_id'],
+        ];
+        if ($isCheveretoV5) {
+            Cache::instance()->set($cacheKey, $return, 3600);
+        }
+
+        return $return;
+    }
+
+    public static function cacheDelete(int $userId, int $cookieId, string $token): void
+    {
+        $cacheKey = self::cacheKey($userId, $cookieId, $token);
+        Cache::instance()->delete($cacheKey);
+    }
+
+    public static function cacheFlush(int $userId): int
+    {
+        return self::cacheScanDelete(
+            Cache::instance()->getKey(self::CACHE_KEY, $userId, '*')
+        );
+    }
+
+    public static function cacheFlushCookie(int $userId, int $cookieId): int
+    {
+        return self::cacheScanDelete(
+            Cache::instance()->getKey(self::CACHE_KEY, $userId, $cookieId, '*')
+        );
+    }
+
+    private static function cacheFlushCookies(array $rows): void
+    {
+        foreach ($rows as $row) {
+            self::cacheFlushCookie(
+                (int) $row['login_cookie_user_id'],
+                (int) $row['login_cookie_id']
+            );
+        }
+    }
+
+    private static function cacheScanDelete(string $pattern): int
+    {
+        if (! Cache::isEnabled()) {
+            return 0;
+        }
+        $redis = Cache::instance()->redis();
+        $deleted = 0;
+        $iterator = null;
+        while ($iterator !== 0) {
+            $keys = $redis->scan($iterator, $pattern, 500);
+            if ($keys !== false && $keys !== []) {
+                $deleted += (int) $redis->unlink($keys);
+            }
+        }
+
+        return $deleted;
+    }
+
+    public static function cacheKey(int $userId, int $cookieId, string $token): string
+    {
+        $hashedToken = hash('xxh3', $token);
+
+        return self::CACHE_KEY . ":{$userId}:{$cookieId}:{$hashedToken}";
     }
 
     public static function hasPassword(int $userId): bool
@@ -717,6 +850,11 @@ class Login
 
     public static function getProviders(string $get = 'all'): array
     {
+        if ($get === 'enabled'
+            && ! (bool) (env()['CHEVERETO_ENABLE_LOGIN_PROVIDERS'] ?? true)
+        ) {
+            return [];
+        }
         if (! self::isMacanudo()) {
             return $get === 'all'
             ? self::$providersPriorMacanudo
@@ -813,45 +951,109 @@ class Login
             $table = 'logins';
             $values['type'] = $type;
         }
-        // TODO: Reserve the ID row first, then proceed to generate the token with it
-        // This way we can get a one-to-many relation between user and cookies
-        $tokenize = generate_hashed_token((int) $values['user_id']);
-        $timestamp = $tokenize['timestamp'];
-        $values['date_gmt'] = gmdate('Y-m-d H:i:s', (int) $timestamp);
-        $values[$hashColumn] = $tokenize['hash'];
         $cookieName = self::COOKIE;
         $provider = self::getProviderFromCookieType($type);
         if ($provider !== '') {
             self::assertEnabledProvider($provider);
             $cookieName .= '_' . str_replace_first('COOKIE_', '', strtoupper($provider));
         }
+        $tokenizeArgs = [
+            'id' => (int) $values['user_id'],
+        ];
+        $isCheveretoV5 = version_compare(cheveretoVersionInstalled(), '5.0.0', '>=');
+        if ($isCheveretoV5) {
+            $insert = DB::insert(
+                $table,
+                [
+                    'user_id' => $values['user_id'],
+                    'date_gmt' => datetimegmt(),
+                    'user_agent' => '',
+                    'hash' => '',
+                ]
+            );
+            $tokenizeArgs['relId'] = $insert;
+        }
+        $tokenize = generate_hashed_token(...$tokenizeArgs);
+        $timestamp = $tokenize['timestamp'];
+        $values['date_gmt'] = gmdate('Y-m-d H:i:s', (int) $timestamp);
+        $values[$hashColumn] = $tokenize['hash'];
         if (self::isMacanudo() && $type !== 'cookie') {
-            $query = <<<SQL
-            INSERT INTO `%table_prefix%login_cookies` (login_cookie_connection_id, login_cookie_user_id, login_cookie_date_gmt,
-                                                       login_cookie_ip, login_cookie_user_agent, login_cookie_hash)
-            SELECT (
-                    SELECT login_connection_id
-                    FROM `%table_prefix%login_connections`
-                                JOIN %table_prefix%login_providers ON login_provider_id = login_connection_provider_id
-                    WHERE login_provider_name = :provider
-                    AND login_connection_user_id = :user_id
-                ),
-                :user_id,
-                :date_gmt,
-                :ip,
-                :user_agent,
-                :hash;
-            SQL;
-            $insert = DB::preparedQueryExecute($query, [
-                ':provider' => $provider,
-                ':user_id' => $values['user_id'],
-                ':date_gmt' => $values['date_gmt'],
-                ':ip' => $values['ip'],
-                ':user_agent' => $values['user_agent'],
-                ':hash' => $tokenize['hash'],
-            ]);
+            if (isset($insert)) {
+                $query = <<<SQL
+                UPDATE `%table_prefix%login_cookies`
+                SET
+                    login_cookie_connection_id = (
+                        SELECT login_connection_id
+                        FROM `%table_prefix%login_connections`
+                                    JOIN %table_prefix%login_providers ON login_provider_id = login_connection_provider_id
+                        WHERE login_provider_name = :provider
+                        AND login_connection_user_id = :user_id
+                    ),
+                    login_cookie_date_gmt = :date_gmt,
+                    login_cookie_ip = :ip,
+                    login_cookie_user_agent = :user_agent,
+                    login_cookie_hash = :hash
+                WHERE login_cookie_id = :id
+                AND login_cookie_user_id = :user_id
+                SQL;
+                $insert = DB::preparedQueryExecute(
+                    $query,
+                    [
+                        ':id' => $insert,
+                        ':provider' => $provider,
+                        ':user_id' => $values['user_id'],
+                        ':date_gmt' => $values['date_gmt'],
+                        ':ip' => $values['ip'],
+                        ':user_agent' => $values['user_agent'],
+                        ':hash' => $tokenize['hash'],
+                    ]
+                );
+            } else {
+                $query = <<<SQL
+                INSERT INTO `%table_prefix%login_cookies` (
+                    login_cookie_connection_id,
+                    login_cookie_user_id,
+                    login_cookie_date_gmt,
+                    login_cookie_ip, login_cookie_user_agent,
+                    login_cookie_hash
+                )
+                SELECT (
+                        SELECT login_connection_id
+                        FROM `%table_prefix%login_connections`
+                                    JOIN %table_prefix%login_providers ON login_provider_id = login_connection_provider_id
+                        WHERE login_provider_name = :provider
+                        AND login_connection_user_id = :user_id
+                    ),
+                    :user_id,
+                    :date_gmt,
+                    :ip,
+                    :user_agent,
+                    :hash;
+                SQL;
+                $insert = DB::preparedQueryExecute(
+                    $query,
+                    [
+                        ':provider' => $provider,
+                        ':user_id' => $values['user_id'],
+                        ':date_gmt' => $values['date_gmt'],
+                        ':ip' => $values['ip'],
+                        ':user_agent' => $values['user_agent'],
+                        ':hash' => $tokenize['hash'],
+                    ]
+                );
+            }
         } else {
-            $insert = DB::insert($table, $values);
+            if (isset($insert)) {
+                DB::update(
+                    $table,
+                    $values,
+                    [
+                        'id' => $insert,
+                    ]
+                );
+            } else {
+                $insert = DB::insert($table, $values);
+            }
         }
         if ($insert !== 0) {
             $cookie = $tokenize['public_token_format'];
@@ -1022,6 +1224,10 @@ class Login
             'user_id' => $validate['user_id'],
         ]);
         static::unsetCookie($cookieName);
+        $userId = $validate['user_id'] ?: 0;
+        $cookieId = (int) ($validate['id'] ?: ($validate['cookie']['id'] ?? 0));
+        $token = $validate['cookie']['token'] ?? 'token';
+        static::cacheDelete($userId, $cookieId, $token);
 
         return [];
     }
@@ -1111,58 +1317,43 @@ class Login
         );
     }
 
-    protected static function cookie(string $key, string $value, int $time): bool
+    protected static function cookie(string $name, string $value, int $time): bool
     {
         if ($time === -1) {
-            cookieVar()->remove($key);
+            cookieVar()->remove($name);
         } else {
-            cookieVar()->put($key, $value);
+            cookieVar()->put($name, $value);
         }
-        $args = func_get_args();
-        $args[] = Config::host()->hostnamePath();
+        $path = Config::host()->hostnamePath();
         if ($time === -1) {
             // PrePi
-            setcookie(...$args);
+            setcookie($name, $value, $time, $path);
         }
-        $args[] = Config::host()->hostname();
-        $args[] = HTTP_APP_PROTOCOL === 'https'; // @phpstan-ignore-line
-        $args[] = true;
+        $options = [
+            'expires' => $time,
+            'path' => Config::host()->hostnamePath(),
+            'domain' => Config::host()->hostname(),
+            'secure' => HTTP_APP_PROTOCOL === 'https',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ];
 
-        return setcookie(...$args);
+        return setcookie($name, $value, $options);
     }
 
     protected static function fetchCookie(string $cookieName): array
     {
         $rawCookie = cookie()[$cookieName];
-        $explode = array_filter(
-            explode(':', $rawCookie)
-        );
-        $count = count($explode);
-        if (! in_array($count, [3, 4], true)) {
-            return [];
-        }
-        $idEncoded = $explode[0];
-        $token = $explode[1];
-        $timestamp = $explode[2];
-        $signature = null; // Since v4.4.0
-        if ($count === 3) {
-            if (version_compare(cheveretoVersionInstalled(), '4.4.0', '>=')) {
-                throw new Exception('Invalid cookie format');
-            }
-        } else {
-            $signature = $explode[3];
-            $generated = hash_hmac_token($idEncoded . $token . $timestamp);
-            if (! hash_equals($generated, $signature)) {
-                throw new Exception('Invalid cookie signature');
-            }
-        }
+        $info = hashed_token_info($rawCookie);
 
         return [
+            'id' => $info['rel_id'],
             'raw' => $rawCookie,
-            'token' => $token,
-            'user_id' => decodeID($idEncoded), // TODO: Use cookie id
+            'token' => $info['token'],
+            'user_id' => $info['id'],
             'type' => self::$cookies[$cookieName],
-            'date_gmt' => gmdate('Y-m-d H:i:s', (int) $timestamp),
+            'timestamp' => (int) $info['timestamp'],
+            'date_gmt' => gmdate('Y-m-d H:i:s', (int) $info['timestamp']),
         ];
     }
 
@@ -1198,9 +1389,7 @@ class Login
         }
         if ($action === 'UPDATE') {
             $db = DB::update($table, $values, $wheres);
-            static::deleteCookies('cookie', [
-                'user_id' => $userId,
-            ]);
+            static::deleteAllCookies($userId);
         } else {
             $values['user_id'] = $userId;
             if (! self::isMacanudo()) {

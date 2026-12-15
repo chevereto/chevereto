@@ -11,41 +11,39 @@
 
 use Chevere\ThrowableHandler\Documents\PlainDocument;
 use Chevereto\Config\Config;
+use Chevereto\Http\ErrorSurface;
 use Chevereto\Legacy\Classes\Akismet;
-use Chevereto\Legacy\Classes\Album;
+use Chevereto\Legacy\Classes\AlbumService;
 use Chevereto\Legacy\Classes\ApiKey;
-use Chevereto\Legacy\Classes\Categories;
-use Chevereto\Legacy\Classes\Category;
+use Chevereto\Legacy\Classes\CacheType;
 use Chevereto\Legacy\Classes\DB;
-use Chevereto\Legacy\Classes\Follow;
+use Chevereto\Legacy\Classes\FollowService;
 use Chevereto\Legacy\Classes\HybridauthSession;
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\Import;
-use Chevereto\Legacy\Classes\IpBan;
-use Chevereto\Legacy\Classes\Like;
+use Chevereto\Legacy\Classes\IpBanService;
+use Chevereto\Legacy\Classes\LikeService;
 use Chevereto\Legacy\Classes\Listing;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Notification;
 use Chevereto\Legacy\Classes\Palettes;
 use Chevereto\Legacy\Classes\Search;
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\Stat;
-use Chevereto\Legacy\Classes\Storage;
-use Chevereto\Legacy\Classes\Tag;
+use Chevereto\Legacy\Classes\StorageService;
 use Chevereto\Legacy\Classes\TwoFactor;
 use Chevereto\Legacy\Classes\Upload;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use Chevereto\Permissions\AdminPermission;
 use Chevereto\Permissions\ManagerPermission;
 use Chevereto\Permissions\UserPermission;
+use Chevereto\User\User;
 use Hybridauth\Hybridauth;
 use function Chevere\Message\message;
 use function Chevere\Standard\randomString;
 use function Chevere\ThrowableHandler\throwableHandler;
 use function Chevere\Writer\writers;
 use function Chevere\xrDebug\PHP\throwableHandler as XrThrowableHandler;
-use function Chevereto\Legacy\assertMaxCount;
 use function Chevereto\Legacy\decodeID;
 use function Chevereto\Legacy\encodeID;
 use function Chevereto\Legacy\G\array_filter_array;
@@ -53,21 +51,20 @@ use function Chevereto\Legacy\G\check_value;
 use function Chevereto\Legacy\G\datetime;
 use function Chevereto\Legacy\G\datetimegmt;
 use function Chevereto\Legacy\G\fetch_url;
-use function Chevereto\Legacy\G\format_bytes;
 use function Chevereto\Legacy\G\get_base_url;
 use function Chevereto\Legacy\G\get_bytes;
 use function Chevereto\Legacy\G\get_client_ip;
-use function Chevereto\Legacy\G\get_current_url;
 use function Chevereto\Legacy\G\get_public_url;
 use function Chevereto\Legacy\G\json_document_output;
-use function Chevereto\Legacy\G\nullify_string;
 use function Chevereto\Legacy\G\require_theme_file;
+use function Chevereto\Legacy\G\safe_html;
 use function Chevereto\Legacy\G\starts_with;
+use function Chevereto\Legacy\G\truncate;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\getVariable;
 use function Chevereto\Legacy\isDebug;
 use function Chevereto\Legacy\isShowEmbedContent;
-use function Chevereto\Legacy\send_mail;
+use function Chevereto\Legacy\rich_text_html;
 use function Chevereto\Legacy\time_elapsed_string;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\files;
@@ -79,14 +76,12 @@ return function (Handler $handler) {
     try {
         $POST = post();
         $REQUEST = request();
-        $HEADERS = requestHeaders();
-        $REQUEST['auth_token'] ??= $HEADERS['X-Auth-Token'] ?? '';
-        $REQUEST['action'] ??= $HEADERS['X-Action'] ?? '';
-        if (! $handler::checkAuthToken($REQUEST['auth_token'] ?? '')) {
-            throw new Exception(_s('Request denied'), 401);
+        $REQUEST['action'] ??= requestHeaders()->get('X-Action') ?? '';
+        if (! $handler::checkCSRFToken()) {
+            throw new Exception(message: 'Invalid CSRF token', code: 401);
         }
         $logged_user = Login::getUser();
-        $requestUser = Login::getRequestUser();
+        $requester = Login::getRequester();
         $logged_user_source_db = [
             'user_name' => $logged_user['name'] ?? null,
             'user_username' => $logged_user['username'] ?? null,
@@ -98,15 +93,15 @@ return function (Handler $handler) {
         }
         if (in_array($doing, ['importStats', 'importEdit', 'importDelete', 'importReset', 'importResume'], true)) {
             if (Login::isAdmin() === false) {
-                throw new Exception(_s('Request denied'), 403);
+                throw new Exception(code: 403);
             }
             $import = new Import();
         }
         if (in_array($doing, ['chunked-upload', 'upload-chunk', 'upload'], true)) {
             if (! $handler::cond('upload_allowed')) {
-                throw new Exception(_s('Request denied'), 403);
+                throw new Exception(code: 403);
             }
-            $REQUEST['type'] ??= $HEADERS['X-Type'] ?? '';
+            $REQUEST['type'] ??= requestHeaders()->get('X-Type') ?? '';
             if ($doing !== 'upload-chunk') {
                 $isFiles = $REQUEST['type'] === 'file'
                     || in_array($REQUEST['what'] ?? '', ['avatar', 'background'], true);
@@ -116,7 +111,7 @@ return function (Handler $handler) {
             }
             /** @var ?int $ownerId */
             $ownerId = $logged_user['id'] ?? null;
-            $REQUEST['owner'] ??= $HEADERS['X-Owner'] ?? null;
+            $REQUEST['owner'] ??= requestHeaders()->get('X-Owner') ?? null;
             if ((Login::isAdmin() || Login::isManager()) && ! empty($REQUEST['owner'])) {
                 $ownerId = decodeID($REQUEST['owner']);
             }
@@ -140,14 +135,14 @@ return function (Handler $handler) {
                 if ($extension === '') {
                     throw new Exception('Missing file extension', 100);
                 }
-                if (! in_array($extension, Image::getEnabledImageExtensions(), true)) {
+                if (! in_array($extension, ImageService::getEnabledImageExtensions(), true)) {
                     throw new Exception('Unsupported file extension', 100);
                 }
                 if ($size > $maxSize) {
                     throw new Exception('File size exceeds maximum', 101);
                 }
                 $do_dupe_check = ! getSetting('enable_duplicate_uploads') && ! Login::isAdmin();
-                if ($do_dupe_check && (Image::isDuplicatedChunkUpload($checksum) || Image::isDuplicatedUpload($checksum))) {
+                if ($do_dupe_check && (ImageService::isDuplicatedChunkUpload($checksum) || ImageService::isDuplicatedUpload($checksum))) {
                     throw new Exception(_s('Duplicated upload'), 101);
                 }
                 $token = randomString(64);
@@ -179,10 +174,10 @@ return function (Handler $handler) {
                 if ($logged_user !== []) {
                     session_write_close();
                 }
-                $uploadId = decodeID($HEADERS['X-Upload-Id']);
-                $index = (int) ($HEADERS['X-Index'] ?? 0);
-                $token = $HEADERS['X-Token'] ?? '';
-                $hash = $HEADERS['X-Hash'] ?? '';
+                $uploadId = decodeID(requestHeaders()->get('X-Upload-Id'));
+                $index = (int) (requestHeaders()->get('X-Index') ?? 0);
+                $token = requestHeaders()->get('X-Token') ?? '';
+                $hash = requestHeaders()->get('X-Hash') ?? '';
                 if ($index === 0) {
                     throw new Exception('Invalid chunk index', 100);
                 }
@@ -219,27 +214,18 @@ return function (Handler $handler) {
                     throw new Exception('Invalid chunk index', 100);
                 }
                 $db = DB::getInstance();
+                $tableUploadsChunks = DB::getTable('uploads_chunks');
                 $db->query(
-                    'SELECT COUNT(*) c FROM '
-                    . DB::getTable('uploads_chunks')
-                    . ' WHERE upload_chunk_upload_id=:upload_id AND upload_chunk_index=:chunk_index;'
+                    <<<SQL
+                    SELECT COUNT(*) c FROM {$tableUploadsChunks}
+                    WHERE upload_chunk_upload_id=:upload_id AND upload_chunk_index=:chunk_index;
+                    SQL
                 );
                 $db->bind(':upload_id', $uploadId);
                 $db->bind(':chunk_index', $index);
                 if ($db->fetchSingle()['c'] > 0) {
                     throw new Exception('Chunk already uploaded', 100);
                 }
-                // $chunkFile = $source['tmp_name'];
-                // if (! file_exists($chunkFile)) {
-                //     throw new Exception('Missing chunk file', 100);
-                // }
-                // $chunkFilesize = filesize($chunkFile);
-                // if ($chunkFilesize === 0) {
-                //     throw new Exception('Empty chunk file', 100);
-                // }
-                // if ($chunkFilesize > $chunkUploadSize) {
-                //     throw new Exception('Chunk file size exceeds maximum', 101);
-                // }
                 // Handle chunk upload as a stream (for "source" stream input)
                 $chunkFile = Upload::getTempNam(suffix: "{$uploadId}_{$index}");
                 $inputStream = fopen('php://input', 'rb');
@@ -285,13 +271,13 @@ return function (Handler $handler) {
                     if (! $handler::cond('content_manager') && $ownerId !== $logged_user['id']) {
                         throw new Exception('Invalid content owner request', 115);
                     }
-                    $user_picture_upload = User::uploadPicture(
+                    $user_picture_upload = UserService::uploadPicture(
                         $ownerId === $logged_user['id']
                             ? $logged_user
                             : $ownerId,
                         $REQUEST['what'],
                         $source,
-                        $requestUser
+                        $requester
                     );
                     $json_array['success'] = [
                         'image' => $user_picture_upload,
@@ -307,7 +293,6 @@ return function (Handler $handler) {
                 if (! empty($REQUEST['album_id'])) {
                     $REQUEST['album_id'] = decodeID($REQUEST['album_id']);
                 }
-                // TODO: Unify this check
                 if (! $handler::cond('content_manager') && getSetting('akismet')) {
                     Akismet::checkImage(
                         title: $REQUEST['title'] ?? null,
@@ -316,7 +301,7 @@ return function (Handler $handler) {
                         source_db: $logged_user_source_db
                     );
                 }
-                $uploadToWebsite = Image::uploadToWebsite($type, $source, $logged_user, $REQUEST, isFiles: true);
+                $uploadToWebsite = ImageService::uploadToWebsite($type, $source, $logged_user, $REQUEST, isFiles: true);
                 if ($logged_user !== []) {
                     session_write_close();
                 }
@@ -326,20 +311,20 @@ return function (Handler $handler) {
                     'message' => 'file uploaded',
                     'code' => 200,
                 ];
-                $image = Image::getById($uploaded_id);
+                $image = ImageService::getById($uploaded_id);
                 if ($image === []) {
                     throw new LogicException(
                         message('Missing image')
                     );
                 }
-                $image = Image::formatArray($image, true);
-                $image['delete_url'] = Image::getDeleteUrl(
+                $image = ImageService::formatArray($image, true);
+                $image['delete_url'] = ImageService::getDeleteUrl(
                     type: $image['type'],
                     idEncoded: encodeID($uploaded_id),
                     password: $uploadToWebsite[1]
                 );
                 if (! $image['is_approved']) {
-                    unset($image['image']['url'], $image['thumb']['url'], $image['medium']['url'], $image['url'], $image['display_url']);
+                    unset($image['image']['url'], $image['thumb']['url'], $image['medium']['url'], $image['url'], $image['display']['url']);
                 }
                 $json_array['image'] = $image;
 
@@ -348,7 +333,7 @@ return function (Handler $handler) {
             case 'list': // EX 200
                 if ($doing === 'get-album-contents') {
                     if (! isShowEmbedContent()) {
-                        throw new Exception(_s('Request denied'), 403);
+                        throw new Exception(code: 403);
                     }
                     $list_request = 'images';
                     $aux = $REQUEST['albumid'];
@@ -359,6 +344,53 @@ return function (Handler $handler) {
                 }
                 if (! in_array($list_request, ['images', 'albums', 'users', 'tags'], true)) {
                     throw new Exception('Invalid list request', 100);
+                }
+                $gateAlbum = [];
+                if (in_array($list_request, ['images', 'albums'], true)
+                    && ! empty($REQUEST['albumid'])
+                ) {
+                    $gateAlbum = AlbumService::getById(decodeID($REQUEST['albumid']));
+                    if ($gateAlbum !== [] && $handler::cond('forced_private_mode')) {
+                        $gateAlbum['privacy'] = getSetting('website_content_privacy_mode');
+                    }
+                }
+                if ($handler::cond('private_gate')
+                    && ($gateAlbum['privacy'] ?? null) !== 'private_but_link'
+                ) {
+                    throw new Exception(code: 403);
+                }
+                if (! empty($REQUEST['albumid']) && $gateAlbum === []) {
+                    throw new Exception(code: 404);
+                }
+                $hasListContext = match ($list_request) {
+                    'images' => $gateAlbum !== []
+                        || ! empty($REQUEST['userid'])
+                        || ! empty($REQUEST['like_user_id'])
+                        || ! empty($REQUEST['follow_user_id']),
+                    'albums' => $gateAlbum !== []
+                        || ! empty($REQUEST['userid']),
+                    'users' => getSetting('enable_followers')
+                        && (! empty($REQUEST['following_user_id'])
+                            || ! empty($REQUEST['followers_user_id'])),
+                    default => false,
+                };
+                $isSearchRequest = ! empty($REQUEST['q']);
+                // Homepage lists carry no filters; the curated WHERE replaces them
+                $isHomepageListRequest = in_array($list_request, ['images', 'albums'], true)
+                    && ! $hasListContext
+                    && ! $isSearchRequest
+                    && Settings::get('homepage_style') === 'split'
+                    && array_filter(getSetting('homepage_uids') ?? []) !== []
+                    && ($POST['params_hidden']['route'] ?? null) === 'index';
+                if ($isSearchRequest && ! $handler::cond('search_enabled')) {
+                    throw new Exception(code: 403);
+                }
+                if (! $hasListContext
+                    && ! $isHomepageListRequest
+                    && ! $isSearchRequest
+                    && ! $handler::cond('explore_enabled')
+                ) {
+                    throw new Exception(code: 403);
                 }
                 $output_tpl = $list_request;
                 if (isset($REQUEST['params_hidden']) && is_array($REQUEST['params_hidden'])) {
@@ -377,23 +409,12 @@ return function (Handler $handler) {
                 switch ($list_request) {
                     case 'images':
                         $binds = [];
-                        $where = '';
-                        $getIdPrivateAware = function (int $userId) use ($handler, $logged_user): int {
-                            if ($userId === 0
-                                || $userId === ($logged_user['id'] ?? 0)
-                                || $handler::cond('content_manager')
-                            ) {
-                                return $userId;
-                            }
-
-                            return (bool) (User::getSingle($userId)['is_private'] ?? false)
-                                ? 0
-                                : $userId;
-                        };
                         if (! empty($REQUEST['like_user_id'])) {
                             $likeUserId = decodeID($REQUEST['like_user_id']);
-                            $likeUserId = $getIdPrivateAware($likeUserId);
-                            $where .= 'WHERE like_user_id=:image_user_id';
+                            $likeUserId = UserService::getIdPrivateAware($likeUserId, $requester);
+                            $where .= <<<SQL
+                            WHERE like_user_id=:image_user_id
+                            SQL;
                             $binds[] = [
                                 'param' => ':image_user_id',
                                 'value' => $likeUserId,
@@ -401,7 +422,7 @@ return function (Handler $handler) {
                         }
                         if (! empty($REQUEST['follow_user_id'])) {
                             $followUserId = decodeID($REQUEST['follow_user_id']);
-                            $followUserId = $getIdPrivateAware($followUserId);
+                            $followUserId = UserService::getIdPrivateAware($followUserId, $requester);
                             $where .= ($where === '' ? 'WHERE' : ' AND') . ' follow_user_id=:image_user_id';
                             $binds[] = [
                                 'param' => ':image_user_id',
@@ -422,12 +443,10 @@ return function (Handler $handler) {
                                 'param' => ':image_album_id',
                                 'value' => $album_id,
                             ];
-                            $album = Album::getById($album_id);
+                            // Fetched (and privacy forced) by the gate above
+                            $album = $gateAlbum;
                             if ($album['user']['id'] ?? false) {
                                 $ownerId = $album['user']['id'];
-                            }
-                            if ($handler::cond('forced_private_mode')) {
-                                $album['privacy'] = getSetting('website_content_privacy_mode');
                             }
                             if ($album['privacy'] === 'private'
                                 && (
@@ -435,16 +454,16 @@ return function (Handler $handler) {
                                     && $ownerId !== ($logged_user['id'] ?? 0)
                                 )
                             ) {
-                                throw new Exception(_s('Request denied'), 403);
+                                throw new Exception(code: 403);
                             }
                             if ($album['privacy'] === 'password'
                                 && (
                                     ! $handler::cond('content_manager')
                                     && $ownerId !== ($logged_user['id'] ?? 0)
-                                    && ! Album::checkSessionPassword($album)
+                                    && ! AlbumService::checkSessionPassword($album)
                                 )
                             ) {
-                                throw new Exception(_s('Request denied'), 403);
+                                throw new Exception(code: 403);
                             }
                         }
                         if (! empty($REQUEST['category_id']) && is_numeric($REQUEST['category_id'])) {
@@ -537,69 +556,50 @@ return function (Handler $handler) {
                     $where .= $where === '' ? $search->wheres : preg_replace('/WHERE /', ' AND ', $search->wheres, 1);
                     $binds = array_merge($binds ?? [], $search->binds);
                 }
-                $getParams = Listing::getParams(request(), true);
-                if ($getParams['sort'][0] === 'likes' && ! getSetting('enable_likes')) {
-                    throw new Exception(_s('Request denied'), 403);
+                $listing = new Listing(); // TODO: CACHE ARGS
+                $listing->setType($list_request);
+                $listing->setParams(request(), jsonRequest: true);
+                if ($listing->params()['sort'][0] === 'likes' && ! getSetting('enable_likes')) {
+                    throw new Exception(code: 403);
                 }
                 $album_fetch = 0;
                 if ($doing === 'get-album-contents' && isset($album['image_count'])) {
                     $album_fetch = min(1000, $album['image_count']);
-                    $getParams = [
-                        'items_per_page' => $album_fetch,
-                        'page' => 0,
-                        'limit' => $album_fetch,
-                        'offset' => 0,
-                        'sort' => ['date', 'desc'],
-                    ];
+                    $listing->setParam(
+                        items_per_page: $album_fetch,
+                        page: 0,
+                        limit: $album_fetch,
+                        offset: 0,
+                        sort: ['date', 'desc'],
+                    );
                 }
-                $listing = new Listing();
                 if (array_key_exists('approved', $REQUEST)) {
                     if (Login::isAdmin() || $logged_user['is_manager']) {
                         $listing->setApproved((int) $REQUEST['approved']);
                     } else {
-                        throw new Exception(_s('Request denied'), 403);
+                        throw new Exception(code: 403);
                     }
                 }
-                $listing->setType($list_request);
-                if (isset($getParams['reverse'])) {
-                    $listing->setReverse($getParams['reverse']);
-                }
-                if (isset($getParams['seek'])) {
-                    $listing->setSeek($getParams['seek']);
-                }
-                $listing->setOffset($getParams['offset']);
-                $listing->setLimit($getParams['limit']);
-                $listing->setSortType($getParams['sort'][0]);
-                $listing->setSortOrder($getParams['sort'][1]);
                 if (isset($category)) {
                     $listing->setCategory($category);
                 }
-                $home_uids = getSetting('homepage_uids');
-                if (Settings::get('homepage_style') === 'split'
-                    && isset($home_uids)
-                    && isset($POST['params_hidden']['route']) && $POST['params_hidden']['route'] === 'index'
-                ) {
-                    $home_uid_is_null = $home_uids === '' || $home_uids === '0';
-                    $home_uid_arr = ! $home_uid_is_null
-                        ? explode(',', $home_uids)
-                        : false;
-                    if ($home_uid_arr) {
+                $home_uids = array_filter(getSetting('homepage_uids') ?? []);
+                // Replaces $where, so never for guests behind the private gate
+                if ($isHomepageListRequest && ! $handler::cond('private_gate')) {
+                    if ($home_uids) {
                         $home_uid_bind = [];
-                        foreach ($home_uid_arr as $k => $v) {
+                        foreach ($home_uids as $k => $v) {
                             $home_uid_bind[] = ':user_id_' . $k;
-                            if ($v === '') {
-                                $home_uid_is_null = true;
-                            }
                         }
                         $home_uid_bind = implode(',', $home_uid_bind);
                         $prefix = DB::getFieldPrefix($list_request);
                         $where = 'WHERE ' . $prefix . '_user_id IN(' . $home_uid_bind . ')';
-                        if ($home_uid_is_null) {
+                        if ($home_uids === []) {
                             $where .= ' OR '
                                 . $prefix
                                 . '_user_id IS NULL';
                         }
-                        foreach ($home_uid_arr as $k => $v) {
+                        foreach ($home_uids as $k => $v) {
                             $listing->bind(':user_id_' . $k, $v);
                         }
                     }
@@ -608,12 +608,9 @@ return function (Handler $handler) {
                 if (isset($ownerId)) {
                     $ownerId = (int) $ownerId;
                     $listing->setOwner($ownerId);
-                    $user = User::getSingle($ownerId);
-                    $is_owner = false;
-                    if (isset($user['id'], $logged_user['id'])) {
-                        $is_owner = $user['id'] === $logged_user['id'];
-                    }
-                    if (! $is_owner && ! $handler::cond('content_manager') && (bool) $user['is_private']) {
+                    $userIsPrivate = (bool) UserService::getAttribute($ownerId, 'is_private');
+                    $is_owner = $logged_user !== [] && $ownerId === $logged_user['id'];
+                    if (! $is_owner && ! $handler::cond('content_manager') && $userIsPrivate) {
                         throw new Exception(_s('Invalid content owner request'), 116);
                     }
                 }
@@ -647,7 +644,7 @@ return function (Handler $handler) {
                     $json_array['album'] = array_filter_array($album, ['id', 'creation_ip', 'password', 'user', 'privacy_extra', 'privacy_notes'], 'rest');
                     $contents = [];
                     foreach ($listing->outputAssoc() as $v) {
-                        $contents[] = array_filter_array($v, ['title', 'id_encoded', 'url', 'url_short', 'path_viewer', 'url_viewer', 'filename', 'medium', 'thumb', 'type', 'url_frame'], 'exclusion');
+                        $contents[] = array_filter_array($v, ['title', 'display', 'id_encoded', 'url', 'url_short', 'path_viewer', 'url_viewer', 'filename', 'medium', 'thumb', 'type', 'url_frame'], 'exclusion');
                     }
                     $json_array['is_output_truncated'] = $album['image_count'] > $album_fetch ? 1 : 0;
                     $json_array['contents'] = $contents;
@@ -665,7 +662,7 @@ return function (Handler $handler) {
                 $editing = $editing_request;
                 $type = $REQUEST['edit'];
                 $ownerId = ! empty($REQUEST['owner']) ? decodeID($REQUEST['owner']) : $logged_user['id'];
-                if (! in_array($type, ['image', 'album', 'images', 'albums', 'category', 'tag', 'storage', 'ip_ban'], true)) {
+                if (! in_array($type, ['image', 'album', 'images', 'albums', 'ip_ban'], true)) {
                     throw new Exception('Invalid edit request', 100);
                 }
                 if ($editing['id'] == null) {
@@ -678,27 +675,6 @@ return function (Handler $handler) {
                 $allowed_to_edit = [
                     'image' => ['category_id', 'title', 'tags', 'description', 'album_id', 'nsfw'],
                     'album' => ['name', 'privacy', 'album_id', 'description', 'password'],
-                    'category' => ['name', 'description', 'url_key'],
-                    'tag' => ['name', 'description'],
-                    'storage' => [
-                        'name',
-                        'bucket',
-                        'region',
-                        'url',
-                        'server',
-                        'service',
-                        'capacity_formatted',
-                        'is_https',
-                        'is_active',
-                        'api_id',
-                        'key',
-                        'secret',
-                        'account_id',
-                        'account_name',
-                        'is_image',
-                        'is_video',
-                        'use_path_style_endpoint',
-                    ],
                     'ip_ban' => ['ip', 'expires', 'message'],
                 ];
                 if (Handler::cond('content_manager')) {
@@ -728,9 +704,9 @@ return function (Handler $handler) {
                 }
                 switch ($type) {
                     case 'image':
-                        $source_image_db = Image::getById($id);
+                        $source_image_db = ImageService::getById($id);
                         if ($source_image_db === []) {
-                            throw new Exception(_s("%s doesn't exists", _n('Image', 'Images', 1)), 100);
+                            throw new Exception(code: 404);
                         }
                         if (
                             isset($editing['nsfw'])
@@ -749,7 +725,7 @@ return function (Handler $handler) {
                             if (! $handler::cond('content_manager') && getSetting('akismet')) {
                                 Akismet::checkAlbum($editing['album_name'], $editing['album_description'], $source_image_db);
                             }
-                            $inserted_album = Album::insert([
+                            $inserted_album = AlbumService::insert([
                                 'name' => $editing['album_name'] ?? null,
                                 'user_id' => $source_image_db['image_user_id'] ?? null,
                                 'privacy' => $editing['album_privacy'] ?? null,
@@ -764,8 +740,18 @@ return function (Handler $handler) {
                             throw new Exception('Invalid category', 102);
                         }
                         unset($editing['album_privacy'], $editing['new_album'], $editing['album_name']);
-                        Image::update($id, $editing, $requestUser);
-                        $image_edit_db = Image::getById($id);
+                        if (! $handler::cond('content_manager')
+                            && getSetting('akismet')
+                        ) {
+                            Akismet::checkImage(
+                                title: $editing['title'] ?? null,
+                                description: $editing['description'] ?? null,
+                                tags: $editing['tags'] ?? null,
+                                source_db: $source_image_db
+                            );
+                        }
+                        ImageService::update($id, $editing, $requester);
+                        $image_edit_db = ImageService::getById($id);
                         if ($image_edit_db === []) {
                             throw new LogicException(
                                 message('Missing image')
@@ -773,20 +759,23 @@ return function (Handler $handler) {
                         }
                         if ($source_image_db['image_album_id'] !== $image_edit_db['image_album_id'] && $image_edit_db['image_album_id']) {
                             global $image_album_slice, $image_id;
-                            $image_album_slice = Image::getAlbumSlice($id, (int) $image_edit_db['image_album_id'], 2);
+                            $image_album_slice = ImageService::getAlbumSlice($id, (int) $image_edit_db['image_album_id'], 2);
                             $image_id = $image_edit_db['image_id'];
                         }
                         $album_id = $image_edit_db['image_album_id'];
                         $json_array['status_code'] = 200;
                         $json_array['success'] = [
-                            'message' => _s('%s edited', _n('Image', 'Images', 1)),
                             'code' => 200,
                         ];
                         $json_array['editing'] = $editing_request;
-                        $json_array['image'] = Image::formatArray($image_edit_db, true);
+                        $json_array['image'] = ImageService::formatArray($image_edit_db, true);
+                        $json_array['image']['description_html'] = rich_text_html(
+                            $image_edit_db['image_description'] ?? null,
+                            ! ($json_array['image']['user']['is_admin'] ?? false)
+                        );
                         if (isset($image_album_slice)) {
                             // Add the album URL to the slice
-                            $image_album_slice['url'] = Album::getUrl(encodeID((int) $album_id));
+                            $image_album_slice['url'] = AlbumService::getUrl(encodeID((int) $album_id));
                             ob_start();
                             require_theme_file('snippets/image_album_slice');
                             $html = ob_get_contents();
@@ -796,18 +785,31 @@ return function (Handler $handler) {
                                 'prev' => $image_album_slice['prev']['path_viewer'] ?? '',
                                 'html' => $html,
                             ];
-                        } else {
+                        } elseif (isset($json_array['image']['album'])) {
                             $json_array['image']['album']['slice'] = null;
+                        }
+                        if (! isset($json_array['image']['album']['id_encoded'])) {
+                            $streamName = isset($json_array['image']['user']['username'])
+                                ? UserService::getStreamName($json_array['image']['user']['username'])
+                                : '';
+                            $json_array['image']['album'] = [
+                                'id_encoded' => '',
+                                'privacy' => 'public',
+                                'url' => $json_array['image']['user']['url'] ?? '',
+                                'name' => $streamName,
+                                'name_truncated_html' => safe_html(truncate($streamName, 28)),
+                                'slice' => null,
+                            ];
                         }
 
                         break;
                     case 'album':
-                        $source_album_db = Album::getById(
+                        $source_album_db = AlbumService::getById(
                             id: $id,
                             pretty: false
                         );
                         if ($source_album_db === []) {
-                            throw new Exception(_s("%s doesn't exists", _n('Album', 'Albums', 1)), 100);
+                            throw new Exception(code: 404);
                         }
                         if (! $handler::cond('content_manager') && $source_album_db['album_user_id'] !== $logged_user['id']) {
                             throw new Exception('Invalid content owner request', 102);
@@ -818,7 +820,7 @@ return function (Handler $handler) {
                                 if (! $handler::cond('content_manager') && getSetting('akismet')) {
                                     Akismet::checkAlbum($editing['album_name'], $editing['album_description'], $source_album_db);
                                 }
-                                $editing['album_id'] = Album::insert([
+                                $editing['album_id'] = AlbumService::insert([
                                     'name' => $editing['album_name'],
                                     'user_id' => $source_album_db['album_user_id'],
                                     'privacy' => $editing['album_privacy'],
@@ -829,26 +831,17 @@ return function (Handler $handler) {
                                 if ($editing['album_id'] === '') {
                                     $editing['album_id'] = null;
                                 }
-                                if ($editing['album_id'] !== null) {
-                                    $target_album_db = Album::getById(id: (int) $editing['album_id'], pretty: false);
-                                    if ($target_album_db === []
-                                        || $target_album_db['album_user_id'] === null
-                                        || $target_album_db['album_user_id'] !== $source_album_db['album_user_id']
-                                    ) {
-                                        throw new Exception('Invalid content owner request', 103);
-                                    }
-                                }
                             }
                             // Note: Includes move album to album
-                            Album::moveContents($id, $editing['album_id']);
+                            AlbumService::moveContents($id, $editing['album_id']);
                         } else {
                             unset($editing['album_privacy'], $editing['new_album'], $editing['album_name']);
                             if (! $handler::cond('content_manager') && getSetting('akismet')) {
                                 Akismet::checkAlbum($editing['name'], $editing['description'], $source_album_db);
                             }
-                            Album::update($id, $editing);
+                            AlbumService::update($id, $editing);
                         }
-                        $album_edited = Album::getById((int) ($editing['album_id'] ?? $id));
+                        $album_edited = AlbumService::getById((int) ($editing['album_id'] ?? $id));
                         if ($album_edited === []) {
                             throw new Exception("Edited album doesn't exists", 100);
                         }
@@ -858,9 +851,13 @@ return function (Handler $handler) {
                             'code' => 200,
                         ];
                         $json_array['album'] = $album_edited;
+                        $json_array['album']['description_html'] = rich_text_html(
+                            $album_edited['description'] ?? null,
+                            ! ($album_edited['user']['is_admin'] ?? false)
+                        );
                         if (isset($album_move)) {
-                            $json_array['old_album'] = Album::formatArray(
-                                Album::getById(id: $id, pretty: false),
+                            $json_array['old_album'] = AlbumService::formatArray(
+                                AlbumService::getById(id: $id, pretty: false),
                                 true
                             );
                             $json_array['album']['html'] = Listing::getAlbumHtml($album_edited['id'] ?? '');
@@ -868,85 +865,12 @@ return function (Handler $handler) {
                         }
 
                         break;
-                    case 'category':
-                        if (! Login::isAdmin()) {
-                            throw new Exception('Invalid content owner request', 107);
-                        }
-                        $id = $REQUEST['editing']['id'];
-                        if (! array_key_exists($id, $handler::var('categories'))) {
-                            throw new Exception('Invalid target category', 100);
-                        }
-                        if (! isset($editing['name'])) {
-                            throw new Exception('Invalid name', 101);
-                        }
-                        if (! preg_match('/^[\-\w]+$/', $editing['url_key'] ?? '')) {
-                            throw new Exception('Invalid category URL key', 102);
-                        }
-                        if (is_array($handler::var('categories'))) {
-                            foreach ($handler::var('categories') as $v) {
-                                if ($v['id'] === intval($id)) {
-                                    continue;
-                                }
-                                if ($v['url_key'] === $editing['url_key']) {
-                                    $category_error = true;
-
-                                    break;
-                                }
-                            }
-                        }
-                        if ($category_error ?? false) {
-                            throw new Exception(_s('%s URL key already being used.', _s('Category')), 103);
-                        }
-                        nullify_string($editing['description']);
-                        $update_category = DB::update('categories', $editing, [
-                            'id' => $id,
-                        ]);
-                        if (! $update_category) {
-                            throw new Exception('Failed to edit', 400);
-                        }
-                        $category = DB::get('categories', [
-                            'id' => $id,
-                        ])[0];
-                        $category['category_url'] = get_base_url('category/' . $category['category_url_key']);
-                        $category = DB::formatRow($category);
-                        $json_array['status_code'] = 200;
-                        $json_array['success'] = [
-                            'message' => _s('%s edited', _s('Category')),
-                            'code' => 200,
-                        ];
-                        $json_array['category'] = $category;
-                        Categories::deleteCache();
-
-                        break;
-                    case 'tag':
-                        if (! $handler::cond('content_manager')) {
-                            throw new Exception('Invalid content manager request', 107);
-                        }
-                        $id = $REQUEST['editing']['id'];
-                        if (! isset($editing['name'])) {
-                            throw new Exception('Invalid name', 101);
-                        }
-                        nullify_string($editing['description']);
-                        $update_tag = Tag::update($id, $editing);
-                        if ($update_tag === false) {
-                            throw new Exception('Failed to edit', 400);
-                        }
-                        $tag = Tag::get($editing['name'], 'id', 'name', 'description');
-                        $tag = array_merge($tag[0], Tag::row($tag[0]['name']));
-                        $json_array['status_code'] = 200;
-                        $json_array['success'] = [
-                            'message' => _s('%s edited', _s('Tag')),
-                            'code' => 200,
-                        ];
-                        $json_array['tag'] = $tag;
-
-                        break;
                     case 'ip_ban':
                         if (! $handler::cond('content_manager')) {
                             throw new Exception('Invalid content owner request', 108);
                         }
                         $id = $REQUEST['editing']['id'];
-                        IpBan::validateIP($editing['ip']);
+                        IpBanService::validateIP($editing['ip']);
                         if (! empty($editing['expires'])
                             && ! preg_match('/^\d{4}\-\d{2}\-\d{2} \d{2}:\d{2}:\d{2}$/', $editing['expires'])
                         ) {
@@ -962,7 +886,7 @@ return function (Handler $handler) {
                                     ? null
                                     : gmdate('Y-m-d H:i:s', strtotime($editing['expires'])),
                             ]);
-                            if (! IpBan::update([
+                            if (! IpBanService::update([
                                 'id' => $id,
                             ], $editing)) {
                                 throw new Exception('Failed to edit IP ban', 400);
@@ -972,7 +896,7 @@ return function (Handler $handler) {
                                 'message' => 'IP ban edited',
                                 'code' => 200,
                             ];
-                            $json_array['ip_ban'] = IpBan::getSingle([
+                            $json_array['ip_ban'] = IpBanService::getSingle([
                                 'id' => $id,
                             ]);
                         } catch (Exception $throwable) {
@@ -988,42 +912,12 @@ return function (Handler $handler) {
                         }
 
                         break;
-                    case 'storage':
-                        if (! Login::isAdmin()) {
-                            throw new Exception('Invalid content owner request', 109);
-                        }
-                        $id = (int) $REQUEST['editing']['id'];
-
-                        try {
-                            Storage::update($id, $editing);
-                        } catch (Throwable $throwable) {
-                            $message = Storage::getThrowableMessage($throwable);
-                            $json_array = [
-                                'status_code' => 500,
-                                'error' => [
-                                    'message' => $message,
-                                    'code' => $throwable->getCode(),
-                                ],
-                            ];
-
-                            break;
-                        }
-
-                        $storage = Storage::getSingle($id);
-                        $json_array['status_code'] = 200;
-                        $json_array['success'] = [
-                            'message' => 'Storage edited',
-                            'code' => 200,
-                        ];
-                        $json_array['storage'] = $storage;
-
-                        break;
                 }
 
                 break;
             case 'add-user':
                 if (! Login::isAdmin()) {
-                    throw new Exception(_s('Request denied'), 403);
+                    throw new Exception(code: 403);
                 }
                 $user = $REQUEST['user'];
                 foreach (['username', 'email', 'password', 'role'] as $v) {
@@ -1031,7 +925,7 @@ return function (Handler $handler) {
                         throw new Exception(_s('Missing values'), 100);
                     }
                 }
-                if (! User::isValidUsername($user['username'])) {
+                if (! UserService::isValidUsername($user['username'])) {
                     throw new Exception(_s('Invalid username'), 101);
                 }
                 if (! filter_var($user['email'], FILTER_VALIDATE_EMAIL)) {
@@ -1065,7 +959,7 @@ return function (Handler $handler) {
 
                         break;
                 }
-                $add_user = User::insert([
+                $add_user = UserService::insert([
                     'username' => $user['username'],
                     'email' => $user['email'],
                     'is_admin' => $is_admin,
@@ -1076,59 +970,16 @@ return function (Handler $handler) {
                 }
                 $json_array['status_code'] = 200;
                 $json_array['success'] = [
-                    'message' => _s('%s added', _n('User', 'Users', 1)),
                     'code' => 200,
                 ];
-
-                break;
-            case 'add-category':
-                if (! Login::isAdmin()) {
-                    throw new Exception(_s('Request denied'), 403);
-                }
-                $category = $REQUEST['category'];
-                $category_error = false;
-                foreach (['name', 'url_key'] as $v) {
-                    if (($category[$v] ?? '') === '') {
-                        throw new Exception(_s('Missing values'), 100);
-                    }
-                }
-                Category::assertUrlKey($category['url_key'] ?? '');
-                if ($handler::var('categories')) {
-                    foreach ($handler::var('categories') as $v) {
-                        if ($v['url_key'] === $category['url_key']) {
-                            $category_error = true;
-
-                            break;
-                        }
-                    }
-                }
-                if ($category_error) {
-                    throw new Exception(_s('%s URL key already being used.', _s('Category')), 103);
-                }
-                nullify_string($category['description']);
-                $category = array_filter_array($category, ['name', 'url_key', 'description'], 'exclusion');
-                assertMaxCount('categories');
-                $add_category = DB::insert('categories', $category);
-                $category = DB::get('categories', [
-                    'id' => $add_category,
-                ])[0];
-                $category['category_url'] = get_base_url('category/' . $category['category_url_key']);
-                $category = DB::formatRow($category);
-                $json_array['status_code'] = 200;
-                $json_array['success'] = [
-                    'message' => _s('%s added', _s('Category')),
-                    'code' => 200,
-                ];
-                $json_array['category'] = $category;
-                Categories::deleteCache();
 
                 break;
             case 'add-ip_ban':
                 if (! $handler::cond('content_manager')) {
-                    throw new Exception(_s('Request denied'), 403);
+                    throw new Exception(code: 403);
                 }
                 $ip_ban = array_filter_array($REQUEST['ip_ban'], ['ip', 'expires', 'message'], 'exclusion');
-                IpBan::validateIP($ip_ban['ip']);
+                IpBanService::validateIP($ip_ban['ip']);
                 if (! empty($ip_ban['expires'])
                     && ! preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $ip_ban['expires'])
                 ) {
@@ -1136,7 +987,7 @@ return function (Handler $handler) {
                 }
 
                 try {
-                    if (IpBan::getSingle([
+                    if (IpBanService::getSingle([
                         'ip' => $ip_ban['ip'],
                     ]) !== []) {
                         throw new Exception(_s('IP address already banned'), 103);
@@ -1151,7 +1002,7 @@ return function (Handler $handler) {
                             ? null
                             : gmdate('Y-m-d H:i:s', strtotime($ip_ban['expires'])),
                     ]);
-                    $add_ip_ban = IpBan::insert($ip_ban);
+                    $add_ip_ban = IpBanService::insert($ip_ban);
                 } catch (Exception $throwable) {
                     $json_array = [
                         'status_code' => 403,
@@ -1168,37 +1019,9 @@ return function (Handler $handler) {
                     'message' => 'IP ban added',
                     'code' => 200,
                 ];
-                $json_array['ip_ban'] = IpBan::getSingle([
+                $json_array['ip_ban'] = IpBanService::getSingle([
                     'id' => $add_ip_ban,
                 ]);
-
-                break;
-            case 'add-storage':
-                if (! Login::isAdmin()) {
-                    throw new Exception(_s('Request denied'), 403);
-                }
-                $storage = $REQUEST['storage'];
-
-                try {
-                    $add_storage = Storage::insert($storage);
-                } catch (Throwable $throwable) {
-                    $json_array = [
-                        'status_code' => 500,
-                        'error' => [
-                            'message' => Storage::getThrowableMessage($throwable),
-                            'code' => $throwable->getCode(),
-                        ],
-                    ];
-
-                    break;
-                }
-                $storage = Storage::getSingle($add_storage);
-                $json_array['status_code'] = 200;
-                $json_array['success'] = [
-                    'message' => 'Storage added',
-                    'code' => 200,
-                ];
-                $json_array['storage'] = $storage;
 
                 break;
             case 'edit-category':
@@ -1213,7 +1036,7 @@ return function (Handler $handler) {
                 foreach ($editing['ids'] as $id) {
                     $ids[] = decodeID($id);
                 }
-                $images = Image::getMultiple($ids);
+                $images = ImageService::getMultiple($ids);
                 $images_ids = [];
                 foreach ($images as $image) {
                     if (! $handler::cond('content_manager')
@@ -1256,6 +1079,7 @@ return function (Handler $handler) {
                 $db->query('UPDATE `' . DB::getTable('images') . '` SET `image_' . $query_field . '`=:prop WHERE `image_id` IN (' . implode(',', $images_ids) . ')');
                 $db->bind(':prop', $prop);
                 $db->exec();
+                Listing::deleteTypeIdCache(CacheType::IMAGE, ...$images_ids);
                 $json_array['status_code'] = 200;
                 $json_array['success'] = [
                     'message' => $message,
@@ -1291,10 +1115,17 @@ return function (Handler $handler) {
                     $album['privacy'] = getSetting('website_content_privacy_mode');
                 }
                 if (! $handler::cond('content_manager') && getSetting('akismet') && $album['new']) {
-                    Akismet::checkAlbum($album['name'], $album['description'], $ownerId === $logged_user['id'] ? $logged_user_source_db : null);
+                    Akismet::checkAlbum(
+                        $album['name'],
+                        $album['description'],
+                        $logged_user !== [] && $ownerId === $logged_user['id']
+                            ? $logged_user_source_db
+                            : null
+                    );
                 }
+                // TODO: Empty albums left behind: when album[new]=true, the album is inserted before the IDs are checked. A request that then fails, such as a guest with no matching guest_images, a 403 from addImages or a 422 from moveContents, leaves an empty album behind.
                 $album_id = $album['new']
-                    ? Album::insert([
+                    ? AlbumService::insert([
                         'name' => $album['name'],
                         'user_id' => $ownerId,
                         'privacy' => $album['privacy'],
@@ -1305,7 +1136,7 @@ return function (Handler $handler) {
                             : null,
                     ])
                     : decodeID($album['id']);
-                $album_db = Album::getById(id: $album_id, pretty: false);
+                $album_db = AlbumService::getById(id: $album_id, pretty: false);
                 if (! $album['new']
                     && $album_db !== []
                     && $album_db['album_user_id'] !== ($logged_user['id'] ?? 0)
@@ -1324,32 +1155,18 @@ return function (Handler $handler) {
                 }
                 if (! empty($ids) && is_array($ids)) {
                     if ($type === 'images') {
-                        if ($album_db !== [] && $album_db['album_user_id'] !== $ownerId) {
-                            throw new Exception('Album owner mismatch', 403);
-                        }
                         if ($logged_user === []) {
-                            $ids = Image::filterGuestImages(...$ids);
+                            $ids = ImageService::filterGuestImages(...$ids);
                             if ($ids === []) {
                                 throw new Exception('Invalid content owner request', 104);
                             }
                         }
-                        $images = Image::getMultiple($ids);
-                        $images_ids = [];
-                        foreach ($images as $image) {
-                            if ($image['image_user_id'] !== $ownerId) {
-                                continue;
-                            }
-                            $images_ids[] = $image['image_id'];
-                        }
-                        if (! $images_ids) {
-                            throw new Exception('Invalid content owner request', 104);
-                        }
-                        Album::addImages(
+                        AlbumService::addImages(
                             $album_db === []
                                 ? null
                                 : (int) $album_db['album_id'],
                             $ownerId,
-                            ...$images_ids
+                            ...$ids
                         );
                     } else {
                         $album_move = true;
@@ -1357,10 +1174,10 @@ return function (Handler $handler) {
                         $target_album_id = ! $album['new'] && ($album['id'] ?? '') === ''
                             ? null
                             : $album_id;
-                        $albums = Album::getMultiple($ids);
+                        $albums = AlbumService::getMultiple($ids);
                         $albums_ids = [];
                         foreach ($albums as $album) {
-                            if (! $handler::cond('content_manager') && $album['album_user_id'] !== $logged_user['id']) {
+                            if (! $handler::cond('content_manager') && $album['album_user_id'] !== $ownerId) {
                                 continue;
                             }
                             $albums_ids[] = $album['album_id'];
@@ -1368,27 +1185,27 @@ return function (Handler $handler) {
                         if (! $albums_ids) {
                             throw new Exception('Invalid content owner request', 105);
                         }
-                        Album::moveContents($albums_ids, $target_album_id);
+                        AlbumService::moveContents($albums_ids, $target_album_id);
                     }
                 }
                 $album_move_db = isset($album_db['album_id'])
-                    ? Album::getById(id: (int) $album_db['album_id'], pretty: false)
-                    : User::getStreamAlbum($ownerId);
+                    ? AlbumService::getById(id: (int) $album_db['album_id'], pretty: false)
+                    : UserService::getStreamAlbum($ownerId);
                 $json_array['status_code'] = 200;
                 $json_array['success'] = [
                     'message' => 'Content added to album',
                     'code' => 200,
                 ];
                 if ($album_move_db !== []) {
-                    $json_array['album'] = Album::formatArray($album_move_db, true);
+                    $json_array['album'] = AlbumService::formatArray($album_move_db, true);
                     $json_array['album']['html'] = Listing::getAlbumHtml($album_move_db['album_id']);
                 }
                 if ($type === 'albums') {
                     $json_array['albums_old'] = [];
                     foreach ($albums_ids ?? [] as $album_id) {
                         $album_id = (int) $album_id;
-                        $album_item = Album::formatArray(
-                            Album::getById(id: $album_id, pretty: false),
+                        $album_item = AlbumService::formatArray(
+                            AlbumService::getById(id: $album_id, pretty: false),
                             true
                         );
                         $album_item['html'] = Listing::getAlbumHtml($album_id);
@@ -1420,30 +1237,18 @@ return function (Handler $handler) {
                 if (! $multiple) {
                     $single = true;
                 }
-                if (
-                    in_array($type, ['avatar', 'background', 'user', 'ip_ban', 'api_key', 'two_factor'], true)
-                    && ! $handler::cond('content_manager') && $ownerId !== $logged_user['id']
+                if (in_array($type, ['avatar', 'background', 'user', 'ip_ban', 'api_key', 'two_factor'], true)
+                    && ! $handler::cond('content_manager')
+                    && $ownerId !== $logged_user['id']
                 ) {
                     throw new Exception('Invalid content owner request', 113);
                 }
-                if (
-                    in_array($type, ['category', 'storage'], true)
-                    && ! $handler::cond('admin')
-                ) {
-                    throw new Exception('Invalid content admin request', 114);
-                }
-                if (
-                    in_array($type, ['tag'], true)
-                    && ! $handler::cond('content_manager')
-                ) {
-                    throw new Exception('Invalid content manager request', 115);
-                }
                 if (in_array($type, ['avatar', 'background'], true)) {
-                    User::deletePicture(
+                    UserService::deletePicture(
                         $ownerId === $logged_user['id']
                             ? $logged_user : $ownerId,
                         $type,
-                        $requestUser
+                        $requester
                     );
                     $json_array['status_code'] = 200;
                     $json_array['success'] = [
@@ -1459,12 +1264,12 @@ return function (Handler $handler) {
                             ? $logged_user['id']
                             : $ownerId
                     );
-                    User::assertCanEdit($userTarget, $requestUser);
+                    UserService::assertCanEdit($userTarget, $requester);
                     if (! TwoFactor::hasFor($userTarget)) {
-                        $status_code = 403;
+                        $status_code = 404;
                         $message = 'Two-factor not enabled';
                     } else {
-                        TwoFactor::delete($userTarget, $requestUser);
+                        TwoFactor::delete($userTarget, $requester);
                         $status_code = 200;
                         $message = 'Two-factor deleted';
                     }
@@ -1482,10 +1287,10 @@ return function (Handler $handler) {
                             ? $logged_user['id']
                             : $ownerId
                     );
-                    User::assertCanEdit($userTarget, $requestUser);
+                    UserService::assertCanEdit($userTarget, $requester);
                     $apiKey = ApiKey::getUserKey($userTarget);
                     if ($apiKey !== []) {
-                        ApiKey::delete(intval($apiKey['id']), $userTarget, $requestUser);
+                        ApiKey::delete($apiKey['id'], $userTarget, $requester);
                     }
                     $json_array['status_code'] = 200;
                     $json_array['success'] = [
@@ -1499,21 +1304,21 @@ return function (Handler $handler) {
                     $delete_user_id = $ownerId === $logged_user['id']
                         ? $logged_user
                         : $ownerId;
-                    $delete_user = User::getSingle($delete_user_id, 'id');
+                    $delete_user = UserService::getSingle($delete_user_id);
                     if ($delete_user === []) {
-                        throw new Exception(_s('%s not found', _n('User', 'Users', 1)), 100);
+                        throw new Exception(code: 404);
                     }
                     if ($delete_user['is_manager']
-                        && ! $requestUser->hasPermission(ManagerPermission::Delete)
+                        && ! $requester->hasPermission(ManagerPermission::Delete)
                     ) {
-                        throw new Exception(_s('Request denied'), 403);
+                        throw new Exception(code: 403);
                     }
                     if ($delete_user['is_admin']
-                        && ! $requestUser->hasPermission(AdminPermission::Delete)
+                        && ! $requester->hasPermission(AdminPermission::Delete)
                     ) {
-                        throw new Exception(_s('Request denied'), 403);
+                        throw new Exception(code: 403);
                     }
-                    User::delete($delete_user_id);
+                    UserService::delete($delete_user_id);
 
                     break;
                 }
@@ -1526,52 +1331,16 @@ return function (Handler $handler) {
                         throw new Exception('Missing delete target ids', 100);
                     }
                 }
-                if ($type === 'category') {
-                    if (! array_key_exists($deleting['id'], $handler::var('categories'))) {
-                        throw new Exception('Invalid target category', 100);
-                    }
-                    $delete_category = DB::delete('categories', [
-                        'id' => $deleting['id'],
-                    ]);
-                    if ($delete_category) {
-                        DB::update('images', [
-                            'category_id' => null,
-                        ], [
-                            'category_id' => $deleting['id'],
-                        ]);
-                        Categories::deleteCache();
-                    } else {
-                        throw new Exception('Error deleting category', 400);
-                    }
-
-                    break;
-                }
-                if ($type === 'tag') {
-                    $tagsIds = $multiple
-                        ? $deleting['ids']
-                        : [$deleting['id']];
-                    $delete_tag = Tag::delete(...$tagsIds);
-                    if (! $delete_tag) {
-                        throw new Exception('Error deleting tag', 400);
-                    }
-
-                    break;
-                }
                 if ($type === 'ip_ban') {
-                    $ipBanDelete = IpBan::delete(
+                    $ipBanDelete = IpBanService::delete(
                         [
                             'id' => $deleting['id'],
                         ],
-                        $requestUser
+                        $requester
                     );
                     if (! $ipBanDelete) {
                         throw new Exception('Error deleting IP ban', 400);
                     }
-
-                    break;
-                }
-                if ($type === 'storage') {
-                    Storage::delete($deleting['id']);
 
                     break;
                 }
@@ -1584,12 +1353,12 @@ return function (Handler $handler) {
                 switch ($type) {
                     case 'image':
                     case 'images':
-                        $Class_fn = Image::class;
+                        $Class_fn = ImageService::class;
 
                         break;
                     case 'album':
                     case 'albums':
-                        $Class_fn = Album::class;
+                        $Class_fn = AlbumService::class;
 
                         break;
                 }
@@ -1602,9 +1371,7 @@ return function (Handler $handler) {
                     }
                     $id = decodeID($deleting['id']);
 
-                    $content_db = $Class_fn === Album::class
-                        ? Album::getById($id, false, false)
-                        : Image::getById($id, false, false);
+                    $content_db = $Class_fn::getById($id, false, false);
                     if ($content_db) {
                         if (! $handler::cond('content_manager')
                             && $content_db[$db_field_prefix . '_user_id'] != $logged_user['id']
@@ -1659,7 +1426,7 @@ return function (Handler $handler) {
                 if (! Login::isAdmin() && $user_id && $user_id !== $logged_user['id']) {
                     throw new Exception('Invalid request', 403);
                 }
-                $user = ! $user_id ? $logged_user : User::getSingle($user_id, 'id');
+                $user = ! $user_id ? $logged_user : UserService::getSingle($user_id);
                 $login_connection = $user['login'][$disconnect] ?? false;
                 $providersEnabled = Login::getProviders('enabled');
                 if (! array_key_exists($disconnect, $providersEnabled)) {
@@ -1693,9 +1460,12 @@ return function (Handler $handler) {
                 $delete_connection = Login::deleteConnection($disconnect, $user['id']);
                 if ($delete_connection) {
                     if (in_array($disconnect, ['twitter', 'facebook'], true)) {
-                        User::update($user['id'], [
-                            $disconnect . '_username' => null,
-                        ]);
+                        UserService::update(
+                            $user['id'],
+                            [
+                                $disconnect . '_username' => null,
+                            ]
+                        );
                     }
                     $json_array['success'] = [
                         'message' => _s('%s has been disconnected.', $disconnect_label),
@@ -1728,109 +1498,11 @@ return function (Handler $handler) {
                 }
 
                 break;
-            case 'rebuildStats':
-                if (! Login::isAdmin()) {
-                    throw new Exception('Invalid request', 403);
-                }
-                Stat::rebuildTotals();
-                $json_array['success'] = [
-                    'message' => 'OK',
-                    'code' => 200,
-                    'redirURL' => get_base_url('dashboard'),
-                ];
-
-                break;
-            case 'testEmail':
-                if (! Login::isAdmin()) {
-                    throw new Exception('Invalid request', 403);
-                }
-
-                try {
-                    send_mail(
-                        $REQUEST['email'],
-                        _s('Test email from %s @ %t', [
-                            '%s' => getSetting('website_name'),
-                            '%t' => datetime(),
-                        ]),
-                        '<p>' . _s('This is just a test') . '</p>'
-                    );
-                    $json_array['success'] = [
-                        'message' => _s('Test email sent to %s.', $REQUEST['email']),
-                        'code' => 200,
-                    ];
-                } catch (Throwable $e) {
-                    $json_array = [
-                        'status_code' => 500,
-                        'error' => [
-                            'code' => 500,
-                            'message' => $e->getMessage(),
-                        ],
-                    ];
-                }
-
-                break;
-            case 'encodeId':
-            case 'decodeId':
-                if (! Login::isAdmin()) {
-                    throw new Exception('Invalid request', 403);
-                }
-                if ($REQUEST['id'] == null) {
-                    throw new Exception('Invalid request', 100);
-                }
-                $thing = str_replace('Id', '', $doing);
-                $id = $REQUEST['id'];
-                if ($thing === 'encode') {
-                    $res = encodeID((int) $id);
-                } else {
-                    $res = decodeID($id);
-                }
-                $json_array['success'] = [
-                    'message' => $id . ' == ' . $res,
-                    'code' => 200,
-                    $thing => $res,
-                ];
-
-                break;
-            case 'exportUser':
-                if (! Login::isAdmin()) {
-                    throw new Exception('Invalid request', 403);
-                }
-                // Validate id
-                if ($REQUEST['username'] == null) {
-                    throw new Exception(_s('Invalid username'), 100);
-                }
-                $user = User::getSingle($REQUEST['username'], 'username', false);
-                if ($user === []) {
-                    throw new Exception(_s('Invalid username'), 101);
-                }
-                $user = DB::formatRow($user);
-                if (! isset($REQUEST['download'])) {
-                    $json_array['success'] = [
-                        'message' => _s('Downloading %s data', "'" . $user['username'] . "'"),
-                        'code' => 200,
-                        'redirURL' => get_current_url() . '&action=exportUser&download=1',
-                    ];
-                } else {
-                    $filename = $user['username'] . '.json';
-                    $user = array_filter_array($user, ['name', 'username', 'email', 'facebook_username', 'twitter_username', 'website', 'bio', 'timezone', 'language', 'is_private', 'newsletter_subscribe']);
-                    $user = json_encode($user, JSON_PRETTY_PRINT);
-                    header('Content-type: application/json');
-                    header('Content-Disposition: attachment; filename=' . $filename);
-                    header('Last-Modified: ' . datetimegmt('D, d M Y H:i:s') . ' UTC');
-                    header('Cache-Control: must-revalidate, pre-check=0, post-check=0, max-age=0');
-                    header('Pragma: anytextexeptno-cache', true);
-                    header('Cache-control: private', false);
-                    header('Expires: 0');
-                    echo $user;
-                    exit();
-                }
-
-                break;
             case 'follow':
             case 'unfollow':
                 if ($logged_user === []
                     || ! getSetting('enable_followers')
-                    || $logged_user['is_private'] === 1
+                    || (bool) $logged_user['is_private']
                 ) {
                     throw new Exception('Invalid request', 403);
                 }
@@ -1838,27 +1510,18 @@ return function (Handler $handler) {
                     'user_id' => $logged_user['id'],
                     'followed_user_id' => decodeID($REQUEST[$doing]['id']),
                 ];
-                $followed_user = User::getSingle($follow_array['followed_user_id']);
+                $followed_user = UserService::getSingle($follow_array['followed_user_id']);
                 if ($followed_user === []
                     || (! (Login::isAdmin() || Login::isManager()) && $followed_user['is_private'])
                 ) {
-                    throw new Exception(_s('%s not found', _n('User', 'Users', 1)), 404);
+                    throw new Exception(code: 404);
                 }
                 $return = $doing === 'follow'
-                    ? Follow::insert(...$follow_array)
-                    : Follow::delete(...$follow_array);
+                    ? FollowService::insert(...$follow_array)
+                    : FollowService::delete(...$follow_array);
                 if ($return) {
                     unset($return['id']);
                     $json_array['success'] = [
-                        'message' => $doing === 'follow'
-                            ? _s('%s %u followed', [
-                                '%s' => _n('User', 'Users', 1),
-                                '%u' => $return['username'],
-                            ])
-                            : _s('%s %u unfollowed', [
-                                '%s' => _n('User', 'Users', 1),
-                                '%u' => $return['username'],
-                            ]),
                         'code' => 200,
                     ];
                     $json_array['user_followed'] = $return;
@@ -1874,18 +1537,15 @@ return function (Handler $handler) {
                 $album_pub_id = $POST[$doing]['album_id'];
                 $image_id = decodeID($image_pub_id);
                 $album_id = decodeID($album_pub_id);
-                $image = Image::getById(id: $image_id, pretty: true);
+                $image = ImageService::getById(id: $image_id, pretty: true);
                 if ($image === []) {
                     throw new LogicException(
                         message('Missing image')
                     );
                 }
-                $album = Album::getById($album_id);
+                $album = AlbumService::getById($album_id);
                 if ($image['album']['id'] !== ($album['id'] ?? 0)) {
-                    throw new Exception(_s("%s doesn't belong to this %t", [
-                        '%s' => _n('Image', 'Images', 1),
-                        '%t' => _n('Album', 'Albums', 1),
-                    ]), 100);
+                    throw new Exception(code: 422);
                 }
                 if (isset($logged_user['id'])) {
                     $isLoggedOwner = ($image['user']['id'] ?? null) === $logged_user['id']
@@ -1896,11 +1556,10 @@ return function (Handler $handler) {
                 if (! $handler::cond('content_manager') && ! $isLoggedOwner) {
                     throw new Exception('Invalid content owner request', 101);
                 }
-                Album::update($album_id, [
+                AlbumService::update($album_id, [
                     'cover_id' => $doing === 'album-cover-unset' ? null : $image_id,
                 ]);
                 $json_array['success'] = [
-                    'message' => _s('%s cover updated', _n('Album', 'Albums', 1)),
                     'code' => 200,
                 ];
 
@@ -1913,39 +1572,26 @@ return function (Handler $handler) {
                 $likeArgs = [
                     'contentId' => decodeID($REQUEST[$doing]['id']),
                     'contentType' => $REQUEST[$doing]['object'],
-                    'requestUser' => $requestUser,
+                    'requester' => $requester,
                 ];
                 $return = $doing === 'like'
-                    ? Like::insert(...$likeArgs)
-                    : Like::delete(...$likeArgs);
+                    ? LikeService::insert(...$likeArgs)
+                    : LikeService::delete(...$likeArgs);
                 if ($return) {
                     $return['id_encoded'] = encodeID((int) $return['id']);
                     unset($return['id']);
                     $json_array['success'] = [
-                        'message' => $doing === 'like' ? _s('Content liked', $return['content']['id_encoded'] ?? '') : _s('Content disliked', $return['content']['id_encoded'] ?? ''),
                         'code' => 200,
                     ];
                     $json_array['content'] = $return;
                 }
 
                 break;
-            case 'regenStorageStats':
-                if (! Login::isAdmin()) {
-                    throw new Exception('Invalid request', 403);
-                }
-                $storageId = (int) $REQUEST['storageId'];
-                $spaceUsed = Storage::statsRebuild($storageId);
-                $json_array['success'] = [
-                    'message' => sprintf('Storage %s stats re-generated (%s used)', $storageId, format_bytes($spaceUsed)),
-                    'code' => 200,
-                ];
-
-                break;
             case 'migrateStorage':
                 if (! Login::isAdmin()) {
                     throw new Exception('Invalid request', 403);
                 }
-                $res = Storage::migrateStorage($REQUEST['sourceStorageId'], $REQUEST['targetStorageId']);
+                $res = StorageService::migrateStorage($REQUEST['sourceStorageId'], $REQUEST['targetStorageId']);
                 $json_array['success'] = [
                     'message' => $res,
                     'code' => 200,
@@ -1994,11 +1640,11 @@ return function (Handler $handler) {
                             continue;
                         }
                         $v['message'] = strtr($message ?? '', [
-                            '%u' => $v['user']['is_private'] === 1
+                            '%u' => $v['user']['is_private']
                                 ? _s('A private user')
                                 : ('<a href="' . $v['user']['url'] . '">' . $v['user']['name_short_html'] . '</a>'),
                         ]);
-                        if ($v['user']['is_private'] === 1) {
+                        if ($v['user']['is_private']) {
                             $avatar = $avatar_tpl[0];
                         } else {
                             $avatar = strtr($avatar_tpl[1], [
@@ -2040,14 +1686,17 @@ return function (Handler $handler) {
                     throw new Exception('Invalid request', 403);
                 }
                 $palette_id = (int) $REQUEST['palette_id'];
-                if (! array_key_exists($palette_id, (new Palettes())->get())) {
+                if (! array_key_exists($palette_id, Palettes::HANDLES)) {
                     throw new Exception('Invalid palette id', 100);
                 }
-                User::update($logged_user['id'], [
-                    'palette_id' => $palette_id,
-                ]);
+                UserService::update(
+                    $logged_user['id'],
+                    [
+                        'palette_id' => $palette_id,
+                    ]
+                );
                 $json_array['status_code'] = 200;
-                $logged_user = User::getSingle($logged_user['id']);
+                $logged_user = UserService::getSingle($logged_user['id']);
                 $json_array['palette_id'] = (int) $logged_user['palette_id'];
 
                 break;
@@ -2083,35 +1732,38 @@ return function (Handler $handler) {
                 if ($user_id === 0) {
                     throw new Exception('Invalid user id', 109);
                 }
-                $user = User::getSingle($user_id);
+                $user = UserService::getSingle($user_id);
                 if ($user === []) {
-                    throw new Exception(_s('%s not found', _n('User', 'Users', 1)), 404);
+                    throw new Exception(code: 404);
                 }
-                if (! $requestUser->hasPermission(UserPermission::Edit)) {
+                if (! $requester->hasPermission(UserPermission::Edit)) {
                     throw new Exception(code: 403);
                 }
                 if ($user['is_manager']
-                    && ! $requestUser->hasPermission(ManagerPermission::Edit)
+                    && ! $requester->hasPermission(ManagerPermission::Edit)
                 ) {
                     throw new Exception(code: 403);
                 }
                 if ($user['is_admin']
-                    && ! $requestUser->hasPermission(AdminPermission::Edit)
+                    && ! $requester->hasPermission(AdminPermission::Edit)
                 ) {
                     throw new Exception(code: 403);
                 }
-                User::update($user_id, [
-                    'status' => $doing === 'user_ban' ? 'banned' : 'valid',
-                ]);
+                UserService::update(
+                    $user_id,
+                    [
+                        'status' => $doing === 'user_ban' ? 'banned' : 'valid',
+                    ]
+                );
                 $json_array['status_code'] = 200;
 
                 break;
             case 'set-license-key':
                 if (env()['CHEVERETO_CONTEXT'] === 'saas') {
-                    throw new Exception('Not found', 404);
+                    throw new Exception(code: 404);
                 }
                 if (! Login::isAdmin()) {
-                    throw new Exception(_s('Request denied'), 403);
+                    throw new Exception(code: 403);
                 }
                 $licenseKey = trim($POST['key'] ?? '');
                 if ($licenseKey !== '') {
@@ -2163,7 +1815,7 @@ return function (Handler $handler) {
 
                 break;
             case 'deny':
-                throw new Exception(_s('Request denied'), 403);
+                throw new Exception(code: 403);
             default: // EX X
                 throw new Exception(
                     ! check_value($doing)
@@ -2236,14 +1888,15 @@ return function (Handler $handler) {
                 HTML
             );
         }
-        $message = Storage::getThrowableMessage($throwable);
+        $error = new ErrorSurface($throwable);
         $debugLevel = Config::system()->debugLevel();
-        $errorCanSurface = $throwable->getCode() === 999
-            || ($throwable->getCode() > 99 && $throwable->getCode() < 600);
         $isDebug = in_array($debugLevel, [2, 3], true) || isDebug();
-        if (! $isDebug && ! $errorCanSurface) {
+        $message = ($isDebug && $throwable->getMessage() !== '')
+            ? $throwable->getMessage()
+            : $error->message;
+        if (! $isDebug && $error->code === 500) {
             $message = '⭕️ '
-                . _s('Something went wrong')
+                . $error->message
                 . ' • '
                 . strtr(
                     'Incident ID:%id%',
@@ -2252,9 +1905,11 @@ return function (Handler $handler) {
                     ]
                 );
         }
-
+        if ($error->canSurface) {
+            $message .= " [{$throwable->getCode()}]";
+        }
         $json_array = [
-            'status_code' => 500,
+            'status_code' => $error->code,
             'error' => [
                 'message' => $message,
                 'type' => $throwable::class,

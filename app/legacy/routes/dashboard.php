@@ -18,28 +18,30 @@ use Chevereto\Legacy\Classes\EmailApis;
 use Chevereto\Legacy\Classes\ExecutableBinary;
 use Chevereto\Legacy\Classes\ExifTool;
 use Chevereto\Legacy\Classes\ExifTran;
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\L10n;
 use Chevereto\Legacy\Classes\Listing;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Page;
 use Chevereto\Legacy\Classes\ProjectArachnid;
 use Chevereto\Legacy\Classes\Settings;
+use Chevereto\Legacy\Classes\SettingsSearch;
 use Chevereto\Legacy\Classes\Stat;
-use Chevereto\Legacy\Classes\Storage;
 use Chevereto\Legacy\Classes\StorageApis;
+use Chevereto\Legacy\Classes\StorageService;
 use Chevereto\Legacy\Classes\Upload;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
+use Chevereto\Legacy\Classes\Variable;
 use Chevereto\Legacy\G\Handler;
 use Chevereto\PCRE;
 use FFMpeg\FFMpeg;
 use FFMpeg\FFProbe;
-use Intervention\Image\ImageManagerStatic;
+use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
+use Intervention\Image\Drivers\Vips\Driver as VipsDriver;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
 use function Chevere\Standard\randomString;
 use function Chevereto\Encryption\hasEncryption;
-use function Chevereto\Legacy\badgePaid;
 use function Chevereto\Legacy\checkUpdates;
 use function Chevereto\Legacy\cheveretoVersionInstalled;
 use function Chevereto\Legacy\editionCombo;
@@ -48,7 +50,6 @@ use function Chevereto\Legacy\G\absolute_to_relative;
 use function Chevereto\Legacy\G\absolute_to_url;
 use function Chevereto\Legacy\G\check_value;
 use function Chevereto\Legacy\G\datetime_diff;
-use function Chevereto\Legacy\G\fetch_url;
 use function Chevereto\Legacy\G\format_bytes;
 use function Chevereto\Legacy\G\get_app_version;
 use function Chevereto\Legacy\G\get_base_url;
@@ -60,21 +61,24 @@ use function Chevereto\Legacy\G\is_integer;
 use function Chevereto\Legacy\G\is_route_available;
 use function Chevereto\Legacy\G\is_url;
 use function Chevereto\Legacy\G\is_url_web;
+use function Chevereto\Legacy\G\is_valid_timezone;
 use function Chevereto\Legacy\G\is_valid_url;
 use function Chevereto\Legacy\G\redirect;
 use function Chevereto\Legacy\G\sanitize_relative_path;
 use function Chevereto\Legacy\G\starts_with;
-use function Chevereto\Legacy\G\str_replace_first;
 use function Chevereto\Legacy\G\unlinkIfExists;
 use function Chevereto\Legacy\get_available_languages;
 use function Chevereto\Legacy\get_chv_default_setting;
 use function Chevereto\Legacy\get_share_links;
+use function Chevereto\Legacy\get_static_url;
 use function Chevereto\Legacy\getLicenseKey;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\getSettings;
 use function Chevereto\Legacy\getSystemNotices;
 use function Chevereto\Legacy\getVariable;
 use function Chevereto\Legacy\headersNoCache;
+use function Chevereto\Legacy\imageManager;
+use function Chevereto\Legacy\is_available_language;
 use function Chevereto\Legacy\strip_tags_content;
 use function Chevereto\Legacy\trialAwareLabel;
 use function Chevereto\Legacy\updateCheveretoNews;
@@ -92,7 +96,7 @@ use function Chevereto\Vars\sessionVar;
 return function (Handler $handler) {
     $doing = $handler->request()[0] ?? 'stats';
     $POST = post();
-    if ($POST !== [] && ! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if ($POST !== [] && ! $handler::checkCSRFToken()) {
         $handler->issueError(403);
 
         return;
@@ -117,7 +121,7 @@ return function (Handler $handler) {
         && $doing === 'upgrade'
         && $logged_user['is_admin']
     ) {
-        if (! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+        if (! $handler::checkCSRFToken()) {
             $handler->issueError(404); // Don't disclose CHEVERETO_SERVICING
 
             return;
@@ -162,24 +166,41 @@ return function (Handler $handler) {
 
         return;
     }
+    if (env()['CHEVERETO_CONTEXT'] !== 'saas'
+        && in_array(
+            Variable::get('update_check_datetimegmt'),
+            [null, '', '0000-00-00 00:00:00'],
+            true
+        )
+    ) {
+        register_shutdown_function(function () {
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+
+            try {
+                checkUpdates();
+            } catch (Throwable) {
+            }
+        });
+    }
     $route_prefix = 'dashboard';
     $routes = [
         'stats' => _s('Home'),
-        'files' => _n('File', 'Files', 20),
-        'tags' => _n('Tag', 'Tags', 20),
-        'albums' => _n('Album', 'Albums', 20),
-        'users' => _n('User', 'Users', 20),
+        'files' => _s('Files'),
+        'tags' => _s('Tags'),
+        'albums' => _s('Albums'),
+        'users' => _s('Users'),
         'bulk-importer' => _s('Bulk importer'),
         'settings' => _s('Settings'),
+        'palette-preview' => _s('Palette preview'),
     ];
     if (env()['CHEVERETO_CONTEXT'] !== 'saas') {
         $routes['run-cron'] = _s('Run %s', 'CRON');
     }
     $routesLinkLabels = $routes;
     $paidRoutes = [];
-    $paidRoutesEnv = [
-        // 'bulk-importer' => ['pro', 'CHEVERETO_ENABLE_BULK_IMPORTER'],
-    ];
+    $paidRoutesEnv = [];
     $removeDisabledRoutes = [
         'bulk-importer' => ! ((bool) env()['CHEVERETO_ENABLE_BULK_IMPORTER']),
     ];
@@ -203,6 +224,7 @@ return function (Handler $handler) {
         'stats' => 'fas fa-home',
         'users' => 'fas fa-users',
         'tags' => 'fas fa-tags',
+        'palette-preview' => 'fas fa-palette',
     ];
     $settings_sections = [
         'api' => 'API',
@@ -224,7 +246,7 @@ return function (Handler $handler) {
         'homepage' => _s('Homepage'),
         'pages' => _s('Pages'),
         'consent-screen' => _s('Consent screen'),
-        'users' => _n('User', 'Users', 20),
+        'users' => _s('Users'),
         'login-providers' => _s('Login providers'),
         'routing' => _s('Routing'),
         'external-services' => _s('External services'),
@@ -234,9 +256,6 @@ return function (Handler $handler) {
         'ip-bans' => _s('IP bans'),
         'watermarks' => _s('Watermarks'),
     ];
-    if (! (bool) (env()['CHEVERETO_ENABLE_LOGO_CUSTOM'] ?? true)) {
-        unset($settings_sections['logo']);
-    }
     $settings_sections_icons = [
         'banners' => 'fas fa-scroll',
         'categories' => 'fas fa-columns',
@@ -275,6 +294,7 @@ return function (Handler $handler) {
         'flood-protection' => ['pro', 'CHEVERETO_ENABLE_UPLOAD_FLOOD_PROTECTION'],
         'ip-bans' => ['pro', 'CHEVERETO_ENABLE_IP_BANS'],
         'login-providers' => ['lite', 'CHEVERETO_ENABLE_LOGIN_PROVIDERS'],
+        'logo' => ['lite', 'CHEVERETO_ENABLE_LOGO_CUSTOM'],
         'pages' => ['lite', 'CHEVERETO_ENABLE_PAGES'],
         'routing' => ['pro', 'CHEVERETO_ENABLE_ROUTING'],
         'watermarks' => ['lite', 'CHEVERETO_ENABLE_UPLOAD_WATERMARK'],
@@ -295,7 +315,7 @@ return function (Handler $handler) {
             $handler::setVar($route_prefix, $aux);
         }
         $route_menu[$route] = [
-            'icon' => $icons[$route],
+            // 'icon' => $icons[$route],
             'label' => $label,
             'url' => in_array($route, $paidRoutes, true)
                 ? 'https://chevereto.com/pricing'
@@ -310,10 +330,11 @@ return function (Handler $handler) {
             'current' => $handler::cond($route_prefix . '_' . $aux),
         ];
     }
-    $handler::setVar('docsBaseUrl', 'https://v4-docs.chevereto.com/');
-    $handler::setVar('adminDocsBaseUrl', 'https://v4-admin.chevereto.com/');
-    $handler::setVar('userDocsBaseUrl', 'https://v4-user.chevereto.com/');
-    unset($route_menu['run-cron'], $routes['run-cron'], $routesLinkLabels['run-cron']);
+    $handler::setVar('docsBaseUrl', 'https://v5-docs.chevereto.com/');
+    $handler::setVar('adminDocsBaseUrl', Settings::MANUAL_ADMIN_URL);
+    $handler::setVar('userDocsBaseUrl', Settings::MANUAL_USER_URL);
+    unset($route_menu['run-cron'], $routes['run-cron'], $routesLinkLabels['run-cron'], $route_menu['palette-preview']);
+
     $handler::setVar($route_prefix . '_menu', $route_menu);
     $handler::setVar('tabs', $route_menu);
     $is_error = false;
@@ -328,7 +349,7 @@ return function (Handler $handler) {
     switch ($doing) {
         case 'run-cron':
 
-            if (! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+            if (! $handler::checkCSRFToken()) {
                 $handler->issueError(403);
 
                 return;
@@ -393,12 +414,11 @@ return function (Handler $handler) {
                     // 'pro' => 'hidden',
                     default => '',
                 };
-                $upgradeLink = get_base_url('dashboard/upgrade/?auth_token=' . $handler::getAuthToken());
+                $upgradeLink = get_base_url('dashboard/upgrade/?csrf_token=' . $handler::getAuthToken());
                 $upgradeTitle = '<i class=\"fa-solid fa-boxes-packing\"></i> ' . _s('Upgrade now');
                 $links = array_merge($links, [
                     [
                         'label' => _s('Upgrade now'),
-                        'icon' => 'fas fa-download',
                         'class' => 'green ' . $upgradeClass,
                         'attr' => 'data-action="upgrade" data-options=\'{"title":"' . $upgradeTitle . '"}\' href="' . $upgradeLink . '" data-confirm="' . _s('The latest release will be downloaded and extracted in the filesystem.') . '"',
                     ],
@@ -406,7 +426,6 @@ return function (Handler $handler) {
                 $links = array_merge($links, [
                     [
                         'label' => _s('License key'),
-                        'icon' => 'fas fa-key',
                         'class' => 'accent outline',
                         'attr' => 'data-action="license" data-modal="edit" data-target="modal-license-key"',
                     ],
@@ -426,7 +445,7 @@ return function (Handler $handler) {
             $version_check = '';
             $cronRemark = '<a href="'
             . get_base_url('dashboard/run-cron')
-            . '?auth_token=' . $handler::getAuthToken()
+            . '?csrf_token=' . $handler::getAuthToken()
             . '" target="_blank"><i class="icon fas fa-bolt margin-left-5 margin-right-5"></i>'
                 . _s('Run %s', 'CRON')
                 . '</a> ';
@@ -451,47 +470,38 @@ return function (Handler $handler) {
             $cheveretoLinks = [
                 [
                     'label' => _s('Support'),
-                    'icon' => 'fas fa-medkit',
                     'href' => 'https://chevereto.com/support',
                 ],
                 [
                     'label' => _s('Docs'),
-                    'icon' => 'fas fa-book',
                     'href' => $handler::var('docsBaseUrl'),
                 ],
                 [
                     'label' => _s('User manual'),
-                    'icon' => 'fas fa-book',
                     'href' => $handler::var('userDocsBaseUrl'),
                 ],
                 [
                     'label' => _s('Admin manual'),
-                    'icon' => 'fas fa-book',
                     'href' => $handler::var('adminDocsBaseUrl'),
                 ],
                 [
                     'label' => _s('Releases'),
-                    'icon' => 'fas fa-rocket',
                     'href' => 'https://releases.chevereto.com',
                 ],
                 [
                     'label' => 'Chevereto Cloud',
-                    'icon' => 'fas fa-cloud',
                     'href' => 'https://cloud.chevereto.com',
                 ],
                 [
                     'label' => _s('Community'),
-                    'icon' => 'fas fa-users',
                     'href' => 'https://chevereto.com/go/community',
                 ],
                 [
                     'label' => _s('Blog'),
-                    'icon' => 'fas fa-blog',
                     'href' => 'https://blog.chevereto.com',
                 ],
                 [
                     'label' => _s('Chat'),
-                    'icon' => 'fas fa-comments',
                     'href' => 'https://chevereto.com/go/discord',
                 ],
             ];
@@ -499,64 +509,57 @@ return function (Handler $handler) {
                 $cheveretoLinks = [
                     [
                         'label' => env()['CHEVERETO_PROVIDER_NAME'],
-                        'icon' => 'fas fa-cloud',
                         'href' => env()['CHEVERETO_PROVIDER_URL'],
                     ],
                     [
                         'label' => _s('Support'),
-                        'icon' => 'fas fa-medkit',
                         'href' => env()['CHEVERETO_PROVIDER_SUPPORT_URL'],
                     ],
                     [
                         'label' => _s('Docs'),
-                        'icon' => 'fas fa-book',
                         'href' => env()['CHEVERETO_PROVIDER_DOCS_URL'],
                     ],
                     [
                         'label' => _s('User manual'),
-                        'icon' => 'fas fa-book',
                         'href' => $handler::var('userDocsBaseUrl'),
                     ],
                     [
                         'label' => _s('Admin manual'),
-                        'icon' => 'fas fa-book',
                         'href' => $handler::var('adminDocsBaseUrl'),
                     ],
                     [
                         'label' => _s('Releases'),
-                        'icon' => 'fas fa-rocket',
                         'href' => 'https://releases.chevereto.com',
                     ],
                     [
                         'label' => _s('Community'),
-                        'icon' => 'fas fa-users',
                         'href' => 'https://chevereto.com/go/community',
                     ],
                     [
                         'label' => _s('Blog'),
-                        'icon' => 'fas fa-blog',
                         'href' => 'https://blog.chevereto.com',
                     ],
                     [
                         'label' => _s('Chat'),
-                        'icon' => 'fas fa-comments',
                         'href' => 'https://chevereto.com/go/discord',
                     ],
                 ];
             }
             $cheveretoLinksButtons = '';
             foreach ($cheveretoLinks as $link) {
-                $attr = $link['attr'] // @phpstan-ignore-line
+                $attr = $link['attr']
                     ?? 'href="%href%" target="_blank"';
-                $cheveretoLinksButtons .= strtr('<a ' . $attr . ' class="btn default btn-small margin-right-5 margin-bottom-5"><span class="%icon%"></span><span class="btn-text">%label%</span></a>', [
+                $cheveretoLinksButtons .= strtr('<a ' . $attr . ' class="btn default btn-small margin-right-5 margin-bottom-5">%label%</a>', [
                     '%href%' => $link['href'] ?? '',
-                    '%icon%' => $link['icon'],
                     '%label%' => $link['label'],
                 ]);
             }
             $system_values = [
                 'chv_version' => [
-                    'label' => '<div class="text-align-center"><a href="https://chevereto.com" target="_blank"><img src="' . absolute_to_url(PATH_PUBLIC_CONTENT_LEGACY_SYSTEM . 'chevereto-blue.svg') . '" alt="" width="80%"></a></div>',
+                    'label' => '<div class="text-align-center"><a href="https://chevereto.com" target="_blank"><img src="'
+                        . absolute_to_url(PATH_PUBLIC_CONTENT_LEGACY_SYSTEM
+                        . 'chevereto-blue.svg')
+                        . '" alt="" width="80%"></a></div>',
                     'content' => '<div class="phone-text-align-center">'
                         . '<h3 class="margin-bottom-10"><a target="_blank" href="https://releases.chevereto.com/' . $chv_version_major . '/' . $chv_version_minor . '/' . $chv_version['files'] . '">'
                         . $chv_version['files']
@@ -564,6 +567,10 @@ return function (Handler $handler) {
                         . $install_update_button
                         . '<div class="margin-bottom-20">' . $version_check . $linksButtons . '</div>
                         </div>',
+                ],
+                'framework' => [
+                    'label' => _s('Library'),
+                    'content' => '<a href="https://chevere.org" rel="generator" target="_blank"><img src="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_SYSTEM . 'chevere.svg') . '" alt="Chevere" width="28" height="28" class="vertical-align-middle margin-right-10">Chevere.org</a>',
                 ],
                 'links' => [
                     'label' => _s('Links'),
@@ -575,7 +582,11 @@ return function (Handler $handler) {
                 ],
                 'rebuild_stats' => [
                     'label' => _s('Stats'),
-                    'content' => '<a data-action="dashboardTool" data-tool="rebuildStats"><span class="fas fa-sync-alt margin-right-5"></span>' . _s('Rebuild stats') . '</a>',
+                    'content' => '<a data-action="dashboardTool"
+                        data-ajax-method="POST"
+                        data-ajax-redirect="' . get_base_url('/dashboard') . '"
+                        data-ajax-url="' . get_base_url('/api/tools/stats-totals-rebuild') . '"
+                        ><span class="fas fa-sync-alt margin-right-5"></span>' . _s('Rebuild stats') . '</a>',
                 ],
                 'connecting_ip' => [
                     'label' => _s('Connecting IP'),
@@ -584,12 +595,6 @@ return function (Handler $handler) {
                 'is_encrypted' => [
                     'label' => _s('Encryption'),
                     'content' => '<i class="fas fa-shield-halved"></i> ' . (hasEncryption() ? _s('Enabled') : _s('Disabled')),
-                ],
-                'meta' => [
-                    'label' => _s('Meta'),
-                    'content' => '<a class="btn default btn-small margin-right-5 margin-bottom-5" href="https://rodolfoberrios.com" target="_blank" rel="author"><span class="fas fa-address-card margin-right-5"></span>Rodolfo Berrios</a>'
-                        . '<a class="btn default btn-small margin-right-5 margin-bottom-5" href="https://chevere.org" target="_blank"><span class="fas fa-microchip margin-right-5"></span>Chevere</a>'
-                        . '<a class="btn default btn-small margin-right-5 margin-bottom-5" href="https://xrdebug.com" target="_blank"><span class="fas fa-bug margin-right-5"></span>xrDebug</a>',
                 ],
             ];
             if (env()['CHEVERETO_CONTEXT'] !== 'saas') {
@@ -663,12 +668,17 @@ return function (Handler $handler) {
                         . '</span>';
                 }
                 $graphicsLibraryContent = '<i class="fas fa-feather"></i> ';
-                if (ImageManagerStatic::getManager()->config['driver'] === 'imagick') {
+                $imageDriver = imageManager()->driver;
+                if ($imageDriver instanceof ImagickDriver) {
                     $graphicVersion = Imagick::getVersion()['versionString'];
+                    $graphicsLibraryContent .= $graphicVersion;
+                } elseif ($imageDriver instanceof VipsDriver) {
+                    $graphicVersion = 'libvips ' . $imageDriver->version();
                     $graphicsLibraryContent .= $graphicVersion;
                 } else {
                     $graphicVersion = 'GD Version ' . gd_info()['GD Version'];
                     $graphicsLibraryContent .= $graphicVersion
+                        . ' AVIF:' . (gd_info()['AVIF Support'] ?? 0)
                         . ' JPEG:' . gd_info()['JPEG Support']
                         . ' GIF:' . gd_info()['GIF Read Support'] . '/' . gd_info()['GIF Create Support']
                         . ' PNG:' . gd_info()['PNG Support']
@@ -846,14 +856,13 @@ return function (Handler $handler) {
             }
             $handler::setCond('show_submit', true);
             $settingsSectionsTitles = $settings_sections;
-            if ((bool) env()['CHEVERETO_ENABLE_EXPOSE_PAID_FEATURES']) {
-                foreach ($paidSettingsEnv as $k => $v) {
-                    $isEnabled = in_array($v[0], editionCombo()[env()['CHEVERETO_EDITION']], true);
-                    if (! $isEnabled) {
-                        array_push($paidSettings, $k);
-                        $settings_sections[$k] .= ' ' . badgePaid($v[0]);
-                    }
+            $exposePaidFeatures = (bool) env()['CHEVERETO_ENABLE_EXPOSE_PAID_FEATURES'];
+            foreach ($paidSettingsEnv as $k => $v) {
+                $isEnabled = in_array($v[0], editionCombo()[env()['CHEVERETO_EDITION']], true);
+                if ($isEnabled) {
+                    continue;
                 }
+                array_push($paidSettings, $k);
             }
             foreach ($settings_sections as $k => $v) {
                 $current = ($handler->request()[1] ?? null) ? ($handler->request()[1] === $k) : ($k === 'website');
@@ -863,11 +872,10 @@ return function (Handler $handler) {
                     'key' => $k,
                     'label' => $v,
                     'title' => $settingsSectionsTitles[$k],
-                    'url' => $isPaidSetting
-                      ? 'https://chevereto.com/pricing'
-                      : get_base_url($route_prefix . '/settings/' . $k),
+                    'url' => get_base_url($route_prefix . '/settings/' . $k),
                     'current' => $current,
                     'isPaid' => $isPaidSetting,
+                    'edition' => $isPaidSetting ? $paidSettingsEnv[$k][0] : null,
                 ];
                 if ($current) {
                     $handler::setVar('settings', $settings_sections[$k]);
@@ -881,22 +889,100 @@ return function (Handler $handler) {
 
                 return;
             }
-            uasort($settings_sections, function ($a, $b) {
-                return strcoll($a['label'], $b['label']);
+            $paidRank = function (array $section) use ($paidSettingsEnv): int {
+                if (! $section['isPaid']) {
+                    return 0;
+                }
+
+                return $paidSettingsEnv[$section['key']][0] === 'lite' ? 1 : 2;
+            };
+            uasort($settings_sections, function ($a, $b) use ($paidRank) {
+                return [$paidRank($a), strcoll($a['title'], $b['title'])]
+                    <=> [$paidRank($b), 0];
             });
             $handler::setVar('settings_menu', $settings_sections);
+            $loginProviderFields = [];
+            foreach (Login::getProviders('all') as $name => $provider) {
+                if ($name === 'apple') {
+                    continue;
+                }
+                $loginProviderFields[] = [
+                    'id' => $name,
+                    't' => $provider['label'],
+                    'd' => '',
+                ];
+                $loginProviderFields[] = [
+                    'id' => $name . '_id',
+                    't' => $provider['label'] . ' ' . _s('%s id', _s('Application')),
+                    'd' => '',
+                ];
+                $loginProviderFields[] = [
+                    'id' => $name . '_secret',
+                    't' => $provider['label'] . ' ' . _s('%s secret', _s('Application')),
+                    'd' => '',
+                ];
+            }
+            $storageApiNames = implode(' · ', array_column(StorageApis::getEnabled(), 'name'));
+            $imageFormats = Upload::getAvailableImageFormats();
+            $handler::setVar('settings_search', SettingsSearch::index(
+                $settings_sections,
+                PATH_PUBLIC_LEGACY_THEME . 'views/dashboard/settings/',
+                [
+                    'login-providers' => $loginProviderFields,
+                    'site-storage' => [
+                        [
+                            'id' => 'form-storage-api_id',
+                            't' => _s('API'),
+                            'd' => '',
+                            'o' => $storageApiNames,
+                        ],
+                    ],
+                    'upload-storage' => [
+                        [
+                            'id' => '',
+                            't' => _s('Add storage'),
+                            'd' => '',
+                            'o' => $storageApiNames,
+                        ],
+                    ],
+                    'file-uploads' => [
+                        [
+                            'id' => 'image_format_enable[' . $imageFormats[0] . ']',
+                            't' => _s('Enabled file extensions'),
+                            'd' => _s('Only checked file extensions will be allowed to be uploaded.'),
+                            'o' => implode(' · ', array_map(
+                                fn (string $format) => '.' . strtolower($format),
+                                $imageFormats
+                            )),
+                        ],
+                    ],
+                ]
+            ));
             if (isset($handler->request()[1])) {
                 $requestSetting = $handler->request()[1];
                 if (in_array($requestSetting, $paidSettings, true)) {
-                    $requestSetting = '';
-                    $handler->issueError(404);
+                    if ($POST !== []) {
+                        $handler->issueError(403);
 
-                    return;
+                        return;
+                    }
+                    if (isset($handler->request()[2])) {
+                        $handler->issueError(404);
+
+                        return;
+                    }
+                    $handler::setCond('settings_paid', true);
+                    $handler::setCond('show_submit', false);
                 }
                 switch ($requestSetting) {
                     case 'homepage':
                         if ((get()['action'] ?? '') === 'delete-cover' && isset(get()['cover'])) {
-                            if (! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+                            if (! (bool) (env()['CHEVERETO_ENABLE_HOMEPAGE_CUSTOM'] ?? true)) {
+                                $handler->issueError(403);
+
+                                return;
+                            }
+                            if (! $handler::checkCSRFToken()) {
                                 $handler->issueError(403);
 
                                 return;
@@ -1037,7 +1123,7 @@ return function (Handler $handler) {
                                         }
                                     }
                                     if ($handler->request()[2] === 'delete') {
-                                        if (! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+                                        if (! $handler::checkCSRFToken()) {
                                             $handler->issueError(403);
 
                                             return;
@@ -1120,33 +1206,33 @@ return function (Handler $handler) {
                                 'label' => _s('Image page'),
                                 'placements' => [
                                     'banner_image_image-viewer_top' => [
-                                        'label' => _s('Inside viewer top (image page)'),
+                                        'label' => _s('Inside viewer top (%s)', _s('image page')),
                                     ],
                                     'banner_image_image-viewer_foot' => [
-                                        'label' => _s('Inside viewer foot (image page)'),
+                                        'label' => _s('Inside viewer foot (%s)', _s('image page')),
                                     ],
                                     'banner_image_after_image-viewer' => [
-                                        'label' => _s('After image viewer (image page)'),
+                                        'label' => _s('After image viewer (%s)', _s('image page')),
                                     ],
                                     'banner_image_before_header' => [
-                                        'label' => _s('Before header (image page)'),
+                                        'label' => _s('Before header (%s)', _s('image page')),
                                     ],
                                     'banner_image_after_header' => [
-                                        'label' => _s('After header (image page)'),
+                                        'label' => _s('After header (%s)', _s('image page')),
                                     ],
                                     'banner_image_footer' => [
-                                        'label' => _s('Footer (image page)'),
+                                        'label' => _s('Footer (%s)', _s('image page')),
                                     ],
                                 ],
                             ],
                             'album' => [
-                                'label' => _s('%s page', _n('Album', 'Albums', 1)),
+                                'label' => _s('Album page'),
                                 'placements' => [
                                     'banner_album_before_header' => [
-                                        'label' => _s('Before header (%s page)', _n('Album', 'Albums', 1)),
+                                        'label' => _s('Before header (%s)', _s('album page')),
                                     ],
                                     'banner_album_after_header' => [
-                                        'label' => _s('After header (%s page)', _n('Album', 'Albums', 1)),
+                                        'label' => _s('After header (%s)', _s('album page')),
                                     ],
                                 ],
                             ],
@@ -1154,18 +1240,18 @@ return function (Handler $handler) {
                                 'label' => _s('User profile page'),
                                 'placements' => [
                                     'banner_user_after_top' => [
-                                        'label' => _s('After top (user profile)'),
+                                        'label' => _s('After top (%s)', _s('user profile page')),
                                     ],
                                     'banner_user_before_listing' => [
-                                        'label' => _s('Before listing (user profile)'),
+                                        'label' => _s('Before listing (%s)', _s('user profile page')),
                                     ],
                                 ],
                             ],
                             'explore' => [
-                                'label' => _s('%s page', _s('Explore')),
+                                'label' => _s('Explore page'),
                                 'placements' => [
                                     'banner_explore_after_top' => [
-                                        'label' => _s('After top (%s page)', _s('Explore')),
+                                        'label' => _s('After top (%s)', _s('explore page')),
                                     ],
                                 ],
                             ],
@@ -1191,8 +1277,12 @@ return function (Handler $handler) {
                 if (! headers_sent()) {
                     header('X-XSS-Protection: 0');
                 }
-                if (isset($POST['theme_home_uids'])) {
-                    $POST['theme_home_uids'] = implode(',', array_keys(array_flip(explode(',', trim(preg_replace(['/\s+/', '/,+/'], ['', ','], $POST['theme_home_uids']), ',')))));
+                if (isset($POST['homepage_uids'])) {
+                    $parts = explode(',', trim(preg_replace(['/\s+/', '/,+/'], ['', ','], $POST['homepage_uids']), ','));
+                    $POST['homepage_uids'] = array_values(array_unique(array_map(
+                        static fn (string $v): int => (int) $v,
+                        array_filter($parts, static fn (string $v): bool => preg_match('/^-?\d+$/', $v) === 1)
+                    )));
                 }
                 if (isset($POST['website_mode']) && $POST['website_mode'] === 'personal') {
                     $POST['website_mode_personal_routing'] = get_regex_match(
@@ -1264,6 +1354,9 @@ return function (Handler $handler) {
                 if (env()['CHEVERETO_SERVICING'] !== 'docker') {
                     $mailApis[] = 'mail';
                 }
+                if ((env()['CHEVERETO_ENVIRONMENT'] ?? '') === 'dev') {
+                    $mailApis[] = 'null';
+                }
                 $routeErrorMessage = _s('Only alphanumeric, hyphen and underscore characters are allowed');
                 $validations = [
                     'website_name' => [
@@ -1271,12 +1364,11 @@ return function (Handler $handler) {
                         'error_msg' => _s('Invalid website name'),
                     ],
                     'default_language' => [
-                        'validate' => isset($POST['default_language'])
-                            && (get_available_languages()[$POST['default_language']] ?? null) !== null,
+                        'validate' => isset($POST['default_language']) && is_available_language($POST['default_language']),
                         'error_msg' => _s('Invalid language'),
                     ],
                     'default_timezone' => [
-                        'validate' => isset($POST['default_timezone']) && in_array($POST['default_timezone'], timezone_identifiers_list(), true),
+                        'validate' => isset($POST['default_timezone']) && is_valid_timezone($POST['default_timezone']),
                         'error_msg' => _s('Invalid timezone'),
                     ],
                     'listing_items_per_page' => [
@@ -1349,8 +1441,10 @@ return function (Handler $handler) {
                         'validate' => isset($POST['theme_image_listing_sizing']) && in_array($POST['theme_image_listing_sizing'], ['fluid', 'fixed'], true),
                         'error_msg' => _s('Invalid theme image listing size'),
                     ],
-                    'theme_home_uids' => [
-                        'validate' => empty($POST['theme_home_uids']) ? true : preg_match('/^\d+(\,\d+)*$/', $POST['theme_home_uids']),
+                    'homepage_uids' => [
+                        'validate' => empty($POST['homepage_uids'])
+                            ? true
+                            : is_array($POST['homepage_uids']),
                         'error_msg' => _s('Invalid user id'),
                     ],
                     'email_mode' => [
@@ -1476,7 +1570,7 @@ return function (Handler $handler) {
                     ],
                     'auto_delete_guest_uploads' => [
                         'validate' => ($POST['auto_delete_guest_uploads'] ?? '') !== ''
-                            ? array_key_exists($POST['auto_delete_guest_uploads'], Image::getAvailableExpirations())
+                            ? array_key_exists($POST['auto_delete_guest_uploads'], ImageService::getAvailableExpirations())
                             : true,
                         'error_msg' => _s('Invalid value: %s', $POST['auto_delete_guest_uploads'] ?? 'empty string'),
                     ],
@@ -1484,15 +1578,17 @@ return function (Handler $handler) {
                         'validate' => isset($POST['sdk_pup_url']) && $POST['sdk_pup_url'] ? is_url_web($POST['sdk_pup_url']) : true,
                         'error_msg' => _s('Invalid URL'),
                     ],
-                    'akismet_api_key' => [
-                        'validate' => ($POST['akismet'] ?? 0) === 1 && isset($POST['akismet_api_key'])
-                            ? $POST['akismet_api_key'] !== ''
-                            : true,
-                        'error_msg' => _s('Invalid key'),
+                    'manual_user_url' => [
+                        'validate' => isset($POST['manual_user_url']) && $POST['manual_user_url'] ? is_url_web($POST['manual_user_url']) : true,
+                        'error_msg' => _s('Invalid URL'),
                     ],
-                    'moderatecontent_key' => [
-                        'validate' => ($POST['moderatecontent'] ?? 0) === 1 && isset($POST['moderatecontent_key'])
-                            ? $POST['moderatecontent_key'] !== ''
+                    'manual_admin_url' => [
+                        'validate' => isset($POST['manual_admin_url']) && $POST['manual_admin_url'] ? is_url_web($POST['manual_admin_url']) : true,
+                        'error_msg' => _s('Invalid URL'),
+                    ],
+                    'akismet_api_key' => [
+                        'validate' => intval($POST['akismet'] ?? 0) === 1 && isset($POST['akismet_api_key'])
+                            ? $POST['akismet_api_key'] !== ''
                             : true,
                         'error_msg' => _s('Invalid key'),
                     ],
@@ -1562,8 +1658,8 @@ return function (Handler $handler) {
                 }
                 if (isset($POST['homepage_style'])
                     && $POST['homepage_style'] !== 'route_explore'
-                    && $POST['homepage_cta_fn'] === 'cta-link'
-                    && ! is_url($POST['homepage_cta_fn_extra'])
+                    && ($POST['homepage_cta_fn'] ?? null) === 'cta-link'
+                    && ! is_url($POST['homepage_cta_fn_extra'] ?? '')
                 ) {
                     if (! empty($POST['homepage_cta_fn_extra'])) {
                         $POST['homepage_cta_fn_extra'] = rtrim(sanitize_relative_path($POST['homepage_cta_fn_extra']), '/');
@@ -1624,7 +1720,7 @@ return function (Handler $handler) {
                                 ]),
                             ];
                         } else {
-                            $user_exists = User::getSingle($POST[$route], 'username', false);
+                            $user_exists = UserService::getSingle($POST[$route], 'username', false);
                             if ($user_exists !== []) {
                                 $validations[$route] = [
                                     'validate' => false,
@@ -1644,11 +1740,11 @@ return function (Handler $handler) {
                             $image_format_enable[] = $v;
                         }
                     }
-                    $POST['upload_enabled_image_formats'] = implode(',', $image_format_enable);
+                    $POST['upload_enabled_image_formats'] = $image_format_enable;
                 }
                 if (isset($POST['default_language'])
                     && intval($POST['language_chooser_enable'] ?? 0) === 0
-                    && array_key_exists($POST['default_language'], L10n::getEnabledLanguages())
+                    && array_key_exists($POST['default_language'], L10n::enabledLanguages())
                 ) {
                     L10n::processTranslation($POST['default_language']);
                 }
@@ -1672,7 +1768,6 @@ return function (Handler $handler) {
                     foreach (array_keys($disabled_languages) as $k) {
                         $POST['languages_disable'][] = $k;
                     }
-                    $POST['languages_disable'] = implode(',', $POST['languages_disable']);
                 }
                 if (isset($POST['website_mode'])
                     && $POST['website_mode'] === 'personal'
@@ -1680,9 +1775,9 @@ return function (Handler $handler) {
                     && isset($POST['website_mode_personal_uid'])
                 ) {
                     if (intval($logged_user['id']) === intval($POST['website_mode_personal_uid'])) {
-                        Login::setUser('url', get_base_url($POST['website_mode_personal_routing'] !== '/' ? $POST['website_mode_personal_routing'] : ''));
-                        Login::setUser('url_albums', User::getUrlPath(Login::getUser()['url'], 'albums'));
-                    } elseif (User::getSingle($POST['website_mode_personal_uid']) === []) { // Is a valid user id anyway?
+                        Login::setUserProperty('url', get_base_url($POST['website_mode_personal_routing'] !== '/' ? $POST['website_mode_personal_routing'] : ''));
+                        Login::setUserProperty('url_albums', UserService::getUrlPath(Login::getUser()['url'], 'albums'));
+                    } elseif (UserService::getSingle($POST['website_mode_personal_uid']) === []) { // Is a valid user id anyway?
                         $validations['website_mode_personal_uid'] = [
                             'validate' => false,
                             'error_msg' => _s('Invalid personal mode user ID'),
@@ -1717,6 +1812,67 @@ return function (Handler $handler) {
                 if ($tamperedContentImageProps) {
                     $content_image_props = [];
                 }
+                if (! (bool) (env()['CHEVERETO_ENABLE_FAVICON'] ?? true)) {
+                    $content_image_props = array_diff($content_image_props, ['favicon_image']);
+                    $validations['favicon_image'] = [
+                        'validate' => false,
+                        'error_msg' => _s('This is a paid feature (%s edition)', 'Lite'),
+                    ];
+                }
+                if (! (bool) (env()['CHEVERETO_ENABLE_UPLOAD_WATERMARK'] ?? true)) {
+                    $content_image_props = array_diff($content_image_props, ['watermark_image']);
+                    $validations['watermark_image'] = [
+                        'validate' => false,
+                        'error_msg' => _s('This is a paid feature (%s edition)', 'Lite'),
+                    ];
+                }
+                if (! (bool) (env()['CHEVERETO_ENABLE_CONSENT_SCREEN'] ?? true)) {
+                    $content_image_props = array_diff($content_image_props, ['consent_screen_cover_image']);
+                    $validations['consent_screen_cover_image'] = [
+                        'validate' => false,
+                        'error_msg' => _s('This is a paid feature (%s edition)', 'Lite'),
+                    ];
+                }
+                if (! (bool) (env()['CHEVERETO_ENABLE_HOMEPAGE_CUSTOM'] ?? true)) {
+                    $content_image_props = array_filter(
+                        $content_image_props,
+                        fn (string $k) => ! str_starts_with($k, 'homepage_cover_image_')
+                    );
+                    $homepageRestricted = array_keys(Settings::ENV_TO_SETTINGS['CHEVERETO_ENABLE_HOMEPAGE_CUSTOM'][1]);
+                    foreach (array_keys($POST + files()) as $k) {
+                        if (str_starts_with($k, 'homepage_cover_image_')
+                            || in_array($k, $homepageRestricted, true)
+                        ) {
+                            $validations[$k] = [
+                                'validate' => false,
+                                'error_msg' => _s('This is a paid feature (%s edition)', 'Lite'),
+                            ];
+                        }
+                    }
+                }
+                if (! (bool) (env()['CHEVERETO_ENABLE_LOGO_CUSTOM'] ?? true)) {
+                    $content_image_props = array_diff($content_image_props, ['logo_vector', 'logo_image']);
+                    $logoRestricted = array_keys(Settings::ENV_TO_SETTINGS['CHEVERETO_ENABLE_LOGO_CUSTOM'][1]);
+                    foreach (array_keys($POST + files()) as $k) {
+                        if (in_array($k, $logoRestricted, true)) {
+                            $validations[$k] = [
+                                'validate' => false,
+                                'error_msg' => _s('This is a paid feature (%s edition)', 'Lite'),
+                            ];
+                        }
+                    }
+                }
+                if (! (bool) (env()['CHEVERETO_ENABLE_USERS_CUSTOM'] ?? true)) {
+                    $usersRestricted = array_keys(Settings::ENV_TO_SETTINGS['CHEVERETO_ENABLE_USERS_CUSTOM'][1]);
+                    foreach (array_keys($POST) as $k) {
+                        if (in_array($k, $usersRestricted, true)) {
+                            $validations[$k] = [
+                                'validate' => false,
+                                'error_msg' => _s('This is a paid feature (%s edition)', 'Lite'),
+                            ];
+                        }
+                    }
+                }
                 foreach ($content_image_props as $k) {
                     if (! empty(files()[$k]['tmp_name'])) {
                         try {
@@ -1727,24 +1883,6 @@ return function (Handler $handler) {
                                 'error_msg' => $e->getMessage(),
                             ];
                         }
-                    }
-                }
-
-                if (isset($POST['moderatecontent'])
-                    && intval($POST['moderatecontent']) === 1
-                ) {
-                    $moderateContentKey = getSetting('moderatecontent_key');
-                    if (isset($POST['moderatecontent_key'])) {
-                        $moderateContentKey = $POST['moderatecontent_key'];
-                    }
-                    $sample = 'http://www.moderatecontent.com/img/sample_face_2.jpg';
-                    $json = fetch_url('https://api.moderatecontent.com/moderate/?key=' . $moderateContentKey . '&url=' . $sample);
-                    $data = json_decode($json);
-                    if (property_exists($data, 'error') && $data->error !== null) {
-                        $validations['moderatecontent_key'] = [
-                            'validate' => false,
-                            'error_msg' => $data->error,
-                        ];
                     }
                 }
 
@@ -1909,15 +2047,14 @@ return function (Handler $handler) {
                     }
                 }
 
-                if (isset($POST[$route])
-                    && $POST[$route] === 'pages'
-                    && in_array($handler->request()[2], ['edit', 'add'], true)
-                    && $POST['page_type'] === 'internal'
+                if (($handler->request()[1] ?? null) === 'pages'
+                    && in_array($handler->request()[2] ?? null, ['edit', 'add'], true)
+                    && ($POST['page_type'] ?? null) === 'internal'
                 ) {
                     if ($page ?? false) {
-                        $try_page_db = $page['url_key'] !== $POST['url_key'];
+                        $try_page_db = $page['url_key'] !== ($POST['page_url_key'] ?? null);
                         if (! $try_page_db) {
-                            $page['file_path'] !== $POST['page_file_path'];
+                            $try_page_db = $page['file_path'] !== ($POST['page_file_path'] ?? null);
                         }
                     } else {
                         $try_page_db = true;
@@ -1925,8 +2062,8 @@ return function (Handler $handler) {
                     if ($try_page_db) {
                         $db = DB::getInstance();
                         $db->query('SELECT * FROM ' . DB::getTable('pages') . ' WHERE page_url_key = :page_url_key OR page_file_path = :page_file_path');
-                        $db->bind(':page_url_key', $POST['page_url_key']);
-                        $db->bind(':page_file_path', $POST['page_file_path']);
+                        $db->bind(':page_url_key', $POST['page_url_key'] ?? null);
+                        $db->bind(':page_file_path', $POST['page_file_path'] ?? null);
                         $page_fetch_db = $db->fetchAll();
                         if ($page_fetch_db) {
                             foreach ($page_fetch_db as $k => $v) {
@@ -1939,6 +2076,9 @@ return function (Handler $handler) {
                                     ) {
                                         continue; // Skip on same thing
                                     }
+                                    if (! isset($v[$kk], $POST[$kk])) {
+                                        continue;
+                                    }
                                     if (hash_equals((string) $v[$kk], (string) $POST[$kk])) {
                                         $input_errors[$kk] = sprintf($vv, $v['page_id']);
                                     }
@@ -1948,25 +2088,25 @@ return function (Handler $handler) {
                     }
                 }
 
-                if (isset($POST['form-storage-api_id'])) {
+                if (isset($POST['api_id'])) {
                     $assetForm = [
-                        'form-storage-account_id',
-                        'form-storage-account_name',
-                        'form-storage-api_id',
-                        'form-storage-bucket',
-                        'form-storage-key',
-                        'form-storage-region',
-                        'form-storage-secret',
-                        'form-storage-server',
-                        'form-storage-service',
-                        'form-storage-url',
-                        'form-storage-use_path_style_endpoint',
+                        'account_id',
+                        'account_name',
+                        'api_id',
+                        'bucket',
+                        'key',
+                        'region',
+                        'secret',
+                        'server',
+                        'service',
+                        'url',
+                        'use_path_style_endpoint',
                     ];
                     $settingAsset = [
                         'name' => 'try_asset',
                     ];
                     foreach ($assetForm as $assetField) {
-                        $assetKey = str_replace_first('form-storage-', '', $assetField);
+                        $assetKey = $assetField;
                         $settingAssetKey = 'asset_storage_' . $assetKey;
                         $settingAsset[$assetKey] = getSetting($settingAssetKey);
                         if (! array_key_exists($assetField, $POST)) {
@@ -1980,11 +2120,12 @@ return function (Handler $handler) {
 
                     try {
                         $tryStorageApi = StorageApis::getAnon(...$settingAsset);
-                        Storage::test($tryStorageApi);
+                        StorageService::test($tryStorageApi);
+                        $handler::updateVar('safe_post', $POST);
                     } catch (Throwable $throwable) {
                         $is_error = true;
-                        $error_message = Storage::getThrowableMessage($throwable);
-                        $handler::updateVar('safe_post', $POST);
+                        $error_message = StorageService::getThrowableMessage($throwable);
+                        $input_errors['api_id'] = $error_message;
                     }
                 }
 
@@ -2163,11 +2304,13 @@ return function (Handler $handler) {
         case 'tags':
         case 'users':
             $type = $doing;
-            $getParams = Listing::getParams(request());
-            $sub_tabs = Listing::getTabs([
+            $listing = new Listing();
+            $listing->setParams(get());
+            $listing->setTabs([
                 'listing' => $type,
                 'tools' => true,
-            ], $getParams);
+            ]);
+            $sub_tabs = $listing->tabs();
             $current = false;
             foreach ($sub_tabs as $k => $v) {
                 if ($v['current']) {
@@ -2180,27 +2323,40 @@ return function (Handler $handler) {
                 $current = 0;
                 $sub_tabs[0]['current'] = true;
             }
-            $handler::setVar('list_params', $getParams);
             parse_str($sub_tabs[$current]['params'], $tab_params);
             $fix_sort = explode('_', $tab_params['sort']);
             if (count($fix_sort) == 2) {
-                $getParams['sort'] = $fix_sort;
+                $listing->setParam(sort: $fix_sort); // note: was commented!
             }
-            $listing = new Listing();
-            $listing->setType($type); // images | users | albums
-            if (isset($getParams['reverse'])) {
-                $listing->setReverse($getParams['reverse']);
-            }
-            if (isset($getParams['seek'])) {
-                $listing->setSeek($getParams['seek']);
-            }
-            $listing->setOffset($getParams['offset']);
-            $listing->setLimit($getParams['limit']); // how many results?
-            $listing->setSortType($getParams['sort'][0]); // date | size | views
-            $listing->setSortOrder($getParams['sort'][1]); // asc | desc
+            $listing->setType($type);
             $listing->setRequester($logged_user);
             $listing->setOutputTpl($type);
             $listing->exec();
+            $handler::setVar('list_params', $listing->params());
+
+            break;
+        case 'palette-preview':
+            $listing = new Listing();
+            $listing->setParams(get());
+            $listing->setTabs([
+                'listing' => 'recent',
+                'basename' => 'dashboard/palette-preview',
+                'tools' => true,
+            ], true);
+            $listingTabs = $listing->tabs();
+            $sub_tabs = $listingTabs['tabs'];
+            $type = $sub_tabs[$listingTabs['currentKey']]['type'];
+            parse_str($sub_tabs[$listingTabs['currentKey']]['params'], $tab_params);
+            $fix_sort = explode('_', $tab_params['sort']);
+            if (count($fix_sort) == 2) {
+                $listing->setParam(sort: $fix_sort);
+            }
+            $listing->setLimit(12);
+            $listing->setType($type);
+            $listing->setRequester($logged_user);
+            $listing->setOutputTpl($type);
+            $listing->exec();
+            $handler::setVar('list_params', $listing->params());
 
             break;
     }

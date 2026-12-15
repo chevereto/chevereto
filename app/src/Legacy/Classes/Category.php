@@ -17,7 +17,7 @@ final class Category
 {
     public const URL_KEY_PATTERN = '^[\-\w]+$';
 
-    public const URL_KEY_PATTERN_DELIMITED = '/' . self::URL_KEY_PATTERN . '/';
+    public const URL_KEY_PATTERN_DELIMITED = '/' . self::URL_KEY_PATTERN . '/D';
 
     public static function assertUrlKey(string $url_key): void
     {
@@ -25,6 +25,6 @@ final class Category
             return;
         }
 
-        throw new InvalidArgumentException('Invalid URL key');
+        throw new InvalidArgumentException('Invalid URL key', 422);
     }
 }

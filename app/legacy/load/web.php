@@ -11,19 +11,22 @@
 
 use Chevere\Authorization\RolesMask;
 use Chevere\Container\Container;
-use Chevere\Http\Exceptions\ControllerException;
-use Chevere\Http\Exceptions\MethodNotAllowedException;
-use Chevere\Parameter\Interfaces\TypeInterface;
-use Chevere\Parameter\Type;
-use Chevere\Router\Exceptions\NotFoundException;
 use Chevere\Writer\NullWriter;
 use Chevereto\Authorization\Authorization;
+use Chevereto\Condition\Conditions;
 use Chevereto\Config\Config;
+use Chevereto\Dispatcher\HttpDispatcher;
+use Chevereto\Http\Middlewares\SessionCheckCSRFToken;
+use Chevereto\Http\Requester;
+use Chevereto\Http\Routes\Api;
+use Chevereto\Http\Routes\TenantsApi\Config as TenantsApiConfig;
+use Chevereto\Http\Routes\TenantsApi\Tenants as TenantsApiTenants;
+use Chevereto\Legacy\Classes\ApiKey;
 use Chevereto\Legacy\Classes\Cache;
-use Chevereto\Legacy\Classes\Categories;
+use Chevereto\Legacy\Classes\CategoryService;
 use Chevereto\Legacy\Classes\DB;
 use Chevereto\Legacy\Classes\Fonts;
-use Chevereto\Legacy\Classes\IpBan;
+use Chevereto\Legacy\Classes\IpBanService;
 use Chevereto\Legacy\Classes\L10n;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Page;
@@ -32,18 +35,21 @@ use Chevereto\Legacy\Classes\RequestLog;
 use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\Classes\Tags;
 use Chevereto\Legacy\Classes\TwoFactor;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
-use Laminas\HttpHandlerRunner\Emitter\SapiEmitter;
+use Chevereto\Permissions\ConditionsOverridePermission;
+use Chevereto\User\User;
+use Detection\MobileDetect;
 use Nyholm\Psr7\Factory\Psr17Factory;
-use function Chevere\Parameter\getType;
 use function Chevere\Router\router;
+use function Chevere\Router\routes;
 use function Chevereto\Encryption\encryption;
 use function Chevereto\Legacy\badgePaid;
 use function Chevereto\Legacy\cheveretoVersionInstalled;
 use function Chevereto\Legacy\editionCombo;
 use function Chevereto\Legacy\G\absolute_to_url;
 use function Chevereto\Legacy\G\get_base_url;
+use function Chevereto\Legacy\G\get_client_ip;
 use function Chevereto\Legacy\G\get_current_url;
 use function Chevereto\Legacy\G\get_public_url;
 use function Chevereto\Legacy\G\is_route_available;
@@ -60,6 +66,7 @@ use function Chevereto\Legacy\headersNoCache;
 use function Chevereto\Legacy\headersResetCache;
 use function Chevereto\Legacy\include_peafowl_head;
 use function Chevereto\Legacy\is_max_invalid_request;
+use function Chevereto\Legacy\jsonError;
 use function Chevereto\Vars\cookie;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\files;
@@ -72,11 +79,15 @@ use function Chevereto\Vars\sessionVar;
 $isService = env()['CHEVERETO_ENABLE_TENANTS'] === '1'
     || env()['CHEVERETO_TENANT'] !== ''
     || env()['CHEVERETO_CONTEXT'] === 'saas';
+$apiRouting = [
+    '/api/',
+];
+// Legacy API V1 (app/legacy/routes/api.php) shares the /api/ prefix
+$apiRoutingLegacy = '#^/api/1(?:[/?]|$)#';
 $tenantsApiRouting = [
     '/_/',
 ];
-$rolesMask = new RolesMask(Authorization::roles());
-new Login($rolesMask);
+$isApiRouting = false;
 $isTenantsApiRouting = false;
 if ($isService) {
     foreach ($tenantsApiRouting as $route) {
@@ -86,8 +97,26 @@ if ($isService) {
             break;
         }
     }
+} else {
+    foreach ($apiRouting as $route) {
+        if (str_starts_with(server()['REQUEST_URI'] ?? '', $route)) {
+            $isApiRouting = preg_match($apiRoutingLegacy, server()['REQUEST_URI'] ?? '') !== 1;
+
+            break;
+        }
+    }
 }
+$psr17Factory = new Psr17Factory();
 if ($isTenantsApiRouting) {
+    $routes = routes(
+        TenantsApiTenants::routes(),
+    );
+    if (in_array(server()['SERVER_NAME'], ['localhost', '127.0.0.1', '::1', env()['CHEVERETO_INTERNAL_HOSTNAME']])) {
+        $routes = $routes->withRoutes(
+            TenantsApiConfig::routes()
+        );
+    }
+    $router = router($routes);
     $container = new Container(
         db: DB::getInstance(),
         redis: Cache::instance()->redis(),
@@ -95,153 +124,28 @@ if ($isTenantsApiRouting) {
         logger: new NullWriter(),
         cachePrefix: env()['CHEVERETO_CACHE_KEY_PREFIX'],
     );
-    $psr17Factory = new Psr17Factory();
-    $method = server()['REQUEST_METHOD']
-        ?? throw new RuntimeException('Cannot determine request method.');
-    $scheme = server()['REQUEST_SCHEME']
-        ?? throw new RuntimeException('Cannot determine request scheme.');
-    $host = env()['CHEVERETO_HOSTNAME']
-        ?? throw new RuntimeException('Cannot determine request host.');
-    $uri = server()['REQUEST_URI']
-        ?? '/';
-    $serverRequest = $psr17Factory
-        ->createServerRequest(
-            method: $method,
-            uri: $scheme
-                . '://'
-                . $host
-                . $uri,
-            serverParams: server(),
-        )
-        ->withCookieParams(
-            cookies: cookie()
-        )
-        ->withQueryParams(
-            query: get()
-        )
-        ->withUploadedFiles(
-            uploadedFiles: files()
-        )
-        ->withParsedBody(
-            data: post()
-        )
-        ->withBody(
-            body: $psr17Factory->createStream(
-                content: file_get_contents('php://input')
-            )
-        );
-    $headers = array_change_key_case(getallheaders(), CASE_LOWER);
-    $headers['host'] = $host;
-    foreach ($headers as $name => $value) {
-        $serverRequest = $serverRequest->withHeader($name, $value);
-    }
-    $routerPath = dirname(__DIR__, 2) . '/routes/';
-    $routes = [
-        require $routerPath . 'tenants-api-v4.php',
-    ];
-    if (in_array(server()['SERVER_NAME'], ['localhost', '127.0.0.1', '::1', env()['CHEVERETO_INTERNAL_HOSTNAME']])) {
-        $routes[] = require $routerPath . 'tenants-internal-api-v4.php';
-    }
-    $router = router(...$routes);
     $container = $container->withAutoInject(
         $router->dependencies(),
     );
-
-    try {
-        $routed = $router->getRouted($serverRequest, $psr17Factory, container: $container);
-    } catch (NotFoundException|MethodNotAllowedException $e) {
-        http_response_code($e->getCode());
-        header('Content-Type: application/json');
-        echo json_encode([
-            'error' => [
-                'code' => $e->getCode(),
-                'message' => $e->getMessage(),
-                'list' => explode("\n", $e->getMessage()),
-            ],
-        ], JSON_PRETTY_PRINT);
-        exit();
-    }
-    if ($routed->throwable() !== null
-        && ! ($routed->throwable() instanceof ControllerException)
-    ) {
-        throw $routed->throwable();
-    }
-    $returnType = new Type(getType($routed->return()));
-    $response = $routed->response();
-    $statusCode = $response->getStatusCode();
-    $controllerName = $routed->bind()->controllerName();
-    if ($response->hasHeader('Location')) {
-        (new SapiEmitter())->emit($response);
-        exit();
-    }
-    $context = [];
-    $view = $routed->bind()->view();
-    if ($routed->throwable() !== null) {
-        $throwable = $routed->throwable();
-        $errorMessage = $throwable->getMessage();
-        $errorMessage = $errorMessage === '' ? null : $errorMessage;
-        $errorCode = $throwable->getCode();
-        $context['error'] = [
-            'code' => $errorCode,
-            'message' => $errorMessage,
-            'list' => $errorMessage ? explode("\n", $errorMessage) : null,
-        ];
-    } elseif ($statusCode >= 400 && $statusCode < 500) { // Middleware short-circuit
-        $error = $response->getHeaderLine('X-Error');
-        $errorMessage = $response->getReasonPhrase();
-        $errorMessage = $errorMessage === '' ? null : $errorMessage;
-        $context['error'] = [
-            'code' => $statusCode,
-            'message' => $errorMessage,
-            'list' => $errorMessage ? explode("\n", $errorMessage) : null,
-        ];
-        if ($error !== '' && $response->getHeaderLine('X-Error') === '') {
-            $response = $response
-                ->withHeader('X-Error', $error);
-        }
-    }
-    $content = '';
-    if ($routed->bind()->view() === ''
-        || $response->getBody()->getSize() > 0
-    ) {
-        $view = '';
-        $content = $response->getBody()->getContents();
-        if ($content === '' && isset($errorMessage)) {
-            $status = [
-                'status' => [
-                    'code' => $statusCode,
-                    'message' => $errorMessage,
-                ],
-                'error' => [
-                    'code' => $errorCode ?? null,
-                    'list' => $context['error']['list'] ?? null,
-                ],
-            ];
-            $content = json_encode($status, JSON_PRETTY_PRINT);
-        }
-        $content .= match (true) {
-            $returnType->primitive() === 'null' => '',
-            $returnType->isScalar() => (string) $routed->return(),
-            $returnType->primitive() !== TypeInterface::RESOURCE => json_encode(
-                $routed->return(),
-                JSON_PRETTY_PRINT
-            ),
-            default => '',
-        };
-    }
-    $response = $response->withBody(
-        $psr17Factory->createStream($content)
+    $dispatcher = new HttpDispatcher(
+        router: $router,
+        container: $container,
+        psr17Factory: $psr17Factory,
+        rewrites: [
+            '#^/_/api/4/#' => '/_/api/',
+        ],
     );
-    if (! $response->hasHeader('Content-Type')
-        && isset($content[0])
-        && (
-            ($content[0] === '{' && $content[-1] === '}') ||
-            ($content[0] === '[' && $content[-1] === ']')
+    $dispatcher->dispatch(
+        server: server(),
+        env: env(),
+        cookies: cookie(),
+        query: get(),
+        files: files(),
+        data: post(),
+        inputStream: $psr17Factory->createStream(
+            content: file_get_contents('php://input')
         )
-    ) {
-        $response = $response->withHeader('Content-Type', 'application/json');
-    }
-    (new SapiEmitter())->emit($response);
+    );
     exit();
 }
 if (cheveretoVersionInstalled() === '') {
@@ -259,6 +163,140 @@ if (cheveretoVersionInstalled() === '') {
             }
         },
     );
+}
+$rolesMask = new RolesMask(Authorization::roles());
+new Login($rolesMask);
+if ($isApiRouting) {
+    $remoteAddress = get_client_ip();
+    if ($remoteAddress === '') {
+        throw new LogicException('Remote address not provided');
+    }
+    $bannedIp = IpBanService::getSingle([
+        'ip' => $remoteAddress,
+    ]);
+    if ($bannedIp !== []) {
+        $bannedMessage = (string) ($bannedIp['message'] ?? '');
+        if ($bannedMessage === '' || is_url($bannedMessage, ['http', 'https'])) {
+            $bannedMessage = _s('You have been forbidden to use this website.');
+        }
+        jsonError(403, $bannedMessage);
+    }
+    $key = server()['HTTP_X_API_KEY'] ?? '';
+    if ($key !== '') {
+        $verify = ApiKey::verify($key);
+        if ($verify === []) {
+            if (! (bool) env()['CHEVERETO_ENABLE_API_GUEST']
+                || ! getSetting('enable_api_guest')
+            ) {
+                jsonError(401, 'Invalid API key.');
+            }
+            $apiV1Key = (string) (getSetting('api_v1_key') ?? '');
+            if ($apiV1Key === '') {
+                jsonError(403, "Guest API key can't be empty. Go to /dashboard and set the Guest API key.");
+            }
+            if (! hash_equals($apiV1Key, $key)) {
+                jsonError(401, 'Invalid API key.');
+            }
+        } else {
+            if (! (bool) env()['CHEVERETO_ENABLE_API_USER']
+                || ! getSetting('enable_api_user')
+            ) {
+                jsonError(403, 'API key usage is currently disabled');
+            }
+            $userArray = UserService::getSingle($verify['user_id']);
+            Login::setUser($userArray);
+        }
+    } else {
+        $isRequiredCSRF = true;
+        $failTriggers = [
+            'account-password-forgot',
+            'account-two-factor',
+            'login',
+            'signup',
+        ];
+        $failed_access_requests = RequestLog::getCounts($failTriggers, 'fail');
+        if (is_max_invalid_request($failed_access_requests['day'])) {
+            set_status_header(403);
+        } else {
+            Login::tryLogin();
+            $userArray = Login::getUser() ?: null;
+        }
+    }
+    if (isset($userArray) && ($userArray['status'] ?? null) !== 'valid') {
+        if ($key !== '') {
+            jsonError(403, 'User account is not active.');
+        }
+        // Cookie/session: downgrade to guest
+        Login::setUser([]);
+        unset($userArray);
+    }
+    if (isset($userArray)) {
+        $user = User::fromArray($userArray);
+    }
+    if (! isset($user)) {
+        // TODO: Check the implication of this comment on logged routes
+        // throw new LogicException('User not found for the provided API key.');
+    }
+    $routes = Api::routes();
+    if ($isRequiredCSRF ?? false) {
+        $routes = $routes->withAppendMiddleware(SessionCheckCSRFToken::class);
+    }
+    $router = router($routes);
+    $requester = new Requester(
+        roles: $rolesMask->roles()->forMask($user?->role_bitmask ?? 0),
+        id: $user?->id ?? 0,
+        status: $user?->status ?? '',
+        ipAddress: $remoteAddress,
+    );
+    // Conditions
+    $isSearchEnabled = getSetting('website_search')
+        && (isset($user) ?: getSetting('website_search_guest'));
+    if ($requester->hasPermission(ConditionsOverridePermission::Search)) {
+        $isSearchEnabled = true;
+    }
+    $isExploreEnabled = getSetting('website_explore_page')
+        && (isset($user) ?: getSetting('website_explore_page_guest'));
+    if ($requester->hasPermission(ConditionsOverridePermission::Explore)) {
+        $isExploreEnabled = true;
+    }
+    $conditions = new Conditions(
+        search_enabled: $isSearchEnabled,
+        explore_enabled: $isExploreEnabled,
+        private_gate: getSetting('website_privacy_mode') === 'private'
+            && ! isset($user),
+    );
+    // -- Conditions!
+    $container = new Container(
+        db: DB::getInstance(),
+        cache: Cache::instance(),
+        encryption: encryption(),
+        logger: new NullWriter(),
+        cachePrefix: env()['CHEVERETO_CACHE_KEY_PREFIX'],
+        requester: $requester,
+        rolesMask: $rolesMask,
+        user: $user ?? User::newGuest(),
+        conditions: $conditions,
+        isRequiredCSRF: $isRequiredCSRF ?? false,
+    );
+    $container = $container
+        ->withAutoInject($router->dependencies());
+    $dispatcher = new HttpDispatcher(
+        router: $router,
+        container: $container,
+        psr17Factory: $psr17Factory,
+    );
+    $dispatcher->dispatch(
+        server: server(),
+        env: env(),
+        cookies: cookie(),
+        query: get(),
+        files: files(),
+        data: post(),
+        inputStream: $psr17Factory->createStream(
+            content: file_get_contents('php://input')
+        )
+    );
+    exit();
 }
 $hook_before = function (Handler $handler) {
     $dayCacheRoutes = [
@@ -290,19 +328,19 @@ $hook_before = function (Handler $handler) {
     header('Permissions-Policy: interest-cohort=()');
     header("Content-Security-Policy: frame-ancestors 'none'");
     if (! in_array($handler->requestArray()[0], $doNotCheckBanRoutes, true)) {
-        $bannedIp = IpBan::getSingle();
+        $bannedIp = IpBanService::getSingle();
         if ($bannedIp !== []) {
             headersNoCache();
             // TODO: Cache until ban expires
-            if (is_url($bannedIp['message'] ?? false)) {
-                redirect($bannedIp['message'], 301);
+            $bannedMessage = (string) ($bannedIp['message'] ?? '');
+            if (is_url($bannedMessage, ['http', 'https'])) {
+                redirect($bannedMessage, 301);
             } else {
-                $exitMessage = $bannedIp['message'] ?? '';
-                $exitMessage = match ($exitMessage) {
+                $exitMessage = match ($bannedMessage) {
                     '' => _s('You have been forbidden to use this website.'),
-                    default => $bannedIp['message'],
+                    default => $bannedMessage,
                 };
-                exit($exitMessage);
+                exit(safe_html($exitMessage));
             }
         }
     }
@@ -355,6 +393,7 @@ $hook_before = function (Handler $handler) {
     if (! getSetting('language_chooser_enable')) {
         $user_lang = getSetting('default_language');
     }
+    // TODO: Add this setup to API based load
     new L10n(
         $user_lang,
         (Login::isLoggedUser() || $user_cookie_lang !== null)
@@ -390,7 +429,7 @@ $hook_before = function (Handler $handler) {
     }
     $base = $handler::baseRequest();
     parse_str(server()['QUERY_STRING'] ?? '', $querystr);
-    $handler::setVar('auth_token', $handler::getAuthToken());
+    $handler::setVar('csrf_token', $handler::getAuthToken());
     $handler::setVar('doctitle', getSetting('website_name'));
     $handler::setVar('meta_description', getSetting('website_description'));
     $handler::setVar('logged_user', Login::getUser());
@@ -430,7 +469,7 @@ $hook_before = function (Handler $handler) {
     $handler::setCond('captcha_needed', getSetting('captcha') && getSetting('captcha_threshold') === 0);
     $handler::setCond('show_header', ! ($handler::cond('maintenance') || $handler::cond('show_consent_screen')));
     $handler::setCond('show_notifications', getSetting('website_mode') === 'community' && (getSetting('enable_followers') || getSetting('enable_likes')));
-    $handler::setCond('allowed_to_delete_content', Login::isAdmin() || getSetting('enable_user_content_delete'));
+    $handler::setCond('allowed_to_delete_content', $handler::cond('content_manager') || getSetting('enable_user_content_delete'));
     $handler::setVar('canonical', null);
     $palettes = new Palettes();
     $handler::setVar('palettes', $palettes);
@@ -540,7 +579,8 @@ $hook_before = function (Handler $handler) {
     }
     if ($handler::getRoutePath() === 'powered-by') {
         header('Content-Type: text/html; charset=utf-8');
-        header('X-Powered-By: Chevereto 4');
+        header('X-Powered-By: Chevereto');
+        header('X-Framework: Chevere');
         [$about, $liability, $content] = getPoweredByRemarks($handler);
         $logo = absolute_to_url(PATH_PUBLIC_CONTENT_LEGACY_SYSTEM . 'chevereto-blue.svg');
         $website_name = safe_html(getSetting('website_name') ?: 'Chevereto');
@@ -591,7 +631,7 @@ $hook_before = function (Handler $handler) {
         <body class="padding-20">
             <div class="powered-by powered-by--vendor c12">
                 <div class="display-inline-block margin-left-auto margin-right-auto text-center"><a href="https://chevereto.com/" target="_blank" rel="nofollow"><img src="{$logo}" alt="Chevereto"></a></div>
-                <p><a href="https://chevereto.com/" target="_blank" class="btn btn-small default text-transform-uppercase"><span class="fas fa-power-off"></span> chevereto.com</a></p>
+                <p><a href="https://chevereto.com/" target="_blank" class="btn btn-small default text-transform-uppercase">chevereto.com</a></p>
                 <div class="powered-by--fine-print phone-c1 phablet-c1">
                     <p>{$about}</p>
                     <p>{$liability}</p>
@@ -629,7 +669,7 @@ $hook_before = function (Handler $handler) {
             && ! in_array(key($querystr), ['random', 'lang'], true)
             && ! $handler::cond('mapped_route')
         ) {
-            $personal_mode_user = User::getSingle(getSetting('website_mode_personal_uid'));
+            $personal_mode_user = UserService::getSingle(getSetting('website_mode_personal_uid'));
             if ($personal_mode_user !== []) {
                 if (Settings::get('homepage_cta_html') === null) {
                     Settings::setValue('homepage_cta_html', _s('View all my images'));
@@ -643,9 +683,6 @@ $hook_before = function (Handler $handler) {
                 if (Settings::get('homepage_cta_fn') !== 'cta-link') {
                     Settings::setValue('homepage_cta_fn', 'cta-link');
                     Settings::setValue('homepage_cta_fn_extra', $personal_mode_user['url']);
-                }
-                if ($personal_mode_user['background']['url'] ?? false) {
-                    Settings::setValue('homepage_cover_image', $personal_mode_user['background']['url']);
                 }
             }
         }
@@ -739,7 +776,7 @@ $hook_before = function (Handler $handler) {
     $categories = [];
     $tagsTop = [];
     if ($handler::cond('explore_enabled') || $base === 'dashboard') {
-        $categories = Categories::get();
+        $categories = CategoryService::getAll();
         $tagsTop = Tags::top();
     }
     $handler::setVar('categories', $categories);
@@ -760,11 +797,11 @@ $hook_before = function (Handler $handler) {
     ];
     $explore_content = [
         'images' => [
-            'label' => _n('Image', 'Images', 20),
+            'label' => _s('Images'),
             'icon' => 'fas fa-image',
         ],
         'videos' => [
-            'label' => _n('Video', 'Videos', 20),
+            'label' => _s('Videos'),
             'icon' => 'fas fa-video',
         ],
         'animated' => [
@@ -772,15 +809,15 @@ $hook_before = function (Handler $handler) {
             'icon' => 'fas fa-play',
         ],
         'tags' => [
-            'label' => _n('Tag', 'Tags', 20),
+            'label' => _s('Tags'),
             'icon' => 'fas fa-tags',
         ],
         'albums' => [
-            'label' => _n('Album', 'Albums', 20),
+            'label' => _s('Albums'),
             'icon' => 'fas fa-photo-film',
         ],
         'users' => [
-            'label' => _n('User', 'Users', 20),
+            'label' => _s('Users'),
             'icon' => 'fas fa-users',
         ],
     ];
@@ -801,6 +838,13 @@ $hook_before = function (Handler $handler) {
         $v['url'] = get_base_url('explore/' . $k);
     }
     unset($v);
+    if (Handler::cond('explore_enabled') && Handler::cond('random_enabled')) {
+        $explore_discovery['random'] = [
+            'label' => _s('Random'),
+            'icon' => 'fas fa-random',
+            'url' => get_base_url('?random'),
+        ];
+    }
     $handler::setVar('explore_discovery', $explore_discovery);
     $handler::setVar('explore_content', $explore_content);
 
@@ -810,12 +854,12 @@ $hook_before = function (Handler $handler) {
     if ($apiEnabled) {
         $api_page = [
             'type' => 'link',
-            'link_url' => get_base_url('api-v1'),
-            'icon' => 'fas fa-project-diagram',
+            'link_url' => get_base_url('api.html'),
+            'icon' => 'fas fa-code',
             'title' => 'API',
             'is_active' => 1,
             'is_link_visible' => 1,
-            'attr_target' => '_self',
+            'attr_target' => '_blank',
             'sort_display' => -2,
         ];
         Page::fill($api_page);
@@ -838,6 +882,32 @@ $hook_before = function (Handler $handler) {
     uasort($pages_link_visible, function ($a, $b) {
         return $a['sort_display'] - $b['sort_display'];
     });
+    $manual_pages = [];
+    if (getSetting('enable_manuals')) {
+        $manual_pages[] = [
+            'link_url' => getSetting('manual_user_url') ?: Settings::MANUAL_USER_URL,
+            'icon' => 'fas fa-book',
+            'title' => _s('User manual'),
+        ];
+        if (Login::isAdmin()) {
+            $manual_pages[] = [
+                'link_url' => getSetting('manual_admin_url') ?: Settings::MANUAL_ADMIN_URL,
+                'icon' => 'fas fa-user-shield',
+                'title' => _s('Admin manual'),
+            ];
+        }
+    }
+    foreach ($manual_pages as $manual_page) {
+        $manual_page += [
+            'type' => 'link',
+            'is_active' => 1,
+            'is_link_visible' => 1,
+            'attr_target' => '_blank',
+            'attr_rel' => 'noopener',
+        ];
+        Page::fill($manual_page);
+        $pages_link_visible[] = $manual_page;
+    }
     $handler::setVar('pages_link_visible', $pages_link_visible);
     $upload_enabled = Login::isAdmin() ?: getSetting('enable_uploads');
     $upload_allowed = $upload_enabled;
@@ -845,7 +915,10 @@ $hook_before = function (Handler $handler) {
         if (! getSetting('guest_uploads') || getSetting('website_privacy_mode') === 'private' || $handler::cond('maintenance')) {
             $upload_allowed = false;
         }
-    } elseif (! Login::isAdmin() && getSetting('website_mode') === 'personal' && getSetting('website_mode_personal_uid') !== Login::getUser()['id']) {
+    } elseif (! Login::isAdmin()
+        && getSetting('website_mode') === 'personal'
+        && (int) getSetting('website_mode_personal_uid') !== Login::getUser()['id']
+    ) {
         $upload_allowed = false;
     }
     if ((! (bool) env()['CHEVERETO_ENABLE_LOCAL_STORAGE']) && getVariable('storages_active')->nullInt() === 0) {
@@ -886,7 +959,7 @@ $hook_before = function (Handler $handler) {
     if (! in_array($handler->requestArray()[0], $excludeLastUrl, true)) {
         sessionVar()->put('last_url', get_current_url());
     }
-    $detect = new Mobile_Detect();
+    $detect = new MobileDetect();
     $isMobile = $detect->isMobile();
     $handler::setCond('mobile_device', (bool) $isMobile);
     $handler::setCond('show_viewer_zero', false);
@@ -912,14 +985,17 @@ $hook_after = function (Handler $handler) {
     ) {
         set_status_header(303);
     }
+    $isErrorTemplate = ctype_digit($handler->template());
     if ($handler->template() === '404') {
         if (sessionVar()->has('last_url')) {
             sessionVar()->remove('last_url');
         }
         $handler::setVar('doctitle', _s("That page doesn't exist") . ' (404) - ' . getSetting('website_name'));
+    } elseif ($isErrorTemplate) {
+        $handler::setVar('doctitle', sprintf('Error %s', $handler->template()) . ' - ' . getSetting('website_name'));
     }
     $list_params = $handler::var('list_params');
-    if (isset($list_params) && $list_params['page_show']) {
+    if (! $isErrorTemplate && isset($list_params) && $list_params['page_show']) {
         $handler::setVar('doctitle', $handler::var('doctitle') . ' | ' . _s('Page %s', $list_params['page_show']));
     }
     if (defined('PUSH_LANG')) {
@@ -937,6 +1013,12 @@ $hook_after = function (Handler $handler) {
         $handler::setVar('safe_html_meta_keywords', safe_html($handler::var('meta_keywords')));
     }
     sessionVar()->put('REQUEST_REFERER', get_current_url());
-    header('X-Powered-By: Chevereto 4');
+    header('X-Powered-By: Chevereto');
+    header('X-Framework: Chevere');
 };
-new Handler(loadTemplate: ! REPL, before: $hook_before, after: $hook_after);
+new Handler(
+    loadTemplate: ! REPL,
+    rolesMask: $rolesMask,
+    before: $hook_before,
+    after: $hook_after
+);

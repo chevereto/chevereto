@@ -1,6 +1,6 @@
 <?php
 
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
 use function Chevereto\Legacy\G\get_app_version;
@@ -9,10 +9,10 @@ use function Chevereto\Legacy\G\get_public_url;
 use function Chevereto\Legacy\G\get_route_name;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\is_prevented_route;
+use function Chevereto\Legacy\G\require_theme_file;
 use function Chevereto\Legacy\G\safe_html;
 use function Chevereto\Legacy\G\str_replace_first;
 use function Chevereto\Legacy\get_captcha_invisible_html;
-use function Chevereto\Legacy\get_translation_table;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Vars\env;
 
@@ -49,8 +49,7 @@ document.getElementById("chevereto-js").addEventListener("load", function() {
 	PF.obj.config.json_api = "<?php echo get_base_url('json'); ?>";
 	PF.obj.config.listing.items_per_page = "<?php echo getSetting('listing_items_per_page'); ?>";
 	PF.obj.config.listing.device_to_columns = <?php echo json_encode(getSetting('listing_device_to_columns')); ?>;
-	PF.obj.config.auth_token = "<?php echo Handler::var('auth_token'); ?>";
-	PF.obj.l10n = <?php echo json_encode(get_translation_table()); ?>;
+	PF.obj.config.csrf_token = "<?php echo Handler::var('csrf_token'); ?>";
 	if (typeof CHV == "undefined") {
 		CHV = {
 			obj: {},
@@ -78,7 +77,7 @@ document.getElementById("chevereto-js").addEventListener("load", function() {
 			url: <?php echo json_encode(getSetting('enable_uploads_url')); ?>,
 			redirect_single_upload: <?php echo json_encode(getSetting('enable_redirect_single_upload')); ?>,
 			threads: <?php echo json_encode(getSetting('upload_threads')); ?>,
-			image_types: <?php echo json_encode(Image::getEnabledImageExtensions()); ?>,
+			image_types: <?php echo json_encode(ImageService::getEnabledImageExtensions()); ?>,
 			moderation: <?php echo json_encode(Handler::cond('moderate_uploads')); ?>,
 			maxQueue: <?php echo json_encode(Handler::var('upload_max_queue')); ?>,
 			chunkSize: <?php echo json_encode(getSetting('chunk_upload_size')); ?>,
@@ -169,7 +168,9 @@ document.getElementById("chevereto-js").addEventListener("load", function() {
 				? (
 					(Handler::var('image')['user']['is_private'] ?? false)
 					? get_base_url()
-					: Handler::var('image')['album']['url'] ?? ''
+					: Handler::var('image')['album']['url']
+						?? Handler::var('image')['user']['url']
+						?? ''
 				)
 				: (get_route_name() == 'dashboard'
 					? null
@@ -190,3 +191,4 @@ document.getElementById("chevereto-js").addEventListener("load", function() {
 	?>
 });
 </script>
+<?php require_theme_file('snippets/translations.js'); ?>

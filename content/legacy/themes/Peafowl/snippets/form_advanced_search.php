@@ -48,7 +48,7 @@ if (!defined('ACCESS') || !ACCESS) {
                 'name' => _s('All'),
             ]); ?>
 	<div class="c7 input-label">
-		<label for="as_cat"><?php _se('Category'); ?></label>
+		<label for="as_cat"><?php echo _s('Category'); ?></label>
 		<select name="as_cat" id="as_cat" class="text-input">
 	<?php
             foreach ($categories as $category) {
@@ -70,7 +70,7 @@ if (!defined('ACCESS') || !ACCESS) {
                     'name' => _s('All')
                 ]); ?>
 	<div class="c7 input-label">
-		<label for="as_stor"><?php _se('Storage'); ?></label>
+		<label for="as_stor"><?php echo _s('Storage'); ?></label>
 		<select name="as_stor" id="as_stor" class="text-input">
 	<?php
                 foreach ($storages as $storage) {
@@ -83,7 +83,7 @@ if (!defined('ACCESS') || !ACCESS) {
 	<?php
             } ?>
 	<div class="c7 input-label">
-		<label for="as_ip"><?php _se('IP address'); ?></label>
+		<label for="as_ip"><?php echo _s('IP address'); ?></label>
 		<input type="text" id="as_ip" name="as_ip" class="text-input" placeholder="<?php echo get_client_ip(); ?>">
 	</div>
 	<?php

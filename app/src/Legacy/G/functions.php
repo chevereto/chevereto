@@ -21,10 +21,12 @@ use ErrorException;
 use Exception;
 use FFMpeg\FFProbe;
 use GdImage;
+use Imagick;
 use LogicException;
 use Throwable;
 use function Chevere\Writer\writers;
 use function Chevereto\Legacy\clientIpTrustedProxies;
+use function Chevereto\Legacy\clientIpTrustedProxiesEntries;
 use function Chevereto\Legacy\cloudflareTrustedProxies;
 use function Chevereto\Legacy\getCheveretoEnv;
 use function Chevereto\Legacy\hashFile;
@@ -54,7 +56,8 @@ function is_route_available(string $route): bool
     }
     $route_file = $route . '.php';
 
-    return file_exists(PATH_APP_LEGACY_ROUTES . $route_file) or file_exists(PATH_APP_LEGACY_ROUTES_OVERRIDES . $route_file);
+    return file_exists(PATH_APP_LEGACY_ROUTES . $route_file)
+        || file_exists(PATH_APP_LEGACY_ROUTES_OVERRIDES . $route_file);
 }
 
 function is_prevented_route(): bool
@@ -274,18 +277,17 @@ function key_asort(array &$array, string $key): void
 
 function array_utf8encode(array &$arr): array
 {
-    array_walk_recursive($arr, function (&$val, $key) {
-        if (is_int($val)) {
-            $val = (string) $val;
+    array_walk_recursive($arr, function (&$val) {
+        if (! is_string($val)) {
+            return;
         }
-        if ($val !== null) {
-            $encoding = mb_detect_encoding($val);
-            if ($encoding == false) {
-                $val = null;
-            } else {
-                $val = mb_convert_encoding($val, 'UTF-8', $encoding);
-            }
+        $encoding = mb_detect_encoding($val);
+        if ($encoding === false) {
+            $val = null;
+
+            return;
         }
+        $val = mb_convert_encoding($val, 'UTF-8', $encoding);
     });
 
     return $arr;
@@ -335,8 +337,19 @@ function abbreviate_number(string|int $number): string
 
 function nullify_string(mixed &$string)
 {
-    if (is_string($string) and $string == '') {
+    if (is_string($string) && $string == '') {
         $string = null;
+    }
+}
+
+function nullify_array(array &$array): void
+{
+    foreach ($array as $key => $value) {
+        if (is_array($value)) {
+            nullify_array($array[$key]);
+        } elseif (is_string($value) && $value == '') {
+            $array[$key] = null;
+        }
     }
 }
 
@@ -695,18 +708,9 @@ function datetime_tz(string $tz, ?string $format = null): string
     return date_format($date, $format !== null ? $format : 'Y-m-d H:i:s');
 }
 
-function is_valid_timezone(string $tzid): bool
+function is_valid_timezone(?string $timezone = null): bool
 {
-    $valid = [];
-    $tza = timezone_abbreviations_list();
-    foreach ($tza as $zone) {
-        foreach ($zone as $item) {
-            $valid[$item['timezone_id']] = true;
-        }
-    }
-    unset($valid['']);
-
-    return $valid[$tzid] ?? false;
+    return in_array($timezone, timezone_identifiers_list(), true);
 }
 
 function datetimegmt_convert_tz(string $datetimegmt, string $tz): string
@@ -813,7 +817,10 @@ function get_client_ip(): string
         $key = 'HTTP_' . $key;
     }
     $isCloudflareHeader = $key === 'HTTP_CF_CONNECTING_IP';
-    $cloudflare = cloudflareTrustedProxies();
+    $cloudflare = ($isCloudflareHeader
+        || in_array('cloudflare', clientIpTrustedProxiesEntries(), true))
+        ? cloudflareTrustedProxies()
+        : [];
     $trusted = clientIpTrustedProxies();
     if ($trusted === []) {
         $trusted = $isCloudflareHeader
@@ -2110,35 +2117,6 @@ function fetch_url(string $url, string $file = '', array $options = []): string
     return $contents ?? '';
 }
 
-function getUrlHeaders(string $url, array $options = []): array
-{
-    $ch = curl_init();
-    curlResolveCa($ch);
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt($ch, CURLOPT_HEADER, 1);
-    curl_setopt($ch, CURLOPT_NOBODY, 1);
-    curl_setopt($ch, CURLOPT_AUTOREFERER, 1);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 0);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-    curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 6.3; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.81 Safari/537.36');
-    if (is_array($options)) {
-        foreach ($options as $k => $v) {
-            curl_setopt($ch, $k, $v);
-        }
-    }
-    $raw = curl_exec($ch);
-    if (curl_errno($ch)) {
-        $return['error'] = curl_error($ch);
-        $return['http_code'] = 500;
-    } else {
-        $return = curl_getinfo($ch);
-        $return['raw'] = $raw;
-    }
-
-    return $return;
-}
-
 function get_execution_time(): float
 {
     return microtime(true) - TIME_EXECUTION_START;
@@ -2286,17 +2264,35 @@ function is_animated_gif($filename): bool
 
 function is_animated_png(string $filename): bool
 {
-    $img_bytes = file_get_contents($filename);
-    if ($img_bytes) {
-        if (strpos(
-            substr($img_bytes, 0, strpos($img_bytes, 'IDAT')),
-            'acTL'
-        ) !== false) {
-            return true;
-        }
+    $fh = @fopen($filename, 'rb');
+    if (! $fh) {
+        return false;
     }
 
-    return false;
+    try {
+        if (fread($fh, 8) !== "\x89PNG\r\n\x1a\n") {
+            return false;
+        }
+        // APNG spec: acTL must appear before the first IDAT
+        while (($header = fread($fh, 8)) !== false && strlen($header) === 8) {
+            $type = substr($header, 4, 4);
+            if ($type === 'acTL') {
+                return true;
+            }
+            if ($type === 'IDAT' || $type === 'IEND') {
+                return false;
+            }
+            // Skip chunk data + 4-byte CRC
+            $length = unpack('N', $header)[1];
+            if (fseek($fh, $length + 4, SEEK_CUR) !== 0) {
+                return false;
+            }
+        }
+
+        return false;
+    } finally {
+        fclose($fh);
+    }
 }
 
 function is_animated_webp(string $filename): bool
@@ -2352,12 +2348,14 @@ function mime_to_extension(string $mime): string
         'image/bmp' => 'bmp',
         'image/gif' => 'gif',
         'image/jpeg' => 'jpeg',
+        'image/jxl' => 'jxl',
         'image/pjpeg' => 'jpeg',
         'image/png' => 'png',
         'image/tiff' => 'tiff',
         'image/vnd.microsoft.icon' => 'ico',
         'image/webp' => 'webp',
         'image/x-icon' => 'ico',
+        'image/x-jxl' => 'jxl',
         'image/x-ms-bmp' => 'bmp',
         'image/x-png' => 'png',
         'image/x-tiff' => 'tiff',
@@ -2447,29 +2445,101 @@ function get_video_fileinfo(string $file, ?string $checksum = null): array
     ];
 }
 
+/**
+ * Reads image dimensions and format info without decoding pixel data.
+ * Uses Imagick `pingImage` only for JXL (unsupported by `getimagesize`),
+ * everything else goes through `getimagesize`.
+ *
+ * @return array{width: int, height: int, mime: string, bits: int|string, channels: int|string}|array{} Empty array on failure
+ */
+/**
+ * Detects JPEG XL by signature (bare codestream or ISOBMFF container).
+ */
+function is_jxl_file(string $file): bool
+{
+    $fh = @fopen($file, 'rb');
+    if (! $fh) {
+        return false;
+    }
+    $bytes = fread($fh, 12);
+    fclose($fh);
+    if ($bytes === false) {
+        return false;
+    }
+
+    return str_starts_with($bytes, "\xFF\x0A")
+        || $bytes === "\x00\x00\x00\x0CJXL \x0D\x0A\x87\x0A";
+}
+
+function get_image_size_info(string $file): array
+{
+    if (extension_loaded('imagick') && is_jxl_file($file)) {
+        try {
+            $imagick = new Imagick();
+            $imagick->pingImage($file . '[0]');
+            $imagick->setFirstIterator();
+            $width = $imagick->getImageWidth();
+            $height = $imagick->getImageHeight();
+            $mime = $imagick->getImageMimeType();
+            if ($width > 0 && $height > 0 && $mime !== '') {
+                $channels = match ($imagick->getImageColorspace()) {
+                    Imagick::COLORSPACE_GRAY => 1,
+                    Imagick::COLORSPACE_CMYK => 4,
+                    default => 3,
+                };
+                $info = [
+                    'width' => $width,
+                    'height' => $height,
+                    'mime' => strtolower($mime),
+                    'bits' => $imagick->getImageDepth(),
+                    'channels' => $channels,
+                ];
+            }
+            $imagick->clear();
+            if (isset($info)) {
+                return $info;
+            }
+        } catch (Throwable) {
+            // Fallback to getimagesize
+        }
+    }
+    $info = getimagesize($file);
+    if (! $info || $info[0] <= 0 || $info[1] <= 0) {
+        return [];
+    }
+
+    return [
+        'width' => intval($info[0]),
+        'height' => intval($info[1]),
+        'mime' => strtolower($info['mime']),
+        'bits' => $info['bits'] ?? '',
+        'channels' => $info['channels'] ?? '',
+    ];
+}
+
 function get_image_fileinfo(string $file, ?string $checksum = null): array
 {
     clearstatcache(true, $file);
-    $info = getimagesize($file);
+    $info = get_image_size_info($file);
     $filesize = filesize($file);
-    if (! $info || $filesize === false) {
+    if ($info === [] || $filesize === false) {
         return [];
     }
-    $mime = strtolower($info['mime']);
+    $mime = $info['mime'];
     $extension = mime_to_extension($mime);
 
     return [
         'filename' => basename($file), // image.jpg
         'name' => basename($file, '.' . get_file_extension($file)), // image
-        'width' => intval($info[0]),
-        'height' => intval($info[1]),
-        'ratio' => $info[0] / $info[1],
+        'width' => $info['width'],
+        'height' => $info['height'],
+        'ratio' => $info['width'] / $info['height'],
         'size' => intval($filesize),
         'size_formatted' => format_bytes($filesize),
         'mime' => $mime,
         'extension' => $extension,
-        'bits' => $info['bits'] ?? '',
-        'channels' => $info['channels'] ?? '',
+        'bits' => $info['bits'],
+        'channels' => $info['channels'],
         'url' => absolute_to_url($file),
         'checksum' => $checksum ?? hashFile($file),
     ];
@@ -2911,6 +2981,7 @@ function set_status_header(int $code): void
 
 function get_set_status_header_desc(int $code): string
 {
+    // @deprecate
     $codes_to_desc = [
         100 => 'Continue',
         101 => 'Switching Protocols',

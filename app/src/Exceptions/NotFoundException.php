@@ -11,8 +11,18 @@
 
 namespace Chevereto\Exceptions;
 
-use RuntimeException;
+use Chevere\Standard\Errors;
+use Chevere\Standard\Interfaces\ErrorsInterface;
+use Throwable;
 
-class NotFoundException extends RuntimeException
+class NotFoundException extends ServiceException
 {
+    public function __construct(
+        string $message = '',
+        int $code = 404,
+        ?Throwable $previous = null,
+        ErrorsInterface $errors = new Errors(),
+    ) {
+        parent::__construct($message, $code, $previous, $errors);
+    }
 }

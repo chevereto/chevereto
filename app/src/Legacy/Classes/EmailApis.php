@@ -60,6 +60,7 @@ class EmailApis
         'scaleway' => 'Scaleway',
         'sendgrid' => 'SendGrid',
         'sweego' => 'Sweego',
+        'null' => 'Null (dev)',
     ];
 
     public static function getEnabled(): array
@@ -70,6 +71,9 @@ class EmailApis
         }
         if (env()['CHEVERETO_CONTEXT'] === 'saas') {
             unset($enabledApis['smtp'], $enabledApis['mail']);
+        }
+        if ((env()['CHEVERETO_ENVIRONMENT'] ?? '') !== 'dev') {
+            unset($enabledApis['null']);
         }
 
         return $enabledApis;

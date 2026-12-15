@@ -41,7 +41,8 @@ if (Handler::var('canonical') !== null && Handler::var('canonical') != get_curre
     $links['canonical'] = Handler::var('canonical');
 }
 $loggedUserAvatar = Login::getUser()['avatar']['url'] ?? null;
-$icon = $loggedUserAvatar ?? get_system_image_url(getSetting('favicon_image'))
+$icon = $loggedUserAvatar
+    ?? get_system_image_url(getSetting('favicon_image'))
 ?>
 <!DOCTYPE HTML>
 <html <?php echo get_html_tags(); ?> prefix="og: http://ogp.me/ns#">
@@ -76,7 +77,7 @@ foreach ($links as $rel => $href) {
     }
     if (getSetting('theme_logo_height') !== null) {
         $logo_height = getSetting('theme_logo_height');
-        echo '<style type="text/css">.top-bar-logo img { height: ' . intval(getSetting('theme_logo_height')) . 'px; }</style>';
+        echo '<style type="text/css">.top-bar-logo img { height: ' . intval($logo_height) . 'px; }</style>';
     }
     $open_graph = [
         'type' => 'website',
@@ -103,10 +104,10 @@ foreach ($links as $rel => $href) {
             $open_graph_extend = [
                 'type' => $open_graph_type,
                 'title' => Handler::var('pre_doctitle'),
-                'image' => Handler::var('image')['display_url'],
+                'image' => Handler::var('image')['display']['url'],
                 $open_graph_key => Handler::var('image')['url'],
-                $open_graph_key . ':width' => Handler::var('image')['width'],
-                $open_graph_key . ':height' => Handler::var('image')['height'],
+                $open_graph_key . ':width' => Handler::var('image')['display']['width'],
+                $open_graph_key . ':height' => Handler::var('image')['display']['height'],
                 $open_graph_key . ':type' => Handler::var('image')['mime'],
             ];
             if (Handler::var('image')['is_animated']
@@ -127,9 +128,9 @@ foreach ($links as $rel => $href) {
             ) {
                 if(Handler::var('listing') && Handler::var('listing')->first()) {
                     $open_graph_extend = array_merge($open_graph_extend, [
-                        'image' => Handler::var('listing')->first()['display_url'],
-                        'image:width' => Handler::var('listing')->first()['display_width'],
-                        'image:height' => Handler::var('listing')->first()['display_height'],
+                        'image' => Handler::var('listing')->first()['display']['url'],
+                        'image:width' => Handler::var('listing')->first()['display']['width'],
+                        'image:height' => Handler::var('listing')->first()['display']['height'],
                     ]);
                 }
             }
@@ -188,7 +189,7 @@ foreach ($links as $rel => $href) {
                     ? Handler::var('safe_html_user')['twitter']['username']
                     : null;
             }
-            $twitter_card['image'] = Handler::var('listing')?->first()['display_url']
+            $twitter_card['image'] = Handler::var('listing')?->first()['display']['url']
                 ?? null;
 
             break;

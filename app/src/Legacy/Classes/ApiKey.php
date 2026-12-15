@@ -11,7 +11,7 @@
 
 namespace Chevereto\Legacy\Classes;
 
-use Chevereto\Http\RequestUser;
+use Chevereto\Http\Requester;
 use InvalidArgumentException;
 use OutOfRangeException;
 use Throwable;
@@ -26,7 +26,9 @@ use function Chevereto\Legacy\passwordHash;
 
 class ApiKey
 {
-    public static function generate(int $id): string
+    public const CACHE_KEY = 'api_keys';
+
+    public static function generate(int $id): array
     {
         $random = randomString(64);
         $idEncoded = encodeID($id);
@@ -37,10 +39,17 @@ class ApiKey
             key: getVariable('hmac_secret_api_key')->string()
         );
 
-        return 'chv_'
-            . $data
-            . '_'
-            . $signature;
+        return [
+            'id' => $idEncoded,
+            'key' => "chv_{$data}_{$signature}",
+        ];
+    }
+
+    public static function getIdEncoded(string $key): string
+    {
+        strtok($key, '_');
+
+        return strtok('_');
     }
 
     public static function hash(string $key): string
@@ -79,23 +88,38 @@ class ApiKey
                 return [];
             }
         }
+        $cacheKey = self::cacheKey($id);
+        $cached = Cache::instance()->get($cacheKey);
+        if ($cached !== false) {
+            return $cached;
+        }
         $get = self::get($id);
-        if ($get === []) {
-            return [];
+        $return = [];
+        if ($get !== []
+            && password_verify($key, $get['hash'])
+        ) {
+            $return = [
+                'id' => $get['id'],
+                'user_id' => $get['user_id'],
+                'date_gmt' => $get['date_gmt'],
+            ];
         }
-        $verify = password_verify($key, $get['hash']);
-        if ($verify === false) {
-            return [];
-        }
+        Cache::instance()->set($cacheKey, $return, 300);
 
-        return [
-            'id' => $get['id'],
-            'user_id' => $get['user_id'],
-            'date_gmt' => $get['date_gmt'],
-        ];
+        return $return;
     }
 
-    public static function insert(int $userId): string
+    public static function cacheKey(int $id): string
+    {
+        return self::CACHE_KEY . ":{$id}";
+    }
+
+    public static function cacheDelete(int $id): void
+    {
+        Cache::instance()->delete(self::cacheKey($id));
+    }
+
+    public static function insert(int $userId, ?string $name = null): array
     {
         $insert = DB::insert(
             'api_keys',
@@ -103,25 +127,26 @@ class ApiKey
                 'user_id' => $userId,
                 'date_gmt' => datetimegmt(),
                 'hash' => '',
+                'name' => $name,
             ]
         );
-        $key = self::generate($insert);
+        $generate = self::generate($insert);
         DB::update(
             'api_keys',
             [
-                'hash' => self::hash($key),
+                'hash' => self::hash($generate['key']),
             ],
             [
                 'id' => $insert,
             ]
         );
 
-        return $key;
+        return $generate;
     }
 
-    public static function delete(int $id, int $userId, RequestUser $requestUser): void
+    public static function delete(int $id, int $userId, Requester $requester): void
     {
-        User::assertCanEdit($userId, $requestUser);
+        UserService::assertCanEdit($userId, $requester);
         DB::delete(
             'api_keys',
             [
@@ -129,6 +154,7 @@ class ApiKey
                 'user_id' => $userId,
             ]
         );
+        self::cacheDelete($id);
     }
 
     public static function has(int $userId): bool

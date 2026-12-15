@@ -8,7 +8,7 @@ if (!defined('ACCESS') || !ACCESS) {
 <script id="viewer-template" type="text/x-chv-template">
 	<div class="viewer viewer--hide list-item" data-cover="1">
 		<div class="viewer-content no-select">
-			<img draggable="false" class="viewer-src no-select animate" src="%display_url%" alt="%filename%" width="%width%" height="%height%" data-media="%type%">
+			<img draggable="false" class="viewer-src no-select animate" src="%display.url%" alt="%filename%" width="%width%" height="%height%" data-media="%type%">
             <div id="image-viewer-360" class="soft-hidden"></div>
 		</div>
 		<div class="viewer-wheel phone-hide phablet-hide tablet-hide hover-display">
@@ -16,13 +16,13 @@ if (!defined('ACCESS') || !ACCESS) {
 			<div class="viewer-wheel-next animate" data-action="viewer-next"><span class="icon fas fa-angle-right"></span></div>
 		</div>
 		<ul class="viewer-tools list-item-image-tools hover-display idle-display no-select" data-action="list-tools">
-			<div data-action="viewer-close" title="<?php _se('Close'); ?> (Esc)">
+			<div data-action="viewer-close" title="<?php echo _s('Close'); ?> (Esc)">
 				<span class="btn-icon fas fa-times"></span>
 			</div>
 		</ul>
 		<div class="viewer-top hover-display">
 			<a href="%path_viewer%" class="glass-button" target="_blank">
-				<i class="fa-solid fa-arrow-up-right-from-square margin-right-5"></i><span class="txt">%display_title%</span>
+				<i class="fa-solid fa-arrow-up-right-from-square margin-right-5"></i><span class="txt">%display.title%</span>
 			</a>
 		</div>
 		<div class="viewer-foot hover-display hover-display--flex">
@@ -40,22 +40,22 @@ if (!defined('ACCESS') || !ACCESS) {
 			<div class="btn-icon btn-lock fas fa-eye-slash"></div>
 		</div>
         <div class="list-item-image-tools --bottom --right">
+		<?php
+            if (getSetting('theme_show_social_share')) {
+                ?>
+            <div class="list-item-share" data-action="share" title="<?php echo _s('Share'); ?> (S)">
+                <span class="btn-icon btn-share fa-solid fa-share"></span>
+            </div>
+        <?php
+            } ?>
         <?php
             if (getSetting('enable_likes')) {
                 ?>
-            <div class="list-item-like" data-action="like" title="<?php _se('Like'); ?> (L)">
+            <div class="list-item-like" data-action="like" title="<?php echo _s('Like'); ?> (L)">
                 <span class="btn-icon btn-like btn-liked fas fa-heart"></span>
                 <span class="btn-icon btn-like btn-unliked far fa-heart"></span>
             </div>
 		<?php
-            } ?>
-		<?php
-            if (getSetting('theme_show_social_share')) {
-                ?>
-            <div class="list-item-share" data-action="share" title="<?php _se('Share'); ?> (S)">
-                <span class="btn-icon btn-share fas fa-share-alt"></span>
-            </div>
-        <?php
             } ?>
         </div>
 	</div>

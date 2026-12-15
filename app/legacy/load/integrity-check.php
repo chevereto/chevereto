@@ -14,6 +14,8 @@ namespace Chevereto\Legacy;
 use Chevereto\Config\Config;
 use Chevereto\Config\SystemConfig;
 use Imagick;
+use Intervention\Image\Drivers\Vips\Driver as VipsDriver;
+use Jcupitt\Vips\Config as VipsConfig;
 use Throwable;
 use function Chevereto\Legacy\G\absolute_to_relative;
 use function Chevereto\Legacy\G\is_writable;
@@ -21,7 +23,7 @@ use function Chevereto\Vars\server;
 
 function getFailingImageFormats(string $imageLibrary): array
 {
-    $mustHaveFormats = ['PNG', 'GIF', 'JPEG', 'BMP', 'WEBP'];
+    $mustHaveFormats = ['PNG', 'GIF', 'JPEG', 'BMP', 'WEBP', 'AVIF', 'JXL'];
     $image_formats_available = Config::system()->imageFormatsAvailable();
     if (is_array($image_formats_available)) {
         $mustHaveFormats = $image_formats_available;
@@ -34,9 +36,22 @@ function getFailingImageFormats(string $imageLibrary): array
                 $failed_formats[] = $format;
             }
         }
+    } elseif ($imageLibrary === 'vips') {
+        $driver = new VipsDriver();
+        foreach ($mustHaveFormats as $format) {
+            if (! $driver->supports($format)) {
+                $failed_formats[] = $format;
+            }
+        }
     } elseif ($imageLibrary === 'gd') {
+        $gdSkip = ['JXL'];
         $imageTypes = imagetypes();
         foreach ($mustHaveFormats as $format) {
+            if (in_array($format, $gdSkip)) {
+                $failed_formats[] = $format;
+
+                continue;
+            }
             if (! ($imageTypes & constant("IMG_{$format}"))) {
                 $failed_formats[] = $format;
             }
@@ -44,6 +59,21 @@ function getFailingImageFormats(string $imageLibrary): array
     }
 
     return array_map('strtolower', $failed_formats);
+}
+
+function isVipsAvailable(): bool
+{
+    if (! extension_loaded('ffi')) {
+        return false;
+    }
+
+    try {
+        VipsConfig::version();
+    } catch (Throwable) {
+        return false;
+    }
+
+    return true;
 }
 
 function filesystemPermissionsCheck(): void
@@ -129,19 +159,31 @@ function phpCheck(SystemConfig $systemConfig): void
             '%slug' => 'book.gd',
             '%desc' => 'GD is needed for image processing',
         ],
+        'vips' => [
+            '%label' => 'FFI',
+            '%name' => 'Foreign Function Interface',
+            '%slug' => 'book.ffi',
+            '%desc' => 'FFI is needed to use libvips for image processing',
+        ],
     ];
-    $imageLibs = [
-        'gd' => extension_loaded('gd') && function_exists('gd_info'),
-        'imagick' => extension_loaded('imagick'),
+    $imageLibExtension = [
+        'gd' => 'gd',
+        'imagick' => 'imagick',
+        'vips' => 'ffi',
     ];
     $systemConfigLib = $systemConfig->imageLibrary();
     if ($systemConfigLib === '') {
         $errors[] = 'No image handling library in this server. Enable either Imagick extension or GD extension to perform image processing.';
     } else {
-        $extensionsRequired[$systemConfigLib] = $php_image[$systemConfigLib] ?? [];
+        $extensionsRequired[$imageLibExtension[$systemConfigLib] ?? $systemConfigLib] = $php_image[$systemConfigLib] ?? [];
     }
-
-    if (($imageLibs[$systemConfigLib] ?? null) === false) {
+    $isImageLibAvailable = match ($systemConfigLib) {
+        'gd' => extension_loaded('gd') && function_exists('gd_info'),
+        'imagick' => extension_loaded('imagick'),
+        'vips' => isVipsAvailable(),
+        default => null,
+    };
+    if ($isImageLibAvailable === false) {
         $errors[] = 'Configured image_library ' . $systemConfigLib . ' is not present in this system.';
     }
     foreach ($extensionsRequired as $k => $v) {

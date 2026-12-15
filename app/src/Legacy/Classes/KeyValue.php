@@ -11,10 +11,12 @@
 
 namespace Chevereto\Legacy\Classes;
 
+use BackedEnum;
 use MatthiasMullie\Scrapbook\Adapters\Redis as RedisAdapter;
 use MatthiasMullie\Scrapbook\KeyValueStore;
 use MatthiasMullie\Scrapbook\Scale\StampedeProtector;
 use Redis;
+use Stringable;
 
 class KeyValue implements KeyValueInterface
 {
@@ -90,9 +92,18 @@ class KeyValue implements KeyValueInterface
         );
     }
 
-    public function getKey(string $key): string
+    public function getKey(string|int|Stringable|BackedEnum ...$key): string
     {
-        return $this->prefix . $key;
+        $parts = array_map(
+            static fn ($k): string => match (true) {
+                $k instanceof BackedEnum => (string) $k->value,
+                $k instanceof Stringable => (string) $k,
+                default => (string) $k,
+            },
+            $key
+        );
+
+        return $this->prefix . implode(':', $parts);
     }
 
     private function getKeys(array $keys): array

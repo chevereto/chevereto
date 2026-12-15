@@ -13,7 +13,7 @@ jobs:
     strategy:
       matrix:
         operating-system: [ubuntu-22.04]
-        php-versions: ["8.2"]
+        php-versions: ["8.3"]
     env:
       extensions: pcov, imagick
       tools: composer
@@ -22,7 +22,7 @@ jobs:
     name: Test on PHP ${{ matrix.php-versions }} ${{ matrix.operating-system }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Setup cache environment
@@ -35,7 +35,7 @@ jobs:
           key: ${{ env.key }}
       - name: Cache extensions
         if: ${{ !env.ACT }}
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: ${{ steps.extcache.outputs.dir }}
           key: ${{ steps.extcache.outputs.key }}
@@ -59,7 +59,7 @@ jobs:
         id: composer-cache
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
       - name: Cache dependencies
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}

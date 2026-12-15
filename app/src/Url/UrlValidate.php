@@ -52,10 +52,7 @@ final class UrlValidate
         if ($ips === []) {
             throw new LogicException('Unable to resolve URL host', 400);
         }
-        $selfHost = parse_url(Config::host()->hostname(), PHP_URL_HOST);
-        $selfIps = is_string($selfHost)
-            ? (gethostbynamel($selfHost) ?: [])
-            : [];
+        $selfIps = gethostbynamel(parse_url(Config::host()->hostname(), PHP_URL_HOST)) ?: [];
         foreach ($ips as $ip) {
             $address = \IPLib\Factory::parseAddressString($ip);
             if ($address === null

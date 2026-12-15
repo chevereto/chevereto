@@ -12,7 +12,7 @@
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\RequestLog;
 use Chevereto\Legacy\Classes\TwoFactor;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\captcha_check;
 use function Chevereto\Legacy\G\redirect;
@@ -20,12 +20,11 @@ use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\must_use_captcha;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\post;
-use function Chevereto\Vars\request;
 use function Chevereto\Vars\session;
 use function Chevereto\Vars\sessionVar;
 
 return function (Handler $handler) {
-    if (post() !== [] && ! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if (post() !== [] && ! $handler::checkCSRFToken()) {
         $handler->issueError(403);
 
         return;
@@ -36,9 +35,9 @@ return function (Handler $handler) {
         return;
     } // Allow only 1 level
     $logged_user = Login::getUser();
-    User::statusRedirect($logged_user['status'] ?? null);
+    UserService::statusRedirect($logged_user['status'] ?? null);
     if ($logged_user) {
-        redirect(User::getUrl($logged_user), 302);
+        redirect(UserService::getUrl($logged_user), 302);
     }
     $request_log_insert = [
         'type' => 'login',
@@ -62,33 +61,30 @@ return function (Handler $handler) {
             $is_error = true;
         }
         if (! $is_error) {
-            $user = User::getSingle(
+            $user = UserService::getSingle(
                 trim(post()['login-subject']),
                 $login_by,
-                true
             );
             if ($user !== []) {
                 $user['id'] = (int) $user['id'];
                 $request_log_insert['user_id'] = $user['id'];
-                switch ($user['status']) {
-                    case 'awaiting-confirmation':
-                        Login::setSignup([
-                            'status' => 'awaiting-confirmation',
-                            'email' => $user['email'],
-                        ]);
-                        redirect('account/awaiting-confirmation', 302);
-
-                        break;
-                    case 'banned':
-                        $handler->issueError(403);
-
-                        return;
-                }
                 $is_login = ! (bool) env()['CHEVERETO_ENABLE_USERS'] && getSetting('website_mode_personal_uid') != $user['id']
                     ? false
                     : Login::checkPassword($user['id'], post()['password']);
             }
             if ($is_login ?? false) {
+                if ($user['status'] === 'banned') {
+                    $handler->issueError(403);
+
+                    return;
+                }
+                if ($user['status'] === 'awaiting-confirmation') {
+                    Login::setSignup([
+                        'status' => 'awaiting-confirmation',
+                        'email' => $user['email'],
+                    ]);
+                    redirect('account/awaiting-confirmation', 302);
+                }
                 $request_log_insert['result'] = 'success';
                 RequestLog::insert($request_log_insert);
                 if (TwoFactor::hasFor($user['id'])) {
@@ -98,7 +94,7 @@ return function (Handler $handler) {
                 }
                 $logged_user = Login::login($user['id']);
                 Login::insertCookie('cookie', $user['id']);
-                $redirect_to = User::getUrl(Login::getUser(), true);
+                $redirect_to = UserService::getUrl(Login::getUser(), true);
                 if (isset(session()['last_url'])) {
                     $redirect_to = session()['last_url'];
                 }

@@ -9,9 +9,9 @@
  * file that was distributed with this source code.
  */
 
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\get_public_url;
 use function Chevereto\Legacy\G\json_document_output;
@@ -30,7 +30,7 @@ return function (Handler $handler) {
 
         return;
     }
-    $viewerImage = Image::getUrlViewer(type: 'image', id_encoded: '%id');
+    $viewerImage = ImageService::getUrlViewer(type: 'image', id_encoded: '%id');
     $viewerImage = str_replace('/', '\/', $viewerImage);
     $regex = str_replace_last('%id', '(.*)', $viewerImage);
     $regex = str_replace_first('https:', 'https?:', $regex);
@@ -44,7 +44,7 @@ return function (Handler $handler) {
         set_status_header(404);
         exit();
     }
-    $image = Image::getById(id: $id, pretty: true);
+    $image = ImageService::getById(id: $id, pretty: true);
     if ($image === []) {
         set_status_header(404);
         exit();
@@ -57,9 +57,9 @@ return function (Handler $handler) {
         set_status_header(401);
         exit();
     }
-    if (($image['user']['is_private'] ?? false) == 1) {
+    if ($image['user']['is_private'] ?? false) {
         unset($image['user']);
-        $image['user'] = User::getPrivate();
+        $image['user'] = UserService::getPrivate();
     }
     $data = [
         'version' => '1.0',
@@ -85,7 +85,7 @@ return function (Handler $handler) {
 
             break;
         case 'image':
-            $data['url'] = $image['display_url'];
+            $data['url'] = $image['display']['url'];
             $data['type'] = 'photo';
 
             break;
@@ -96,10 +96,10 @@ return function (Handler $handler) {
             'author_url' => $image['user']['url'],
         ]);
     }
-    $thumb = 'display_url';
+    $thumb = 'display';
     $maxWidth = isset(get()['maxwidth']) ? (int) get()['maxwidth'] : $image['width'];
     $maxHeight = isset(get()['maxHeight']) ? (int) get()['maxHeight'] : $image['height'];
-    if ($image['display_width'] > $maxWidth || $image['display_height'] > $maxHeight) {
+    if ($image['display']['width'] > $maxWidth || $image['display']['height'] > $maxHeight) {
         $thumb = null;
         if (getSetting('upload_thumb_width') <= $maxWidth && getSetting('upload_thumb_height') <= $maxHeight) {
             $thumb = 'thumb';
@@ -107,18 +107,18 @@ return function (Handler $handler) {
     }
     if ($thumb !== null) {
         if ($thumb == 'thumb') {
-            $display_url = $image['thumb']['url'];
-            $display_width = (int) getSetting('upload_thumb_width');
-            $display_height = (int) getSetting('upload_thumb_height');
+            $displayUrl = $image['thumb']['url'];
+            $displayWidth = (int) getSetting('upload_thumb_width');
+            $displayHeight = (int) getSetting('upload_thumb_height');
         } else {
-            $display_url = $image['display_url'];
-            $display_width = (int) $image['display_width'];
-            $display_height = (int) $image['display_height'];
+            $displayUrl = $image['display']['url'];
+            $displayWidth = (int) $image['display']['width'];
+            $displayHeight = (int) $image['display']['height'];
         }
         $data = array_merge($data, [
-            'thumbnail_url' => $display_url,
-            'thumbnail_width' => $display_width,
-            'thumbnail_height' => $display_height,
+            'thumbnail_url' => $displayUrl,
+            'thumbnail_width' => $displayWidth,
+            'thumbnail_height' => $displayHeight,
         ]);
     }
     $format = get()['format'] ?? '';

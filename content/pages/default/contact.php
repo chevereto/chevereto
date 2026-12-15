@@ -4,7 +4,7 @@ use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\captcha_check;
 use function Chevereto\Legacy\G\get_client_ip;
-use function Chevereto\Legacy\G\get_input_auth_token;
+use function Chevereto\Legacy\G\get_input_csrf_token;
 use function Chevereto\Legacy\G\get_public_url;
 use function Chevereto\Legacy\G\redirect;
 use function Chevereto\Legacy\G\require_theme_footer;
@@ -14,7 +14,6 @@ use function Chevereto\Legacy\getSettings;
 use function Chevereto\Legacy\send_mail;
 use function Chevereto\Vars\get;
 use function Chevereto\Vars\post;
-use function Chevereto\Vars\request;
 use function Chevereto\Vars\server;
 
 // @phpstan-ignore-next-line
@@ -30,7 +29,7 @@ $allowed_subjects = [
     'dmca' => _s('DMCA complaint'),
 ];
 if (post() !== [] && ! $is_sent) {
-    if (! Handler::checkAuthToken(request()['auth_token'])) {
+    if (! Handler::checkCSRFToken()) {
         exit(_s('Request denied'));
     }
     if (strlen(post()['name']) == 0) {
@@ -98,23 +97,23 @@ require_theme_header(); ?>
         <p><?php echo $is_sent ? _s('Message sent. We will get in contact soon.') : _s('If you want to send a message fill the form below.'); ?></p>
         <?php if (! $is_sent) { ?>
 		<form method="post" class="form-content">
-			<?php echo get_input_auth_token(); ?>
+			<?php echo get_input_csrf_token(); ?>
 			<div class="input-label c8">
-				<label for="name"><?php _se('Name'); ?></label>
-				<input type="text" name="name" id="name" class="text-input" placeholder="<?php _se('Your name'); ?>" value="<?php if ($is_error) {
+				<label for="name"><?php echo _s('Name'); ?></label>
+				<input type="text" name="name" id="name" class="text-input" placeholder="<?php echo _s('Your name'); ?>" value="<?php if ($is_error) {
 				    echo Handler::var('safe_post')['name'];
 				} ?>" required>
 				<div class="input-warning red-warning"><?php echo $input_errors['name'] ?? ''; ?></div>
 			</div>
 			<div class="input-label c8">
-				<label for="email"><?php _se('Email address'); ?></label>
-				<input type="email" name="email" id="email" class="text-input" placeholder="<?php _se('Your email address'); ?>" value="<?php if ($is_error) {
+				<label for="email"><?php echo _s('Email address'); ?></label>
+				<input type="email" name="email" id="email" class="text-input" placeholder="<?php echo _s('Your email address'); ?>" value="<?php if ($is_error) {
 				    echo Handler::var('safe_post')['email'];
 				} ?>" required>
 				<div class="input-warning red-warning"><?php echo $input_errors['email'] ?? ''; ?></div>
 			</div>
 			<div class="input-label c8">
-				<label for="subject"><?php _se('Subject'); ?></label>
+				<label for="subject"><?php echo _s('Subject'); ?></label>
 				<select type="text" name="subject" id="subject" class="text-input">
 					<?php
 				        $ask_for = Handler::var('safe_post') ? Handler::var('safe_post')['subject'] : '';
@@ -130,7 +129,7 @@ require_theme_header(); ?>
 				<div class="input-warning red-warning"><?php echo $input_errors['subject'] ?? ''; ?></div>
 			</div>
 			<div class="input-label c12">
-				<div><label for="message"><?php _se('Message'); ?></label></div>
+				<div><label for="message"><?php echo _s('Message'); ?></label></div>
 				<textarea name="message" id="message" class="text-input r3" required><?php if ($is_error) {
 				    echo Handler::var('safe_post')['message'];
 				} ?></textarea>
@@ -155,7 +154,7 @@ require_theme_header(); ?>
             </div>
             <?php } ?>
 			<div class="btn-container">
-				<button class="btn btn-input default" type="submit"><span class="btn-icon fas fa-check-circle"></span><span class="btn-text"><?php _se('Send'); ?></span></button></span>
+				<button class="btn btn-input default" type="submit"><span class="btn-icon fas fa-check-circle"></span><span class="btn-text"><?php echo _s('Send'); ?></span></button></span>
 			</div>
 		</form>
         <?php } ?>
@@ -165,7 +164,7 @@ require_theme_header(); ?>
     ?>
 <script>
 document.addEventListener("DOMContentLoaded", function(event) {
-	PF.fn.growl.call("<?php _se('Check the errors in the form to continue.'); ?>");
+	PF.fn.growl.call("<?php echo _s('Check the errors in the form to continue.'); ?>");
 });
 </script>
 <?php

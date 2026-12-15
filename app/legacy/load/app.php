@@ -9,5 +9,5 @@
  * file that was distributed with this source code.
  */
 
-const APP_VERSION = '4.5.9';
-const APP_VERSION_AKA = 'elevado';
+const APP_VERSION = '5.0.0';
+const APP_VERSION_AKA = 'pachuco';

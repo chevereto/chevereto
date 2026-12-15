@@ -35,51 +35,61 @@ final class StorageApis
 
     private static array $apis = [
         8 => [
+            'id' => 8,
             'name' => 'Local',
             'type' => 'local',
             'url' => '',
         ],
         1 => [
+            'id' => 1,
             'name' => 'Amazon S3',
             'type' => 's3',
             'url' => '',
         ],
         9 => [
+            'id' => 9,
             'name' => 'S3 compatible',
             'type' => 's3compatible',
             'url' => '',
         ],
         2 => [
+            'id' => 2,
             'name' => 'Google Cloud',
             'type' => 'gcloud',
             'url' => '',
         ],
         3 => [
+            'id' => 3,
             'name' => 'Microsoft Azure',
             'type' => 'azure',
             'url' => '',
         ],
         10 => [
+            'id' => 10,
             'name' => 'Alibaba Cloud OSS',
             'type' => 'oss',
             'url' => '',
         ],
         6 => [
+            'id' => 6,
             'name' => 'SFTP',
             'type' => 'sftp',
             'url' => '',
         ],
         5 => [
+            'id' => 5,
             'name' => 'FTP',
             'type' => 'ftp',
             'url' => '',
         ],
         7 => [
+            'id' => 7,
             'name' => 'OpenStack',
             'type' => 'openstack',
             'url' => '',
         ],
         11 => [
+            'id' => 11,
             'name' => 'Backblaze B2 (legacy API)',
             'type' => 'b2',
             'url' => '',

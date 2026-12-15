@@ -13,6 +13,13 @@
         'base' => 'bg',
         'short_name' => 'BG (BG)',
     ],
+    'bn' => [
+        'code' => 'bn',
+        'dir' => 'ltr',
+        'name' => 'Bangla',
+        'base' => 'bn',
+        'short_name' => 'BN',
+    ],
     'bs-BA' => [
         'code' => 'bs-BA',
         'dir' => 'ltr',
@@ -23,7 +30,7 @@
     'ca' => [
         'code' => 'ca',
         'dir' => 'ltr',
-        'name' => 'Сatalà',
+        'name' => 'Català',
         'base' => 'ca',
         'short_name' => 'CA',
     ],
@@ -110,6 +117,13 @@
         'name' => 'עברית',
         'base' => 'he',
         'short_name' => 'HE',
+    ],
+    'hi' => [
+        'code' => 'hi',
+        'dir' => 'ltr',
+        'name' => 'हिंदी',
+        'base' => 'hi',
+        'short_name' => 'HI',
     ],
     'hr' => [
         'code' => 'hr',
@@ -250,6 +264,13 @@
         'name' => 'Українська',
         'base' => 'uk',
         'short_name' => 'UK',
+    ],
+    'ur' => [
+        'code' => 'ur',
+        'dir' => 'rtl',
+        'name' => 'اردو',
+        'base' => 'ur',
+        'short_name' => 'UR',
     ],
     'vi' => [
         'code' => 'vi',

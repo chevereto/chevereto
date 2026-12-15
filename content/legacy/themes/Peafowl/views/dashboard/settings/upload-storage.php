@@ -1,6 +1,6 @@
 <?php
 
-use Chevereto\Legacy\Classes\Storage;
+use Chevereto\Legacy\Classes\StorageService;
 use function Chevereto\Legacy\G\get_base_url;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\require_theme_file;
@@ -14,11 +14,11 @@ if (!defined('ACCESS') || !ACCESS) {
 echo read_the_docs_settings('upload-storage', _s('Upload storage')); ?>
 <div class="input-label">
     <i class="fas fa-cloud margin-right-5"></i>
-    <?php _se('This is the storage where uploads will be stored.'); ?>
+    <?php echo _s('This is the storage where uploads will be stored.'); ?>
 </div>
 <?php
 
-$getStorages = Storage::get();
+$getStorages = StorageService::get();
 $storages = [];
 foreach ($getStorages as $k => $v) {
     $storages[$v['id']] = $v;
@@ -41,10 +41,10 @@ document.addEventListener("DOMContentLoaded", function() {
 <ul data-content="dashboard-storages-list" class="tabbed-content-list table-li margin-top-20 margin-bottom-20">
     <li class="table-li-header phone-hide">
         <span class="c1 display-table-cell padding-right-10">ID</span>
-        <span class="c4 display-table-cell padding-right-10"><?php _se('Name'); ?></span>
+        <span class="c4 display-table-cell padding-right-10"><?php echo _s('Name'); ?></span>
         <span class="c4 display-table-cell padding-right-10">API</span>
-        <span class="c6 display-table-cell padding-right-10"><?php _se('Quota'); ?></span>
-        <span class="c2 display-table-cell padding-right-10"><?php _se('Active'); ?></span>
+        <span class="c6 display-table-cell padding-right-10"><?php echo _s('Quota'); ?></span>
+        <span class="c2 display-table-cell padding-right-10"><?php echo _s('Active'); ?></span>
         <span class="c7 display-table-cell padding-right-10"></span>
     </li>
     <?php
@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", function() {
             <span class="hidden phone-display-inline">ID: </span>
             %ID%
         </span>
-        <span class="c4 display-table-cell padding-right-10 phone-display-block"><a data-modal="edit" data-target="form-modal" data-storage-id="%ID%" data-content="storage-name">%NAME%</a></span>
+        <span class="c4 display-table-cell padding-right-10 phone-display-block"><a data-modal="edit" data-target="form-modal" data-storage-id="%ID%" data-content="storage-name" data-ajax-method="PATCH" data-ajax-content-type="application/json" data-ajax-url="' . get_base_url('/api/upload-storages/{id}') . '">%NAME%</a></span>
         <span class="c4 display-table-cell padding-right-10 phone-display-block" data-content="storage-api_name">%API_NAME%</span>
         <span class="c6 display-table-cell padding-right-10 phone-display-block" data-content="storage-usage_label">%USAGE_LABEL%</span>
         <span class="c2 display-table-cell padding-right-10 phone-display-block" data-content="storage-active">
@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", function() {
         . _s("Do you really want to delete the External Storage %s and all the content stored there?")
         . ' '
         . _s("This can't be undone.")
-        . '" data-submit-fn="CHV.fn.storage.delete.submit" data-before-fn="CHV.fn.storage.delete.before" data-ajax-deferred="CHV.fn.storage.delete.complete"><i class="fas fa-trash-alt"></i><span class="phone-hide margin-left-5">'
+        . '" data-submit-fn="CHV.fn.storage.delete.submit" data-before-fn="CHV.fn.storage.delete.before" data-ajax-deferred="CHV.fn.storage.delete.complete" data-ajax-method="DELETE" data-ajax-content-type="application/json" data-ajax-url="' . get_base_url('/api/upload-storages/{id}') . '"><i class="fas fa-trash-alt"></i><span class="phone-hide margin-left-5">'
         . _s('Delete') . '</span></a></span>
         </li>';
         if ($storages) {
@@ -78,15 +78,15 @@ document.addEventListener("DOMContentLoaded", function() {
                         $v = strtr($icon_template, ['%TITLE%' => $storage_messages[$k], '%ICON%' => $checkbox_icons[(int) $v], '%PROP%' => str_replace('is_', '', $k)]);
                     }
                     $replaces['%' . strtoupper($k) . '%'] = $v;
+                    $replaces['{' . $k . '}'] = $v;
                 }
                 echo strtr($li_template, $replaces);
             }
         } ?>
 </ul>
-<div data-modal="form-modal" class="hidden" data-submit-fn="CHV.fn.storage.edit.submit" data-before-fn="CHV.fn.storage.edit.before" data-ajax-deferred="CHV.fn.storage.edit.complete" data-ajax-url="<?php echo get_base_url('json'); ?>">
-    <span class="modal-box-title"><i class="fas fa-edit"></i> <?php _se('Edit %s', _s('storage')); ?></span>
+<div data-modal="form-modal" class="hidden" data-submit-fn="CHV.fn.storage.edit.submit" data-before-fn="CHV.fn.storage.edit.before" data-ajax-deferred="CHV.fn.storage.edit.complete">
+    <span class="modal-box-title"><i class="fas fa-edit"></i> <?php echo _s('Edit %s', _s('storage')); ?></span>
     <div class="modal-form">
-        <input type="hidden" name="form-storage-id">
         <?php require_theme_file('snippets/form_storage_edit'); ?>
     </div>
 </div>
@@ -95,8 +95,8 @@ document.addEventListener("DOMContentLoaded", function() {
 </div>
 <?php if((bool) env()['CHEVERETO_ENABLE_LOCAL_STORAGE']) { ?>
 <div class="font-weight-bold margin-bottom-5">
-    <span class="c6 display-table-cell padding-right-10"><?php _se('Storage method'); ?></span>
-    <span class="c3 display-table-cell"><?php _se('Disk used'); ?></span>
+    <span class="c6 display-table-cell padding-right-10"><?php echo _s('Storage method'); ?></span>
+    <span class="c3 display-table-cell"><?php echo _s('Disk used'); ?></span>
 </div>
 <?php foreach (Handler::var('storage_usage') as $k => $v) { ?>
 <div class="margin-bottom-5">

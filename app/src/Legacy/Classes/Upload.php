@@ -13,7 +13,8 @@ namespace Chevereto\Legacy\Classes;
 
 use Chevereto\Url\UrlValidate;
 use Exception;
-use Intervention\Image\ImageManagerStatic;
+use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
+use Intervention\Image\Drivers\Vips\Driver as VipsDriver;
 use LogicException;
 use PHPExif\Adapter\Exiftool as ExifToolAdapter;
 use PHPExif\Enum\ReaderType as ExifReaderType;
@@ -45,6 +46,7 @@ use function Chevereto\Legacy\G\mime_to_extension;
 use function Chevereto\Legacy\G\name_unique_file;
 use function Chevereto\Legacy\G\unlinkIfExists;
 use function Chevereto\Legacy\getSetting;
+use function Chevereto\Legacy\imageManager;
 use function Chevereto\Legacy\missing_values_to_exception;
 use function Chevereto\Legacy\system_notification_email;
 use function Chevereto\Vars\env;
@@ -79,8 +81,6 @@ class Upload
     private string $uploaded_file;
 
     private ImageConvert $ImageConvert;
-
-    private ?object $moderation = null;
 
     // filename => name.ext
     // file => /full/path/to/name.ext
@@ -125,11 +125,6 @@ class Upload
     public function setIsFiles(bool $isFiles): void
     {
         $this->isFiles = $isFiles;
-    }
-
-    public function moderation(): ?object
-    {
-        return $this->moderation;
     }
 
     public function setSource(array|string $source): void
@@ -277,7 +272,10 @@ class Upload
                         if (isset($exifTran)) {
                             $exifTran->orientate($this->downstream);
                         } else {
-                            ImageManagerStatic::make($this->downstream)->orientate()->save();
+                            imageManager()
+                                ->decodePath($this->downstream)
+                                ->orient()
+                                ->save(quality: 90);
                         }
                     }
                 }
@@ -286,10 +284,14 @@ class Upload
                     if (isset($exifTool)) {
                         $exifTool->strip($this->downstream);
                     } else {
-                        if (ImageManagerStatic::getManager()->config['driver'] === 'imagick') {
-                            $img = ImageManagerStatic::make($this->downstream);
-                            $img->getCore()->stripImage();
-                            $img->save();
+                        if (imageManager()->driver instanceof ImagickDriver) {
+                            $img = imageManager()->decodePath($this->downstream);
+                            $img->core()->native()->stripImage();
+                            $img->save(quality: 90);
+                        } elseif (imageManager()->driver instanceof VipsDriver) {
+                            imageManager()
+                                ->decodePath($this->downstream)
+                                ->save(quality: 90, strip: true);
                         } else {
                             $img = @imagecreatefromjpeg($this->downstream);
                             if ($img) {
@@ -311,7 +313,7 @@ class Upload
         if (isset($this->storage_id)) {
             $this->uploaded_file = forward_slash(dirname($this->downstream))
                 . '/'
-                . Storage::getStorageValidFilename($this->fixed_filename, $this->storage_id, $this->options['filenaming'], $this->destination);
+                . StorageService::getStorageValidFilename($this->fixed_filename, $this->storage_id, $this->options['filenaming'], $this->destination);
         } else {
             $this->uploaded_file = name_unique_file($this->destination, $this->fixed_filename, $this->options['filenaming']);
         }
@@ -354,7 +356,7 @@ class Upload
         $fileInfo['is_360'] = $is_360;
         $frameFile = null;
         if ($this->mediaType === 'video') {
-            $frameFile = Image::getVideoFrame(
+            $frameFile = ImageService::getVideoFrame(
                 $this->uploaded_file,
                 (int) ($fileInfo['duration'] / 4)
             );
@@ -471,7 +473,7 @@ class Upload
             throw new Exception(sprintf('Unwanted extension for %s', $filename), 600);
         }
         $extension = get_file_extension($filename);
-        if (! in_array($extension, Image::getEnabledImageExtensions(), true)) {
+        if (! in_array($extension, ImageService::getEnabledImageExtensions(), true)) {
             throw new Exception(sprintf('Unable to handle upload for %s', $filename), 600);
         }
     }
@@ -598,7 +600,8 @@ class Upload
         }
         if ($this->source_image_fileinfo['extension'] === 'webp'
             && is_animated_webp($this->downstream)
-            && ImageManagerStatic::getManager()->config['driver'] === 'gd'
+            && ! (imageManager()->driver instanceof ImagickDriver)
+            && ! (imageManager()->driver instanceof VipsDriver)
         ) {
             throw new Exception('Animated WebP is not supported', 400);
         }
@@ -621,20 +624,6 @@ class Upload
                     . $arachnid->errorMessage(),
                     600
                 );
-            }
-        }
-
-        if (Settings::get('moderatecontent')
-            && (
-                Settings::get('moderatecontent_block_rating') !== '' ||
-                Settings::get('moderatecontent_flag_nsfw')
-            )
-        ) {
-            $moderateContent = new ModerateContent($this->downstream, $this->source_image_fileinfo);
-            if ($moderateContent->isSuccess()) {
-                $this->moderation = $moderateContent->moderation();
-            } else {
-                throw new Exception('Error processing ModerateContent: ' . $moderateContent->errorMessage(), 610);
             }
         }
     }
@@ -696,10 +685,10 @@ class Upload
                     $message .= 'Hour: ' . $flood_db['hour'] . '<br>';
                     $message .= 'Week: ' . $flood_db['day'] . '<br>';
                     $message .= 'Month: ' . $flood_db['week'] . '<br>';
-                    system_notification_email([
-                        'subject' => 'Flood report IP ' . get_client_ip(),
-                        'message' => $message,
-                    ]);
+                    system_notification_email(
+                        'Flood report IP ' . get_client_ip(),
+                        $message,
+                    );
                     $addValues = session()['flood_uploads_notify'] ?? [];
                     $addValues[$flood_by] = true;
                     sessionVar()->put('flood_uploads_notify', $addValues);
@@ -729,11 +718,7 @@ class Upload
 
     protected function isValidImageMime(string $mime): bool
     {
-        if (str_starts_with($mime, 'video/')) {
-            return $this->isValidVideoMime($mime);
-        }
-
-        return preg_match("#image\/(gif|pjpeg|jpeg|png|x-png|bmp|x-ms-bmp|x-windows-bmp|webp|avif)$#", $mime) === 1;
+        return preg_match("#image\/(gif|pjpeg|jpeg|png|x-png|bmp|x-ms-bmp|x-windows-bmp|webp|avif|jxl|x-jxl)$#", $mime) === 1;
     }
 
     protected function isValidVideoMime(string $mime): bool

@@ -18,7 +18,7 @@ use function Chevereto\Legacy\G\redirect;
 use function Chevereto\Legacy\get_share_links;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\headersNoCache;
-use function Chevereto\Vars\request;
+use function Chevereto\Vars\get;
 
 return function (Handler $handler) {
     if (version_compare(cheveretoVersionInstalled(), '3.7.0', '<')
@@ -38,34 +38,26 @@ return function (Handler $handler) {
 
         return;
     }
-    $getParams = Listing::getParams(request());
-    $tabs = Listing::getTabs([
+    $where = <<<SQL
+    WHERE follow_user_id=:user_id
+    SQL;
+    $listing = new Listing();
+    $listing->setParams(get());
+    $listing->setTabs([
         'listing' => 'images',
         'exclude_criterias' => ['most-oldest'],
         'params_hidden' => [
             'follow_user_id' => encodeID((int) $logged_user['id']),
         ],
-    ], $getParams);
-    $where = 'WHERE follow_user_id=:user_id';
-    $handler::setVar('list_params', $getParams);
-    $listing = new Listing();
+    ]);
+    $handler::setVar('list_params', $listing->params());
     $listing->setType('images');
-    if (isset($getParams['reverse'])) {
-        $listing->setReverse($getParams['reverse']);
-    }
-    if (isset($getParams['seek'])) {
-        $listing->setSeek($getParams['seek']);
-    }
-    $listing->setOffset($getParams['offset']);
-    $listing->setLimit($getParams['limit']); // how many results?
-    $listing->setSortType($getParams['sort'][0]); // date | size | views
-    $listing->setSortOrder($getParams['sort'][1]); // asc | desc
     $listing->setRequester(Login::getUser());
     $listing->setWhere($where);
     $listing->bind(':user_id', $logged_user['id']);
     $listing->exec();
     $handler::setVar('pre_doctitle', _s('Following'));
-    $handler::setVar('tabs', $tabs);
+    $handler::setVar('tabs', $listing->tabs());
     $handler::setVar('listing', $listing);
     if (isset($logged_user['is_content_manager']) && $logged_user['is_content_manager']) {
         $handler::setVar('user_items_editor', false);

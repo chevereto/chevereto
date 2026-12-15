@@ -10,11 +10,11 @@
  */
 
 use Chevereto\Legacy\Classes\DB;
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\Listing;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\decodeID;
 use function Chevereto\Legacy\G\get_base_url;
@@ -28,7 +28,6 @@ use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\headersNoCache;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\get;
-use function Chevereto\Vars\request;
 use function Chevereto\Vars\server;
 use function Chevereto\Vars\session;
 use function Chevereto\Vars\sessionVar;
@@ -45,7 +44,7 @@ return function (Handler $handler) {
         return $routeCallable($handler);
     }
     $logged_user = Login::getUser();
-    User::statusRedirect($logged_user['status'] ?? null);
+    UserService::statusRedirect($logged_user['status'] ?? null);
     if (server()['QUERY_STRING'] ?? false) {
         switch (key($querystr)) {
             case 'random':
@@ -89,8 +88,8 @@ return function (Handler $handler) {
                     $image = false;
                 } else {
                     $imageId = (int) $fetch['image_id'];
-                    $image = Image::getById(id: $imageId, pretty: true);
-                    if (! isset($image['file_resource']['chain']['image'])) {
+                    $image = ImageService::getById(id: $imageId, pretty: true);
+                    if (! isset($image['file_resource']['chain']['file'])) {
                         $image = false;
                     }
                 }
@@ -120,7 +119,7 @@ return function (Handler $handler) {
                             'extension' => $explode[1],
                         ], 'AND', [], 1) ?: [];
                         if ($image !== []) {
-                            $image = Image::formatArray($image);
+                            $image = ImageService::formatArray($image);
                             redirect($image['path_viewer'], 301);
                         }
                     }
@@ -144,6 +143,13 @@ return function (Handler $handler) {
                 break;
         }
     }
+    if (Settings::get('homepage_style') === 'split'
+        && array_filter(getSetting('homepage_uids') ?? []) === []
+        && ! $handler::cond('explore_enabled')
+    ) {
+        // Split without curated users lists explore content
+        Settings::setValue('homepage_style', 'landing');
+    }
     if (Settings::get('homepage_style') === 'split') {
         $tabs = [
             [
@@ -153,32 +159,21 @@ return function (Handler $handler) {
                 'type' => 'image',
             ],
         ];
-        $home_uids = getSetting('homepage_uids') ?? '';
-        $home_uids = trim($home_uids);
-        $home_uid_is_null = $home_uids === '' || $home_uids === '0';
-        $home_uid_arr = $home_uid_is_null
-            ? false
-            : explode(',', $home_uids);
-        if (is_array($home_uid_arr)) {
-            $home_uid_arr = array_filter($home_uid_arr);
-            $home_uid_bind = [];
-            foreach ($home_uid_arr as $k => $v) {
-                if (! is_numeric($v)) {
-                    continue;
-                }
-                $home_uid_bind[] = ':user_id_' . $k;
-            }
-            $home_uid_bind = implode(',', $home_uid_bind);
-        }
-        $doing = is_array($home_uid_arr)
+        $home_uids_setting = array_filter(getSetting('homepage_uids') ?? []);
+        $home_uids = array_values(array_filter(array_map(
+            fn ($uid) => filter_var($uid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]),
+            $home_uids_setting
+        )));
+        $is_curated = $home_uids_setting !== [];
+        $doing = $is_curated
             ? 'recent'
             : 'trending';
         $explore_discovery = $handler::var('explore_discovery');
         $list = $explore_discovery[$doing];
         $list['list'] = $doing;
-        $getParams = Listing::getParams(request());
         $listing = new Listing();
-        $listingParams = [
+        $listing->setParams(get());
+        $args = [
             'listing' => $doing,
             'basename' => '/',
             'params_hidden' => [
@@ -188,47 +183,45 @@ return function (Handler $handler) {
                 'route' => 'index',
             ],
         ];
-        $tabs = Listing::getTabs($listingParams, $getParams, true);
+        $listing->setTabs($args, true);
+        $tabs = $listing->tabs();
         $currentKey = $tabs['currentKey'];
         $currentTab = $tabs['tabs'][$currentKey];
         $type = $currentTab['type'];
         $tabs = $tabs['tabs'];
         parse_str($tabs[$currentKey]['params'], $tabs_params);
-        $getParams['sort'] = explode('_', $tabs_params['sort']);
-        $handler::setVar('list_params', $getParams);
-        $listing->setParamsHidden($listingParams['params_hidden']);
-        if (is_array($home_uid_arr)) {
-            foreach ($tabs as $k => &$v) {
-                if ($v['type'] === 'users') {
+        $fix_sort = explode('_', $tabs_params['sort']);
+        $listing->setParam(sort: $fix_sort);
+        $handler::setVar('list_params', $listing->params());
+        $listing->setParamsHidden($args['params_hidden']);
+        if ($is_curated) {
+            foreach ($tabs as $k => $v) {
+                if (in_array($v['type'], ['users', 'tags'], true)) {
                     unset($tabs[$k]);
                 }
             }
-            $prefix = DB::getFieldPrefix($type);
-            $where = 'WHERE ' . $prefix . '_user_id IN(' . $home_uid_bind . ')';
-            if ($home_uid_is_null) {
-                $where .= ' OR ' . $prefix . '_user_id IS NULL';
-            }
-            $listing->setWhere($where);
-            foreach ($home_uid_arr as $k => $v) {
-                $listing->bind(':user_id_' . $k, $v);
+            if ($home_uids !== []) {
+                $prefix = DB::getFieldPrefix($type);
+                $placeholders = [];
+                foreach ($home_uids as $k => $uid) {
+                    $placeholders[] = ':user_id_' . $k;
+                    $listing->bind(':user_id_' . $k, $uid);
+                }
+                $placeholders = implode(',', $placeholders);
+                $where = <<<SQL
+                WHERE {$prefix}_user_id IN({$placeholders})
+                SQL;
+                $listing->setWhere($where);
             }
         } else {
             $canonical = str_replace_first(get_base_url(), get_base_url('explore/trending'), get_current_url());
             $handler::setVar('canonical', $canonical);
         }
         $listing->setType($type);
-        if (isset($getParams['reverse'])) {
-            $listing->setReverse($getParams['reverse']);
-        }
-        if (isset($getParams['seek'])) {
-            $listing->setSeek($getParams['seek']);
-        }
-        $listing->setOffset($getParams['offset']);
-        $listing->setLimit($getParams['limit']); // how many results?
-        $listing->setSortType($getParams['sort'][0]); // date | size | views | likes
-        $listing->setSortOrder($getParams['sort'][1]); // asc | desc
         $listing->setRequester(Login::getUser());
-        $listing->exec();
+        if (! $is_curated || $home_uids !== []) {
+            $listing->exec();
+        }
         $handler::setVar('list', $list);
         $handler::setVar('tabs', $tabs);
         $handler::setVar('listing', $listing);

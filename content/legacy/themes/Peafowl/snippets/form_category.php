@@ -10,7 +10,7 @@ if (!defined('ACCESS') || !ACCESS) {
     die('This file cannot be directly accessed.');
 } ?>
 <?php $user_items_editor = Handler::var('user_items_editor') ?? get_global('user_items_editor'); ?>
-<label for="form-category-id"><?php _se('Category'); ?></label>
+<label for="form-category-id"><?php echo _s('Category'); ?></label>
 <select name="form-category-id" id="form-category-id" class="text-input">
 	<?php
         $categories = Handler::var('categories');

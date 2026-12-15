@@ -28,7 +28,7 @@ final class AssetStorage
         self::$isLocalLegacy = StorageApis::getApiType((int) $storage['api_id']) == 'local'
             && $storage['bucket'] === PATH_PUBLIC;
         if (($storage['api_id'] ?? false) === 8) {
-            self::$localStorage = new LocalStorage($storage);
+            self::$localStorage = new LocalStorage($storage['bucket']);
         }
     }
 
@@ -62,11 +62,11 @@ final class AssetStorage
 
     public static function uploadFiles(array $targets, array $options): array
     {
-        return Storage::uploadFiles($targets, self::getStorage(), $options);
+        return StorageService::uploadFiles($targets, self::getStorage(), $options);
     }
 
     public static function deleteFiles(array $targets): array|false
     {
-        return Storage::deleteFiles($targets, self::getStorage());
+        return StorageService::deleteFiles($targets, self::getStorage());
     }
 }

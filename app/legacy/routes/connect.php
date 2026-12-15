@@ -14,7 +14,7 @@ use Chevereto\Legacy\Classes\L10n;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\Classes\TwoFactor;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use Hybridauth\Exception\InvalidAuthorizationStateException;
 use Hybridauth\Hybridauth;
@@ -39,7 +39,7 @@ return function (Handler $handler) {
         return;
     }
     $logged_user = Login::getUser();
-    User::statusRedirect($logged_user['status'] ?? null);
+    UserService::statusRedirect($logged_user['status'] ?? null);
     $cookieName = Login::getSocialCookieName($doing);
     if ($logged_user !== []) {
         $validate = Login::validateCookie($cookieName);
@@ -85,7 +85,7 @@ return function (Handler $handler) {
         );
         if ($connectedUserId !== 0) {
             if ($user === []) {
-                $user = User::getSingle($connectedUserId);
+                $user = UserService::getSingle($connectedUserId);
             }
             if ($connectedUserId != ($user['id'] ?? 0)) {
                 Login::logout();
@@ -106,7 +106,7 @@ return function (Handler $handler) {
             $baseUsername = substr(strtolower($username), 0, (int) Settings::USERNAME_MAX_LENGTH);
             $username = $baseUsername;
             $j = 1;
-            while (! User::isValidUsername($username)) {
+            while (! UserService::isValidUsername($username)) {
                 if (strlen($username) > Settings::USERNAME_MAX_LENGTH) {
                     $username = substr($baseUsername, 0, -strlen(strval($j))) . $j;
                 } else {
@@ -115,7 +115,7 @@ return function (Handler $handler) {
                 $j++;
             }
             $i = 1;
-            while (User::getSingle($username, 'username', false)) {
+            while (UserService::getSingle($username, 'username', false)) {
                 if (strlen($username) > Settings::USERNAME_MAX_LENGTH) {
                     $username = substr($baseUsername, 0, -strlen(strval($i))) . $i;
                 } else {
@@ -131,14 +131,20 @@ return function (Handler $handler) {
                     : 'valid',
                 'website' => $connectProfile->webSiteURL,
                 'timezone' => getSetting('default_timezone'),
-                'language' => L10n::getLocale(),
+                'language' => L10n::locale(),
             ];
             $insert_user_values = array_filter($insert_user_values);
-            $inserted_user = User::insert($insert_user_values);
-            $user = User::getSingle($inserted_user, 'id', true);
+            $inserted_user = UserService::insert($insert_user_values);
+            $user = UserService::getSingle($inserted_user);
         }
         if ($user === []) {
             throw new LogicException(message('User not found'));
+        }
+        if ($user['status'] === 'banned') {
+            $adapter->disconnect();
+            $handler->issueError(403);
+
+            return;
         }
         $values = [
             'user_id' => $user['id'],

@@ -12,6 +12,7 @@
 namespace Chevereto\Legacy\Classes;
 
 use function Chevereto\Legacy\G\datetime;
+use function Chevereto\Legacy\G\datetime_sub;
 use function Chevereto\Legacy\G\datetimegmt;
 
 class Confirmation
@@ -43,5 +44,18 @@ class Confirmation
     public static function delete($values, $clause = 'AND'): int
     {
         return DB::delete('confirmations', $values, $clause);
+    }
+
+    public static function deleteExpired(string $interval = 'PT48H'): void
+    {
+        $tableConfirmations = DB::getTable('confirmations');
+        $query = <<<SQL
+        DELETE FROM `{$tableConfirmations}`
+        WHERE confirmation_date_gmt <= :time;
+        SQL;
+        $db = DB::getInstance();
+        $db->query($query);
+        $db->bind(':time', datetime_sub(datetimegmt(), $interval));
+        $db->exec();
     }
 }

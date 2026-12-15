@@ -46,6 +46,7 @@ $options = [
     'stats',
     'stats-rebuild',
     'update-check',
+    'schwager',
 ];
 $aliases = [
     'update' => 'database-migrate',

@@ -14,7 +14,7 @@ function read_the_docs_settings($key, $subject)
     return '<div class="growl static inline font-size-small">' . _s('Learn about %s at %t %d.', [
         '%t' => 'Chevereto',
         '%s' => '<i class="' . Handler::var('settings')['icon'] . '"></i> <b>' . $subject . '</b>',
-        '%d' => get_admin_docs_link('settings/' . $key . '.html', _s('documentation')),
+        '%d' => get_admin_docs_link('settings/' . $key, _s('documentation')),
     ]) . '</div>';
 }
 function get_admin_docs_link($key, $subject)
@@ -23,7 +23,7 @@ function get_admin_docs_link($key, $subject)
 }
 function follow_sub_header(): bool
 {
-    return in_array(Handler::var('dashboard'), ['settings', 'files', 'albums', 'users', 'tags']);
+    return in_array(Handler::var('dashboard'), ['settings', 'files', 'albums', 'users', 'tags', 'palette-preview']);
 } ?>
 <?php require_theme_header(); ?>
 <div class="top-sub-bar top-sub-bar--1<?php if (!follow_sub_header()) { ?> follow-scroll<?php } ?>">
@@ -31,14 +31,14 @@ function follow_sub_header(): bool
         <div class="header header-tabs no-select">
             <h1 class="header-title">
                 <span class="phone-hide header-icon fas fa-tachometer-alt"></span>
-                <?php _se('Dashboard'); ?>
+                <?php echo _s('Dashboard'); ?>
             </h1>
 			<?php require_theme_file('snippets/tabs'); ?>
 		</div>
     </div>
 </div>
 <?php if (follow_sub_header()) { ?>
-<div class="top-sub-bar top-sub-bar--2 follow-scroll margin-bottom-5">
+<div class="top-sub-bar top-sub-bar--2 follow-scroll">
     <div class="content-width">
         <?php
         switch (Handler::var('dashboard')) {
@@ -51,6 +51,10 @@ function follow_sub_header(): bool
             case 'tags':
             case 'users':
                 require_theme_file('views/dashboard/top-sub-bar/images-albums-users.php');
+
+                break;
+            case 'palette-preview':
+                require_theme_file('views/dashboard/top-sub-bar/palette-preview.php');
 
                 break;
         } ?>
@@ -78,6 +82,10 @@ function follow_sub_header(): bool
                 break;
             case 'settings':
                 require_theme_file('views/dashboard/settings.php');
+
+                break;
+            case 'palette-preview':
+                require_theme_file('views/dashboard/palette-preview.php');
 
                 break;
         }

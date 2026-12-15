@@ -34,7 +34,7 @@ class Queue
         DB::insert('queues', $values);
     }
 
-    public static function process(array $args): void
+    public static function process(string $type): void
     {
         self::$max_execution_time = (int) ini_get('max_execution_time');
         $queues_db = DB::get(
@@ -49,7 +49,7 @@ class Queue
                     . '.storage_id',
             ],
             [
-                'type' => $args['type'],
+                'type' => $type,
                 'status' => 'pending',
             ],
             'AND',
@@ -81,7 +81,7 @@ class Queue
             $storage_files = $storage_queue['files'];
             $storage['api_type'] = StorageApis::getApiType((int) $storage['api_id']);
             if (hasEncryption() && $storage['id'] !== 0) {
-                $storage = decryptValues(Storage::ENCRYPTED_NAMES, $storage);
+                $storage = decryptValues(StorageService::ENCRYPTED_NAMES, $storage);
             }
             $files = [];
             $storage_keys = [];
@@ -109,7 +109,7 @@ class Queue
             }
 
             try {
-                $StorageAPI = Storage::requireAPI($storage);
+                $StorageAPI = StorageService::requireAPI($storage);
             } catch (Throwable $e) {
                 self::logAttempt($deleted_queue_ids, $e);
 
@@ -161,7 +161,7 @@ class Queue
                     break;
 
                 case 'local':
-                    /** @var \Chevereto\Legacy\Classes\LocalStorage $StorageAPI */
+                    /** @var LocalStorage $StorageAPI */
                     $deleteFromStorage = $StorageAPI->deleteMultiple($storage_keys);
                     $queue_ids = $deleted_queue_ids;
                     $deleted_queue_ids = [];

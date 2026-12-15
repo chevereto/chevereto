@@ -37,7 +37,7 @@ CREATE TABLE `%table_prefix%images` (
     when `image_extension` in ('pdf','doc','md') then 4
     when `image_extension` in ('mp3','m4a','wav') then 3
     when `image_extension` in ('mp4','webm','mov') then 2
-    when `image_extension` in ('avif','jpg','jpeg','gif','png','webp') then 1
+    when `image_extension` in ('avif','jpg','jpeg','gif','png','webp','jxl') then 1
     else 0 end) stored,
   `image_delete_hash` VARCHAR(255) NULL,
   PRIMARY KEY (`image_id`),

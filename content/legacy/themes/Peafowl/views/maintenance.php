@@ -18,8 +18,8 @@ $logo_header = getSetting('logo_' . getSetting('logo_type'));
 	<div id="maintenance-cover-inner">
 		<div id="maintenance-cover-content" class="c16 center-box">
             <a class="logo" href="<?php echo Handler::var('header_logo_link'); ?>"><?php if (getSetting('logo_type') !== 'text') { ?><img src="<?php echo get_system_image_url($logo_header); ?>" alt="<?php echo Handler::var('safe_html_website_name'); ?>"><?php } else { ?><?php echo Handler::var('safe_html_website_name'); ?><?php } ?></a>
-			<h1><?php _se('Website under maintenance'); ?></h1>
-			<p><?php _se("We're performing scheduled maintenance tasks in the website. Please come back in a few minutes."); ?></p>
+			<h1><?php echo _s('Website under maintenance'); ?></h1>
+			<p><?php echo _s("We're performing scheduled maintenance tasks in the website. Please come back in a few minutes."); ?></p>
 		</div>
 	</div>
 </div>

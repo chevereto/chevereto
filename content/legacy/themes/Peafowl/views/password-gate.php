@@ -1,6 +1,6 @@
 <?php
 
-use function Chevereto\Legacy\G\get_input_auth_token;
+use function Chevereto\Legacy\G\get_input_csrf_token;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\require_theme_footer;
 use function Chevereto\Legacy\G\require_theme_header;
@@ -13,13 +13,13 @@ if (!defined('ACCESS') || !ACCESS) {
 <div class="content-width">
 	<div class="content-password-gate">
 		<div class="c16 center-box">
-			<h1><span class="icon fas fa-lock"></span><?php _se('This content is password protected.'); ?></h1>
+			<h1><span class="icon fas fa-lock"></span><?php echo _s('This content is password protected.'); ?></h1>
 			<p></p>
-			<p><?php _se('Please enter your password to continue.'); ?></p>
+			<p><?php echo _s('Please enter your password to continue.'); ?></p>
 			<form method="post" autocomplete="off" data-action="validate">
-				<?php echo get_input_auth_token(); ?>
+				<?php echo get_input_csrf_token(); ?>
 				<div class="input-label c8 center-box">
-					<label for="content-password"><?php _se('Password'); ?></label>
+					<label for="content-password"><?php echo _s('Password'); ?></label>
 					<input type="password" id="content-password" name="content-password" class="text-input" required>
 				</div>
 				<?php if (Handler::cond('captcha_needed') && Handler::var('captcha_html') !== null) {
@@ -30,7 +30,7 @@ if (!defined('ACCESS') || !ACCESS) {
 				<?php
 } ?>
 				<div class="btn-container margin-bottom-0">
-                    <button class="btn btn-input accent" type="submit"><i class="fas fa-unlock"></i> <?php _se('Unlock'); ?></button>
+                    <button class="btn btn-input accent" type="submit"><i class="fas fa-unlock"></i> <?php echo _s('Unlock'); ?></button>
                 </div>
 			</form>
 		</div>

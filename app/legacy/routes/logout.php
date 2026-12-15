@@ -11,10 +11,9 @@
 
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\G\Handler;
-use function Chevereto\Vars\request;
 
 return function (Handler $handler) {
-    if (! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if (! $handler::checkCSRFToken()) {
         $handler->issueError(403);
 
         return;
@@ -22,6 +21,6 @@ return function (Handler $handler) {
     if (Login::isLoggedUser()) {
         Login::logout();
         $access_token = $handler::getAuthToken();
-        $handler::setVar('auth_token', $access_token);
+        $handler::setVar('csrf_token', $access_token);
     }
 };

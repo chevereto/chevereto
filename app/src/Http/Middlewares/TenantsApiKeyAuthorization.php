@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Chevereto\Http\Middlewares;
 
+use Chevere\Http\Attributes\Response;
+use Chevere\Http\Status;
 use Chevereto\Tenants\TenantsApiKey;
 use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -21,6 +23,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+#[Response(
+    new Status(400, 401)
+)]
 final class TenantsApiKeyAuthorization implements MiddlewareInterface
 {
     public function __construct(
@@ -36,7 +41,7 @@ final class TenantsApiKeyAuthorization implements MiddlewareInterface
         if ($key === '') {
             return (new Psr17Factory())
                 ->createResponse(
-                    401,
+                    400,
                     'Missing X-API-Key header'
                 );
         }

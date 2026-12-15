@@ -11,16 +11,21 @@
 
 namespace Chevereto\Tenants;
 
+use Chevere\Standard\DomainName;
 use Chevere\Writer\Interfaces\WriterInterface;
 use Chevere\Writer\NullWriter;
 use Chevereto\Encryption\Encryption;
 use Chevereto\Exceptions\NotFoundException;
 use Chevereto\Legacy\Classes\DB;
 use Chevereto\Legacy\Classes\Stat;
+use Chevereto\PCRE;
 use ErrorException;
+use InvalidArgumentException;
 use PDO;
 use Redis;
 use RuntimeException;
+use Throwable;
+use function Chevere\Parameter\string;
 use function Chevereto\Legacy\G\datetimegmt;
 use function Chevereto\Vars\env;
 
@@ -62,6 +67,7 @@ class Tenants
 
     public function getDbName(string $tenantId): string
     {
+        $this->assertTenantId($tenantId);
         if ($this->isolationMode === 'table') {
             return $this->dbRootName;
         }
@@ -71,6 +77,7 @@ class Tenants
 
     public function getTablePrefix(string $tenantId): string
     {
+        $this->assertTenantId($tenantId);
         if ($this->isolationMode === 'table') {
             return $this->tableRootPrefix . $tenantId . '_';
         }
@@ -91,9 +98,10 @@ class Tenants
         ?array $limits = null,
         ?array $env = null,
     ): void {
-        if ($this->isolationMode === 'database') {
-            $dbName = $this->getDbName($tenantId);
-            $this->db->create($dbName);
+        $this->assertTenantId($tenantId);
+        $hostname = $this->normalizeHostname($hostname);
+        if ($planId !== null) {
+            $this->getPlanRow($planId);
         }
         $this->db::insert(
             table: 'tenants',
@@ -112,6 +120,17 @@ class Tenants
                     : null,
             ]
         );
+        if ($this->isolationMode === 'database') {
+            try {
+                $this->db->create($this->getDbName($tenantId));
+            } catch (Throwable $e) {
+                $this->db::delete('tenants', [
+                    'id' => $tenantId,
+                ]);
+
+                throw $e;
+            }
+        }
         $this->cacheTenant($tenantId);
         $this->logger->write(
             <<<PLAIN
@@ -155,6 +174,7 @@ class Tenants
      * @param ?string $lastJobAt New lastJobAt or null to skip
      *
      * @throws NotFoundException When tenant not found
+     * @throws InvalidArgumentException When hostname is invalid
      */
     public function editTenant(
         string $tenantId,
@@ -167,7 +187,7 @@ class Tenants
     ): int|false {
         $data = [];
         if ($hostname !== null) {
-            $data['hostname'] = $hostname;
+            $data['hostname'] = $this->normalizeHostname($hostname);
         }
         if ($isEnabled !== null) {
             $data['is_enabled'] = (int) $isEnabled;
@@ -199,7 +219,14 @@ class Tenants
         if ($data === []) {
             return 0;
         }
-        $this->getTenantRow($tenantId);
+        $current = $this->getTenantRow($tenantId);
+        if (isset($data['plan_id'])) {
+            try {
+                $this->getPlanRow($data['plan_id']);
+            } catch (NotFoundException) {
+                throw new InvalidArgumentException('Plan not found');
+            }
+        }
         $result = $this->db::update(
             'tenants',
             $data,
@@ -217,6 +244,14 @@ class Tenants
                     'id' => $tenantId,
                 ]
             );
+            if (isset($data['hostname'])
+                && $data['hostname'] !== $current['hostname']
+            ) {
+                $oldHostnameKey = $this->getCacheKey('hostname', $current['hostname']);
+                if ($this->redis->get($oldHostnameKey) === $tenantId) {
+                    $this->redis->del($oldHostnameKey);
+                }
+            }
             $this->cacheTenant($tenantId);
             $this->logger->write(
                 <<<PLAIN
@@ -237,16 +272,21 @@ class Tenants
     }
 
     /**
+     * Return values explained:
+     *
      * - -2: Tenant doesn't exists in the database
      * - -1: Tenant deleted but tables were not dropped ($dropTables is false)
      * -  N: the count of dropped database/tables (chv_tenant_*) if $dropTables is true
      */
     public function deleteTenant(string $tenantId, bool $dropTables): int
     {
+        $this->assertTenantId($tenantId);
+
         try {
             $tenant = $this->getTenantRow($tenantId);
         } catch (NotFoundException) {
             $tenant = null;
+            $deleted = -2;
         }
         if ($tenant !== null) {
             $count = $this->db::delete(
@@ -304,7 +344,7 @@ class Tenants
                 );
             }
         }
-        if ($dropTables) {
+        if ($dropTables && ($deleted ?? null) !== -2) {
             if ($this->isolationMode === 'database') {
                 $dbName = $this->getDbName($tenantId);
                 $this->db->query(
@@ -316,7 +356,7 @@ class Tenants
 
                 $deleted = $this->db->exec() ? 1 : 0;
             } else {
-                $likePattern = $this->getTablePrefix($tenantId) . '%';
+                $likePattern = addcslashes($this->getTablePrefix($tenantId), '\\%_') . '%';
                 $this->db->query(
                     <<<SQL
                         SELECT table_name
@@ -611,6 +651,9 @@ class Tenants
         if ($cacheable['env'] !== null) {
             $cacheable['env'] = unserialize(
                 $this->encryption->decodeDecrypt($cacheable['env']),
+                [
+                    'allowed_classes' => false,
+                ],
             );
         }
 
@@ -742,7 +785,7 @@ class Tenants
         $this->db->bind(':id', $tenantPlanId);
 
         return $this->db->fetchSingle()
-            ?: throw new NotFoundException('Tenant not found');
+            ?: throw new NotFoundException('Plan not found');
     }
 
     public function getPlans(?callable $callback = null): array
@@ -758,7 +801,10 @@ class Tenants
             }
             if ($plan['env']) {
                 $plan['env'] = unserialize(
-                    $this->encryption->decodeDecrypt($plan['env'])
+                    $this->encryption->decodeDecrypt($plan['env']),
+                    [
+                        'allowed_classes' => false,
+                    ],
                 );
             }
             if (is_callable($callback)) {
@@ -833,6 +879,26 @@ class Tenants
         return $tenant;
     }
 
+    /**
+     * @throws \InvalidArgumentException When tenant id doesn't match PCRE::TenantId
+     */
+    private function assertTenantId(string $tenantId): void
+    {
+        string(PCRE::TenantId)($tenantId);
+    }
+
+    /**
+     * Validates a hostname and normalizes it to lowercase ASCII (punycode)
+     *
+     * Rejects IP addresses and all-numeric top-level labels.
+     *
+     * @throws \InvalidArgumentException When hostname is invalid
+     */
+    private function normalizeHostname(string $hostname): string
+    {
+        return DomainName::normalize($hostname);
+    }
+
     private function cacheTenantArray(array $tenant): void
     {
         $hostnameKey = $this->getCacheKey('hostname', $tenant['hostname']);
@@ -852,12 +918,18 @@ class Tenants
         }
         if ($row['plan_env'] !== null) {
             $row['plan_env'] = unserialize(
-                $this->encryption->decodeDecrypt($row['plan_env'])
+                $this->encryption->decodeDecrypt($row['plan_env']),
+                [
+                    'allowed_classes' => false,
+                ],
             );
         }
         if ($row['env'] !== null) {
             $row['env'] = unserialize(
-                $this->encryption->decodeDecrypt($row['env'])
+                $this->encryption->decodeDecrypt($row['env']),
+                [
+                    'allowed_classes' => false,
+                ],
             );
         }
         if ($row['plan_env'] || $row['env']) {

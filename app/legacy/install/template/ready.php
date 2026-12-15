@@ -50,8 +50,7 @@ $edition = ucfirst(env()['CHEVERETO_EDITION'] ?? '');
         <div class="p input-label input-password">
             <label for="password">Admin password</label>
             <input type="password" name="password" id="password" class="width-100p" value="" placeholder="Admin password" title="Password to login" pattern="<?php echo Settings::USER_PASSWORD_PATTERN; ?>" autocomplete="new-password" required>
-            <div class="input-password-strength"><span style="width: 0%" data-content="password-meter-bar"></span></div>
-            <div class="input-warning red-warning" data-text="password-meter-message"><?php echo $input_errors['password'] ?? ''; ?></div>
+            <div class="input-warning red-warning"><?php echo $input_errors['password'] ?? ''; ?></div>
         </div>
     </div>
 	<?php

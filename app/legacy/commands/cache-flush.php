@@ -10,7 +10,7 @@
  */
 
 use Chevereto\Legacy\Classes\Cache;
-use Chevereto\Legacy\Classes\Categories;
+use Chevereto\Legacy\Classes\CategoryService;
 use Chevereto\Legacy\Classes\Tags;
 
 if (! Cache::isEnabled()) {
@@ -24,7 +24,7 @@ $topLevel = [
     'pages_visible',
     'settings',
     'variables',
-    Categories::CACHE_KEY,
+    CategoryService::CACHE_KEY,
     Tags::CACHE_KEY,
 ];
 $nested = [
@@ -34,7 +34,7 @@ $nested = [
     'u',
 ];
 foreach ($topLevel as $topKey) {
-    deleteCache($redis, "{$prefix}{$topKey}");
+    viewCache($redis, "{$prefix}{$topKey}");
 }
 foreach ($nested as $nestedKey) {
     iterateCache($redis, "{$prefix}{$nestedKey}:");
@@ -51,11 +51,11 @@ function iterateCache(Redis $redis, string $prefix): void
             ) {
                 continue;
             }
-            deleteCache($redis, $key);
+            viewCache($redis, $key);
         }
     }
 }
-function deleteCache(Redis $redis, string $key): void
+function viewCache(Redis $redis, string $key): void
 {
     $result = (bool) $redis->del($key);
     $status = 'DELETE';

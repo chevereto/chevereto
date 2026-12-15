@@ -10,7 +10,7 @@
  */
 
 use Chevereto\Legacy\Classes\Cache;
-use Chevereto\Legacy\Classes\Categories;
+use Chevereto\Legacy\Classes\CategoryService;
 use Chevereto\Legacy\Classes\Tags;
 use function Chevereto\Legacy\G\format_bytes;
 
@@ -25,12 +25,12 @@ $topLevel = [
     'pages_visible',
     'settings',
     'variables',
-    Categories::CACHE_KEY,
+    CategoryService::CACHE_KEY,
     Tags::CACHE_KEY,
 ];
 foreach ($topLevel as $topKey) {
     $cacheKey = $prefix . $topKey;
-    deleteCache($redis, $cacheKey);
+    viewCache($redis, $cacheKey);
 }
 $nested = [
     'ip',
@@ -43,11 +43,11 @@ foreach ($nested as $nestedKey) {
     while ($iterator !== 0) {
         $scanKeys = $keyValue->redis()->scan($iterator, "{$prefix}{$nestedKey}:*");
         foreach ($scanKeys as $scanKey) {
-            deleteCache($redis, $scanKey);
+            viewCache($redis, $scanKey);
         }
     }
 }
-function deleteCache(Redis $redis, string $key): void
+function viewCache(Redis $redis, string $key): void
 {
     $exists = $redis->exists($key);
     if (! $exists) {

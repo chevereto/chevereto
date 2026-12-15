@@ -27,9 +27,9 @@ $rowTpl = '<li data-status="%status%" data-id="%id%" data-object="%object%" data
 <span class="status-text">%displayStatus%</span>
 </span>
 <span class="fluid-column c7 col-7-max col-7-min display-table-cell padding-right-10 text-overflow-ellipsis phone-display-block" title="%path%">%path%</span>
-<span class="fluid-column c2 display-table-cell padding-right-10"><span>%users%</span><span class="table-li--mobile-display"> ' . _n('User', 'Users', 20) . '</span></span>
-<span class="fluid-column c2 display-table-cell padding-right-10"><span>%albums%</span><span class="table-li--mobile-display"> ' . _n('Album', 'Albums', 20) . '</span></span>
-<span class="fluid-column c3 display-table-cell padding-right-10"><span>%images%</span><span class="table-li--mobile-display"> ' . _n('File', 'Files', 20) . '</span></span>
+<span class="fluid-column c2 display-table-cell padding-right-10"><span>%users%</span><span class="table-li--mobile-display"> ' . _s('Users') . '</span></span>
+<span class="fluid-column c2 display-table-cell padding-right-10"><span>%albums%</span><span class="table-li--mobile-display"> ' . _s('Albums') . '</span></span>
+<span class="fluid-column c3 display-table-cell padding-right-10"><span>%images%</span><span class="table-li--mobile-display"> ' . _s('Files') . '</span></span>
 <div class="fluid-column c3 display-table-cell margin-bottom-0 phone-display-block">
 <div class="loading"></div>
 <div data-content="pop-selection" class="pop-btn">
@@ -69,9 +69,9 @@ if ($continuous = Import::getContinuous()) {
             </div>
         </div>
         <div class="importing-stats">
-            <span class="figure"><span data-content="images">%images%</span> ' . _n('File', 'Files', 20) . '</span>
-            <span class="figure"><span data-content="albums">%albums%</span> ' . _n('Album', 'Albums', 20) . '</span>
-            <span class="figure"><span data-content="users">%users%</span> ' . _n('User', 'Users', 20) . '</span>
+            <span class="figure"><span data-content="images">%images%</span> ' . _s('Files') . '</span>
+            <span class="figure"><span data-content="albums">%albums%</span> ' . _s('Albums') . '</span>
+            <span class="figure"><span data-content="users">%users%</span> ' . _s('Users') . '</span>
         </div>
         <div class="importing-status">' . _s('Status') . ': <span data-content="status">%displayStatus%</span></div>
         <div class="importing-status">@<span data-content="dateTime">%dateTime%</span> UTC</div>
@@ -98,7 +98,7 @@ if ($continuous = Import::getContinuous()) {
 </div>
 <?php if (env()['CHEVERETO_ENABLE_BULK_IMPORTER'] === '1') { ?>
 <div>
-    <p><?php _se('Run the following command to import content to Chevereto:'); ?></p>
+    <p><?php echo _s('Run the following command to import content to Chevereto:'); ?></p>
     <?php
         $code = env()['CHEVERETO_SERVICING'] === 'docker'
             ? "docker exec -it --user www-data " . (gethostname() ?: 'chv-container') . " app/bin/cli -C bulk-importer"
@@ -107,7 +107,7 @@ if ($continuous = Import::getContinuous()) {
     <div class="margin-bottom-10 margin-top-10">
         <code class="code code--command display-inline-block" data-click="select-all"><?php echo $code; ?></code>
     </div>
-    <p><?php _se('Read the %s for more information about this feature.', get_admin_docs_link('dashboard/bulk-importer.html', _s('documentation'))); ?></p>
+    <p><?php echo _s('Read the %s for more information about this feature.', get_admin_docs_link('dashboard/bulk-importer.html', _s('documentation'))); ?></p>
 </div>
 <?php } ?>
 </div>

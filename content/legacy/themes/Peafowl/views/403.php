@@ -11,11 +11,11 @@ if (!defined('ACCESS') || !ACCESS) {
 <div class="center-box c24 margin-top-20">
 	<div class="content-width">
 		<div class="header default-margin-bottom">
-			<h1 class="header-title"><?php _se('Request denied'); ?></h1>
+			<h1 class="header-title"><?php echo _s('Request denied'); ?></h1>
 		</div>
 		<div class="form-content">
-			<p><?php _se("You either don't have permission to access this page or the link has expired."); ?></p>
-			<div class="btn-container"><a href="<?php echo get_base_url(); ?>" class="btn btn-input default"><?php _se('Go to homepage'); ?></a></div>
+			<p><?php echo _s("You either don't have permission to access this page or the link has expired."); ?></p>
+			<div class="btn-container"><a href="<?php echo get_base_url(); ?>" class="btn btn-input default"><?php echo _s('Go to homepage'); ?></a></div>
 		</div>
 	</div>
 </div>

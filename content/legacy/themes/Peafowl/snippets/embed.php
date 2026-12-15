@@ -14,36 +14,37 @@ if (!defined('ACCESS') || !ACCESS) {
     die('This file cannot be directly accessed.');
 }
 global $embed_upload_tpl, $embed_unapproved_tpl, $embed_share_tpl;
+$shared_via_chevereto = _s('Shared via %s'); // %s -> Chevereto, on paid `website_name`
 $embed_upload_tpl = [
     'links' => [
         'label' => _s('Link'),
         'options' => [
-            'viewer-links' => [
+            'links-viewer' => [
                 'label' => _s('%s link', _s('Viewer')),
                 'template' => '%URL_VIEWER%',
                 'size' => 'viewer',
             ],
-            'direct-links' => [
+            'links-direct' => [
                 'label' => _s('%s link', _s('Direct')),
                 'template' => '%URL%',
                 'size' => 'full',
             ],
-            'frame-links' => [
+            'links-frame' => [
                 'label' => _s('%s link', _s('Frame')),
                 'template' => '%URL_FRAME%',
                 'size' => 'full',
             ],
-            'thumb-links' => [
+            'links-thumb' => [
                 'label' => _s('%s link', _s('Thumbnail')),
                 'template' => '%THUMB_URL%',
                 'size' => 'thumb',
             ],
-            'medium-links' => [
+            'links-medium' => [
                 'label' => _s('%s link', _s('Medium')),
                 'template' => '%MEDIUM_URL%',
                 'size' => 'medium',
             ],
-            'delete-links' => [
+            'links-delete' => [
                 'label' => _s('%s link', _s('Delete')),
                 'template' => '%DELETE_URL%',
                 'size' => 'full',
@@ -61,7 +62,7 @@ $embed_upload_tpl = [
                 ],
                 'size' => 'full',
             ],
-            'full-html-embed' => [
+            'html-embed-full' => [
                 'label' => _s('%s full linked', 'HTML'),
                 'template' => [
                     'image' => '<a href="%URL_VIEWER%"><img src="%URL%" alt="%DISPLAY_TITLE%" border="0"></a>',
@@ -69,12 +70,12 @@ $embed_upload_tpl = [
                 ],
                 'size' => 'full',
             ],
-            'medium-html-embed' => [
+            'html-embed-medium' => [
                 'label' => _s('%s medium linked', 'HTML'),
                 'template' => '<a href="%URL_VIEWER%"><img src="%MEDIUM_URL%" alt="%DISPLAY_TITLE%" border="0"></a>',
                 'size' => 'medium',
             ],
-            'thumb-html-embed' => [
+            'html-embed-thumb' => [
                 'label' => _s('%s thumbnail linked', 'HTML'),
                 'template' => '<a href="%URL_VIEWER%"><img src="%THUMB_URL%" alt="%DISPLAY_TITLE%" border="0"></a>',
                 'size' => 'thumb',
@@ -92,7 +93,7 @@ $embed_upload_tpl = [
                 ],
                 'size' => 'full',
             ],
-            'full-markdown-embed' => [
+            'markdown-embed-full' => [
                 'label' => _s('%s full linked', 'Markdown'),
                 'template' => [
                     'image' => '[![%DISPLAY_TITLE%](%URL%)](%URL_VIEWER%)',
@@ -100,12 +101,12 @@ $embed_upload_tpl = [
                 ],
                 'size' => 'full',
             ],
-            'medium-markdown-embed' => [
+            'markdown-embed-medium' => [
                 'label' => _s('%s medium linked', 'Markdown'),
                 'template' => '[![%DISPLAY_TITLE%](%MEDIUM_URL%)](%URL_VIEWER%)',
                 'size' => 'medium',
             ],
-            'thumb-markdown-embed' => [
+            'markdown-embed-thumb' => [
                 'label' => _s('%s thumbnail linked', 'Markdown'),
                 'template' => '[![%DISPLAY_TITLE%](%THUMB_URL%)](%URL_VIEWER%)',
                 'size' => 'thumb',
@@ -123,7 +124,7 @@ $embed_upload_tpl = [
                 ],
                 'size' => 'full',
             ],
-            'full-bbcode-embed' => [
+            'bbcode-embed-full' => [
                 'label' => _s('%s full linked', 'BBCode'),
                 'template' => [
                     'image' => '[url=%URL_VIEWER%][img]%URL%[/img][/url]',
@@ -131,12 +132,12 @@ $embed_upload_tpl = [
                 ],
                 'size' => 'full',
             ],
-            'medium-bbcode-embed' => [
+            'bbcode-embed-medium' => [
                 'label' => _s('%s medium linked', 'BBCode'),
                 'template' => '[url=%URL_VIEWER%][img]%MEDIUM_URL%[/img][/url]',
                 'size' => 'medium',
             ],
-            'thumb-bbcode-embed' => [
+            'bbcode-embed-thumb' => [
                 'label' => _s('%s thumbnail linked', 'BBCode'),
                 'template' => '[url=%URL_VIEWER%][img]%THUMB_URL%[/img][/url]',
                 'size' => 'thumb',
@@ -157,4 +158,4 @@ $embed_unapproved_tpl = [
     ],
 ];
 $embed_share_tpl = $embed_upload_tpl;
-unset($embed_share_tpl['links']['options']['delete-links']);
+unset($embed_share_tpl['links']['options']['links-delete']);

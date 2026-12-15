@@ -175,14 +175,14 @@ function sessionVar(): MapMutableInterface
     return SessionVar::map();
 }
 
-function requestHeaders(): array
+function requestHeaders(): RequestHeadersVar
 {
     static $cache;
     if (! isset($cache)) {
         try {
-            $cache = RequestHeadersVar::toArray();
+            $cache = RequestHeadersVar::instance();
         } catch (LogicException) {
-            $cache = [];
+            $cache = new RequestHeadersVar([]);
         }
     }
 

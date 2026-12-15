@@ -22,9 +22,9 @@ class LocalStorage
 
     private string $realPath;
 
-    public function __construct(array $args = [])
+    public function __construct(string $bucket)
     {
-        $this->path = rtrim($args['bucket'], '/') . '/';
+        $this->path = rtrim($bucket, '/') . '/';
         $this->realPath = realpath($this->path) . '/';
         if ($this->realPath === '/') {
             $this->realPath = $this->path;
@@ -36,26 +36,9 @@ class LocalStorage
         return $this->realPath;
     }
 
-    public function assertPath(): void
+    public function put(string $filename, string $source_file, string $path): void
     {
-        if (is_writable($this->realPath) === false) {
-            throw new Exception(
-                sprintf('Path `%s` is not writable', $this->realPath),
-                600
-            );
-        }
-    }
-
-    public function put(array $args = []): void
-    {
-        // [filename] => photo-1460378150801-e2c95cb65a50.jpg
-        // [source_file] => /tmp/photo-1460378150801-e2c95cb65a50.jpg
-        // [path] => /path/sdk/2018/08/18/
-        extract($args);
-        $path ??= '';
-        $filename ??= '';
-        $source_file ??= '';
-        $this->assertPath($path);
+        $this->assertPath();
         $target_filename = $path . $filename;
         $target_filename = str_replace('/.\/', '/', $target_filename);
         if ($source_file == $target_filename) {
@@ -139,5 +122,15 @@ class LocalStorage
         }
 
         return realpath($dirname);
+    }
+
+    private function assertPath(): void
+    {
+        if (is_writable($this->realPath) === false) {
+            throw new Exception(
+                sprintf('Path `%s` is not writable', $this->realPath),
+                600
+            );
+        }
     }
 }

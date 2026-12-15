@@ -27,7 +27,7 @@ use Chevereto\Encryption\Key;
 use Chevereto\Legacy\Classes\AssetStorage;
 use Chevereto\Legacy\Classes\Cache;
 use Chevereto\Legacy\Classes\DB;
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\KeyValue;
 use Chevereto\Legacy\Classes\KeyValueNull;
 use Chevereto\Legacy\Classes\L10n;
@@ -48,7 +48,14 @@ use Chevereto\Vars\ServerVar;
 use Chevereto\Vars\SessionVar;
 use ErrorException;
 use Exception;
-use Intervention\Image\ImageManagerStatic;
+use HTMLPurifier;
+use HTMLPurifier_Config;
+use Imagick;
+use Intervention\Image\Drivers\Gd\Driver as GdDriver;
+use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
+use Intervention\Image\Drivers\Vips\Driver as VipsDriver;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\ImageInterface;
 use InvalidArgumentException;
 use IPLib\Address\IPv4;
 use IPLib\Address\IPv6;
@@ -64,6 +71,9 @@ use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Process\Exception\ProcessSignaledException;
+use Symfony\Component\Process\Exception\ProcessStartFailedException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 use Throwable;
 use function Chevere\Filesystem\filePhpForPath;
@@ -97,12 +107,15 @@ use function Chevereto\Legacy\G\random_string;
 use function Chevereto\Legacy\G\redirect;
 use function Chevereto\Legacy\G\safe_html;
 use function Chevereto\Legacy\G\sanitize_path_slashes;
+use function Chevereto\Legacy\G\set_status_header;
 use function Chevereto\Legacy\G\starts_with;
 use function Chevereto\Legacy\G\unlinkIfExists;
 use function Chevereto\Vars\cookie;
 use function Chevereto\Vars\env;
 use function Chevereto\Vars\envTrialAware;
 use function Chevereto\Vars\post;
+use function Chevereto\Vars\request;
+use function Chevereto\Vars\requestHeaders;
 use function Chevereto\Vars\server;
 use function Chevereto\Vars\session;
 use function Chevereto\Vars\sessionVar;
@@ -170,17 +183,16 @@ function missing_values_to_exception(object $object, string $exception, array $v
     }
 }
 
-function system_notification_email(array $args = []): void
+function system_notification_email(string $subject, string $message): void
 {
-    $subject = 'System notification: ' . $args['subject'] . ' [' . get_public_url() . ']';
-    $report = $args['message'];
-    send_mail(getSetting('email_incoming_email'), $subject, $report);
+    $subject = 'System notification: ' . $subject . ' [' . get_public_url() . ']';
+    send_mail(getSetting('email_incoming_email'), $subject, $message);
 }
 
 function send_mail($to, $subject, $body): bool
 {
     $emailMode = getSetting('email_mode')
-        ?? throw new RuntimeException('Email API not configured', 600);
+        ?? throw new RuntimeException('Email API not configured', 500);
     $email_from_email = getSetting('email_from_email') ?? 'from@chevereto.internal';
     $email_from_name = getSetting('email_from_name') ?? 'Chevereto';
     $args = ['to', 'subject', 'body'];
@@ -199,11 +211,11 @@ function send_mail($to, $subject, $body): bool
         $from = [$email_from_email, $email_from_name];
         $reply_to = null;
         if (str_ends_with($from[0], '@chevereto.com')) {
-            throw new Exception('Forbidden to send email from ' . $from[0], 600);
+            throw new Exception('Forbidden to send email from ' . $from[0], 403);
         }
     }
     if (! filter_var($to, FILTER_VALIDATE_EMAIL)) {
-        throw new Exception('Invalid to email', 100);
+        throw new Exception('Invalid to email', 422);
     }
     $body = trim($body);
     $alt_body = strip_tags($body);
@@ -259,6 +271,9 @@ function send_mail($to, $subject, $body): bool
         'scaleway' => 'scaleway+api://' . urlencode(getSetting('email_scaleway_project_id') ?? '') . ':' . urlencode(getSetting('email_scaleway_api_key') ?? '') . '@default',
         'sendgrid' => 'sendgrid+api://' . urlencode(getSetting('email_sendgrid_api_key') ?? '') . '@default',
         'sweego' => 'sweego+api://' . urlencode(getSetting('email_sweego_api_key') ?? '') . '@default',
+        'null' => (env()['CHEVERETO_ENVIRONMENT'] ?? '') === 'dev'
+            ? 'null://null'
+            : throw new RuntimeException('Null email API is only available in dev environment', 403),
         default => 'sendmail://default',
     };
 
@@ -298,7 +313,9 @@ function getSetting(string $key = '', bool $safe = false): mixed
 {
     $return = Settings::get($key);
 
-    return $safe ? safe_html($return) : $return;
+    return $safe
+        ? safe_html($return)
+        : $return;
 }
 
 function get_chv_default_setting(string $value = '', bool $safe = false): mixed
@@ -318,11 +335,11 @@ function getStoragesFormList(): array
     $db = DB::getInstance();
     $tableStorages = DB::getTable('storages');
     $db->query(
-        <<<MySQL
+        <<<SQL
         SELECT storage_id `id`, storage_name `name`
         FROM {$tableStorages}
         {$where};
-        MySQL
+        SQL
     );
     $rows = $db->fetchAll() ?: [];
     foreach ($rows as &$v) {
@@ -485,47 +502,84 @@ function hash_hmac_token(string $token): string
     );
 }
 
+/**
+ * legacy: <idEncoded>:<token>:<timestamp>
+ * >=4.4.0: <idEncoded>:<token>:<timestamp>:<signature>
+ * >=5.0.0: <idEncoded>:<relIdEncoded>:<token>:<timestamp>:<signature>
+ *
+ * @throws InvalidArgumentException If the public token format is invalid.
+ * @throws LogicException If signature verification fails.
+ * @return array The parsed information
+ */
 function hashed_token_info(string $public_token_format): array
 {
-    // legacy <idEncoded>:<token>:<timestamp>
-    // v4.4.0 <idEncoded>:<token>:<timestamp>:<signature> (signs previous parts)
     $explode = explode(':', $public_token_format);
     $count = count($explode);
-    if (! in_array($count, [3, 4])) {
+    if (! in_array($count, [3, 4, 5])) {
         throw new InvalidArgumentException('Invalid public token format');
     }
     $idEncoded = $explode[0];
     $token = $explode[1];
     $timestamp = $explode[2];
-    if ($count === 3) {
-        $signature = null;
-        if (version_compare(cheveretoVersionInstalled(), '4.4.0', '>=')) {
-            throw new InvalidArgumentException('Invalid public token format');
+    $signature = $explode[3] ?? null;
+    $relIdEncoded = '';
+    if ($count === 5) {
+        $relIdEncoded = $explode[1];
+        $token = $explode[2];
+        $timestamp = $explode[3];
+        $signature = $explode[4];
+    }
+    $requirePerVersion = [
+        '4.4.0' => 4,
+        '5.0.0' => 5,
+    ];
+    $versionInstalled = cheveretoVersionInstalled();
+    $required = 3;
+    foreach ($requirePerVersion as $version => $elements) {
+        if (version_compare($versionInstalled, $version, '>=')) {
+            $required = $elements;
         }
-    } else {
-        $signature = $explode[3];
+    }
+    if ($count < $required) {
+        throw new InvalidArgumentException('Invalid public token format');
+    }
+    if ($signature !== null) {
+        $generated = version_compare($versionInstalled, '5.0.0', '>=')
+            ? hash_hmac_token($idEncoded . $relIdEncoded . $token . $timestamp)
+            : hash_hmac_token($idEncoded . $token . $timestamp);
+        if (! hash_equals($generated, $signature)) {
+            throw new LogicException('Invalid token signature');
+        }
     }
 
     return [
         'id' => decodeID($idEncoded),
         'id_encoded' => $idEncoded,
+        'rel_id' => decodeID($relIdEncoded),
+        'rel_id_encoded' => $relIdEncoded,
         'token' => $token,
+        'timestamp' => (int) $timestamp,
         'signature' => $signature,
-        'timestamp' => $timestamp,
     ];
 }
 
 /**
- * @return string id_encoded:token:timestamp:signature (signs concatenation of previous parts)
+ * legacy: idEncoded:token:timestamp
+ * >=4.4.0: idEncoded:token:timestamp:signature
+ * >=5.0.0: idEncoded:relIdEncoded:token:timestamp:signature
  */
-function generate_hashed_token(int $id): array
+function generate_hashed_token(int $id, int $relId = 0): array
 {
-    $id_encoded = encodeID((int) $id);
+    $idEncoded = encodeID($id);
+    $relIdEncoded = encodeID($relId);
     $token = random_string(random_int(128, 256));
     $timestamp = time();
-    $pubToken = [$id_encoded, $token, $timestamp];
-    if (version_compare(cheveretoVersionInstalled(), '4.4.0', '>=')) {
-        $pubToken[] = hash_hmac_token($id_encoded . $token . $timestamp);
+    $pubToken = [$idEncoded, $token, $timestamp];
+    if (version_compare(cheveretoVersionInstalled(), '5.0.0', '>=')) {
+        $pubToken = [$idEncoded, $relIdEncoded, $token, $timestamp];
+        $pubToken[] = hash_hmac_token($idEncoded . $relIdEncoded . $token . $timestamp);
+    } elseif (version_compare(cheveretoVersionInstalled(), '4.4.0', '>=')) {
+        $pubToken[] = hash_hmac_token($idEncoded . $token . $timestamp);
     }
 
     return [
@@ -542,11 +596,16 @@ function check_hashed_token(string $hash, string $public_token_format): bool
     if ($public_token['signature'] === null) {
         return false;
     }
-    $generated = hash_hmac_token(
-        $public_token['id_encoded']
+    $tokenParts = $public_token['id_encoded']
         . $public_token['token']
-        . $public_token['timestamp']
-    );
+        . $public_token['timestamp'];
+    if (version_compare(cheveretoVersionInstalled(), '5.0.0', '>=')) {
+        $tokenParts = $public_token['id_encoded']
+            . $public_token['rel_id_encoded']
+            . $public_token['token']
+            . $public_token['timestamp'];
+    }
+    $generated = hash_hmac_token($tokenParts);
     if (! hash_equals($generated, $public_token['signature'])) {
         throw new Exception('Invalid token signature');
     }
@@ -620,19 +679,14 @@ function is_max_invalid_request(int|string $val, ?int $max = null): bool
     return $val > $max;
 }
 
-function get_translation_table(): array
-{
-    return L10n::getTranslation();
-}
-
 function get_language_used(): array
 {
-    return get_available_languages()[L10n::getStatic('locale')];
+    return get_available_languages()[L10n::locale()];
 }
 
 function get_available_languages(): array
 {
-    return L10n::getAvailableLanguages();
+    return L10n::availableLanguages();
 }
 
 function get_enabled_languages(): array
@@ -641,12 +695,22 @@ function get_enabled_languages(): array
         return [];
     }
 
-    return L10n::getEnabledLanguages();
+    return L10n::enabledLanguages();
 }
 
 function get_disabled_languages(): array
 {
-    return L10n::getDisabledLanguages();
+    return L10n::disabledLanguages();
+}
+
+function is_enabled_language(string $lang): bool
+{
+    return array_key_exists($lang, get_enabled_languages());
+}
+
+function is_available_language(string $lang): bool
+{
+    return array_key_exists($lang, get_available_languages());
 }
 
 /*
@@ -765,7 +829,7 @@ function get_redirect_url(string $url): string
     return get_base_url(
         'redirect/?to='
         . rawurlencode(encryptString($url))
-        . '&auth_token='
+        . '&csrf_token='
         . Handler::getAuthToken()
     );
 }
@@ -891,6 +955,28 @@ function upload_to_content_images(array $source, string $what): void
     ];
     if (! isset($typeArr[$what]) && ! starts_with('homepage_cover_image_', $what)) {
         throw new OutOfBoundsException(sprintf('Invalid key %s', $what), 600);
+    }
+    if ($what === 'favicon_image'
+        && ! (bool) (env()['CHEVERETO_ENABLE_FAVICON'] ?? true)
+    ) {
+        try {
+            Settings::update([
+                'favicon_image' => Settings::ENV_TO_SETTINGS['CHEVERETO_ENABLE_FAVICON'][1]['favicon_image'],
+            ]);
+        } catch (LogicException) {
+        }
+
+        return;
+    }
+    if (starts_with('homepage_cover_image_', $what)
+        && ! (bool) (env()['CHEVERETO_ENABLE_HOMEPAGE_CUSTOM'] ?? true)
+    ) {
+        return;
+    }
+    if (starts_with('logo_', $what)
+        && ! (bool) (env()['CHEVERETO_ENABLE_LOGO_CUSTOM'] ?? true)
+    ) {
+        return;
     }
     if (starts_with('homepage_cover_image_', $what)) {
         $cover_handle = str_replace('homepage_cover_image_', '', $what);
@@ -1024,7 +1110,7 @@ function upload_to_content_images(array $source, string $what): void
         }
     }
     if ($what === 'watermark_image') {
-        unlinkIfExists(Image::watermarkTempFile());
+        unlinkIfExists(ImageService::watermarkTempFile());
     }
     Settings::update([
         $what => $filename,
@@ -1076,7 +1162,10 @@ function isSafeToExecute(?int $max_execution_time = null, array $options = []): 
     return false;
 }
 
-function checkUpdates(): bool
+/**
+ * @return null|array{current_version: string, release_notes: string} Latest release info, null on failure
+ */
+function checkUpdates(): ?array
 {
     Variable::set('update_check_datetimegmt', datetimegmt());
     $CHEVERETO = Settings::getChevereto();
@@ -1097,15 +1186,18 @@ function checkUpdates(): bool
         ]
     );
     if (! $update) {
-        return false;
+        return null;
     }
     $json = json_decode($update);
-    if ($json === null) {
-        return false;
+    if (! is_string($json->software->current_version ?? null)) {
+        return null;
     }
-    $release_notes = $json->software->release_notes;
-    $pos = (int) strpos($release_notes, 'Affected files and folders');
-    $release_notes = trim(substr($release_notes, 0, $pos));
+    $release_notes = (string) ($json->software->release_notes ?? '');
+    $pos = strpos($release_notes, 'Affected files and folders');
+    if ($pos !== false) {
+        $release_notes = substr($release_notes, 0, $pos);
+    }
+    $release_notes = trim($release_notes);
     $latest_release = $json->software->current_version;
     $notified = getVariable('update_check_notified_release')->nullString();
     if ($notified === null
@@ -1115,7 +1207,10 @@ function checkUpdates(): bool
         Variable::set('update_check_notified_release', $latest_release);
     }
 
-    return true;
+    return [
+        'current_version' => $latest_release,
+        'release_notes' => $release_notes,
+    ];
 }
 
 function updateCheveretoNews()
@@ -1298,10 +1393,10 @@ function loaderHandler(
                 && str_starts_with(
                     $_server['REQUEST_URI'],
                     $envVar['CHEVERETO_HOSTNAME_PATH']
-                        . '_/api/4/',
+                        . '_/api/',
                 );
             // CHEVERETO_HOSTNAME_PATH /
-            // REQUEST_URI */_/api/4/
+            // REQUEST_URI */_/api/ (also legacy */_/api/4/)
             if ($isTenantsApi) {
                 $websiteId = '';
                 $websiteOptions = [
@@ -1322,6 +1417,9 @@ function loaderHandler(
                 }
                 /** @var array $websiteOptions */
                 $websiteOptions = $redis->get($lookupNamespace . 'tenant:' . $websiteId) ?: [];
+                if (($websiteOptions['hostname'] ?? null) !== $hostname) {
+                    $websiteOptions = [];
+                }
             }
         }
         if ($websiteOptions === []) {
@@ -1348,7 +1446,12 @@ function loaderHandler(
             $websiteOptions['env'] = $encryption
                 ->withNonce($decode->nonce())
                 ->decrypt($decode->cipherText());
-            $websiteOptions['env'] = unserialize($websiteOptions['env']);
+            $websiteOptions['env'] = unserialize(
+                $websiteOptions['env'],
+                [
+                    'allowed_classes' => false,
+                ]
+            );
         }
         $envVar = array_merge(
             $envVar,
@@ -1408,31 +1511,33 @@ function loaderHandler(
       'CHEVERETO_ENABLE_CAPTCHA' => '0',
       'CHEVERETO_ENABLE_CONSENT_SCREEN' => '0',
       'CHEVERETO_ENABLE_COOKIE_COMPLIANCE' => '0',
-      'CHEVERETO_ENABLE_EXPOSE_PAID_FEATURES' => '1',
       'CHEVERETO_ENABLE_EXTERNAL_SERVICES' => '0',
       'CHEVERETO_ENABLE_FAVICON' => '0',
       'CHEVERETO_ENABLE_FOLLOWERS' => '0',
       'CHEVERETO_ENABLE_FORCE_POWERED_BY_FOOTER' => '1',
+      'CHEVERETO_ENABLE_HOMEPAGE_CUSTOM' => '0',
       'CHEVERETO_ENABLE_IP_BANS' => '0',
       'CHEVERETO_ENABLE_LANGUAGE_CHOOSER' => '0',
       'CHEVERETO_ENABLE_LIKES' => '0',
       'CHEVERETO_ENABLE_LOCAL_STORAGE' => '1',
       'CHEVERETO_ENABLE_LOGIN_PROVIDERS' => '0',
-      'CHEVERETO_ENABLE_LOGO_CUSTOM' => '1',
+      'CHEVERETO_ENABLE_LOGO_CUSTOM' => '0',
+      'CHEVERETO_ENABLE_MANUALS_CUSTOM' => '0',
       'CHEVERETO_ENABLE_MODERATION' => '0',
       'CHEVERETO_ENABLE_NOTIFICATIONS' => '0',
+      'CHEVERETO_ENABLE_NSFW_CONTROLS' => '0',
       'CHEVERETO_ENABLE_PAGES' => '0',
       'CHEVERETO_ENABLE_ROUTING' => '0',
       'CHEVERETO_ENABLE_SEO_ALBUM_URL' => '0',
       'CHEVERETO_ENABLE_SEO_IMAGE_URL' => '0',
       'CHEVERETO_ENABLE_SERVICE_AKISMET' => '0',
-      'CHEVERETO_ENABLE_SERVICE_MODERATECONTENT' => '0',
       'CHEVERETO_ENABLE_SERVICE_PROJECTARACHNID' => '0',
       'CHEVERETO_ENABLE_SERVICE_STOPFORUMSPAM' => '0',
       'CHEVERETO_ENABLE_STOPWORDS' => '0',
       'CHEVERETO_ENABLE_UPLOAD_FLOOD_PROTECTION' => '0',
       'CHEVERETO_ENABLE_UPLOAD_PLUGIN' => '1',
       'CHEVERETO_ENABLE_UPLOAD_WATERMARK' => '0',
+      'CHEVERETO_ENABLE_USERS_CUSTOM' => '0',
       'CHEVERETO_MAX_PAGES' => '-1',
     ));
     $iniToChevereto = [
@@ -1539,9 +1644,9 @@ function loaderHandler(
     $isAPI = str_starts_with(
         server()['REQUEST_URI'] ?? '',
         env()['CHEVERETO_HOSTNAME_PATH']
-            . '/api/',
+            . 'api/',
     );
-    if (! ($isAPI || $isTenantsApi)
+    if (! $isTenantsApi
         && $_session === []
         && session_status() === PHP_SESSION_NONE
         && ACCESS === 'web'
@@ -1554,7 +1659,16 @@ function loaderHandler(
             'cookie_domain' => Config::host()->hostname(),
             'cookie_secure' => Config::host()->isHttps(),
             'cookie_httponly' => true,
+            'cookie_samesite' => 'Lax',
         ];
+        if ($isAPI) {
+            session_cache_limiter('');
+        }
+        if ($session_options['save_handler'] === 'redis'
+            && ! Cache::isEnabled()
+        ) {
+            ini_set('redis.session.locking_enabled', '1');
+        }
 
         try {
             $session_start = session_start($session_options);
@@ -1619,30 +1733,6 @@ function loaderHandler(
         DB::fromEnv();
     }
     new Settings();
-    new L10n(
-        defaultLanguage: Settings::get('default_language'),
-        autoLanguage: Settings::get('auto_language'),
-    );
-    foreach (Settings::SEMANTICS as $messages) {
-        $aux = 0;
-        $singularKey = null;
-        foreach ($messages as $key => $message) {
-            $aux++;
-            $value = Settings::get($key);
-            if ($value === null) {
-                continue;
-            }
-            $value = safe_html($value);
-            L10n::setOverride($message, $value);
-            if (count($messages) === 2 && $aux === 1) {
-                $singularKey = $message;
-                $singular = $value;
-            }
-            if (isset($singularKey, $singular)) {
-                L10n::setPluralOverride($singularKey, $singular, $value);
-            }
-        }
-    }
     $uploadImageFolder = cheveretoVersionInstalled() !== ''
             ? Settings::get('upload_image_path')
             : 'images';
@@ -1713,9 +1803,6 @@ function loaderHandler(
                 ]);
             }
         }
-        ImageManagerStatic::configure([
-            'driver' => Config::system()->imageLibrary(),
-        ]);
 
         try {
             new AssetStorage(
@@ -1744,11 +1831,11 @@ function loaderHandler(
             getFailingImageFormats(Config::system()->imageLibrary())
         );
         if (IMAGE_FORMATS_FAILING !== []) {
-            $formats = explode(',', Settings::get('upload_enabled_image_formats'));
+            $formats = Settings::get('upload_enabled_image_formats');
             $formatsDiff = array_diff($formats, IMAGE_FORMATS_FAILING);
             if ($formatsDiff !== $formats) {
                 Settings::update([
-                    'upload_enabled_image_formats' => implode(',', $formatsDiff),
+                    'upload_enabled_image_formats' => $formatsDiff,
                 ]);
             }
         }
@@ -2182,17 +2269,33 @@ function runAppCommand(
     string|array $command,
     array $env,
     bool $isVerbose = false,
-    WriterInterface $logger = new NullWriter()
+    WriterInterface $logger = new NullWriter(),
+    float $timeout = 60
 ): int {
     $cliPath = PATH_PUBLIC . 'app/bin/cli';
     if (is_string($command)) {
         $command = [$command];
     }
     array_unshift($command, $cliPath);
-    $process = new Process($command, null, $env);
-    $exit = $process->run();
+    $process = new Process(
+        command: $command,
+        env: $env,
+        timeout: $timeout,
+    );
+
+    try {
+        $exit = $process->run();
+    } catch (ProcessStartFailedException) {
+        $exit = 126;
+    } catch (ProcessTimedOutException) {
+        $exit = 124;
+    } catch (ProcessSignaledException $e) {
+        $exit = 128 + $e->getSignal();
+    } catch (Throwable) {
+        $exit = 1;
+    }
     $commandLine = $process->getCommandLine();
-    if ($env['CHEVERETO_TENANT'] ?? '' !== '') {
+    if (($env['CHEVERETO_TENANT'] ?? '') !== '') {
         $commandLine = <<<PLAIN
         CHEVERETO_TENANT={$env['CHEVERETO_TENANT']} {$commandLine}
         PLAIN;
@@ -2203,7 +2306,7 @@ function runAppCommand(
 
         PLAIN
     );
-    if ($isVerbose) {
+    if ($isVerbose && $process->isStarted()) {
         $logger->write($process->getOutput());
         $logger->write($process->getErrorOutput());
     }
@@ -2277,6 +2380,62 @@ function isIpAllowed(string $ip, string ...$allowed): bool
     return false;
 }
 
+function booleanValues(array &$array, string ...$key): void
+{
+    foreach ($key as $k) {
+        if (! array_key_exists($k, $array)) {
+            continue;
+        }
+        $array[$k] = (bool) $array[$k];
+    }
+}
+
+/**
+ * Retrieves the CSRF token from headers, requests, if any.
+ *
+ * `X-CSRF-Token` header is checked first, followed by `csrf_token` in the request.
+ * For backward compatibility, the old `X-Auth-Token` header and `auth_token` request parameter are also checked.
+ */
+function getRequestCsrfToken(): string
+{
+    return requestHeaders()->get('X-CSRF-Token')
+        ?? request()['csrf_token']
+        ?? requestHeaders()->get('X-Auth-Token')
+        ?? request()['auth_token']
+        ?? '';
+}
+
+function json(mixed $value): string
+{
+    if (is_string($value) && jsonValidate($value)) {
+        return $value;
+    }
+
+    return json_encode($value, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+}
+
+function jsonError(int $status, string $title): never
+{
+    headersNoCache();
+    set_status_header($status);
+    header('Content-Type: application/json');
+    echo json([
+        'status' => $status,
+        'title' => $title,
+    ]);
+    exit();
+}
+
+function jsonValidate(string $json): bool
+{
+    if (version_compare(PHP_VERSION, '8.3.0', '>=')) {
+        return json_validate($json);
+    }
+    json_decode($json);
+
+    return json_last_error() === JSON_ERROR_NONE;
+}
+
 function cloudflareTrustedProxies(): array
 {
     static $cache = null;
@@ -2284,9 +2443,37 @@ function cloudflareTrustedProxies(): array
         return $cache;
     }
     $trustedProxiesFilepath = PATH_APP_CACHE . 'cloudflare/trusted-proxies.php';
+    if (! is_file($trustedProxiesFilepath)) {
+        throw new LogicException(
+            message(
+                'Missing Cloudflare trusted proxies file `%path%`, required to resolve client IP behind Cloudflare',
+                path: $trustedProxiesFilepath
+            )
+        );
+    }
     $file = filePhpReturnForPath($trustedProxiesFilepath);
 
     return $cache = $file->get();
+}
+
+/**
+ * @return string[] Raw CHEVERETO_HEADER_CLIENT_IP_TRUSTED_PROXIES entries (keywords not expanded)
+ */
+function clientIpTrustedProxiesEntries(): array
+{
+    static $cache = null;
+    if ($cache !== null) {
+        return $cache;
+    }
+
+    return $cache = array_values(
+        array_filter(
+            array_map(
+                'trim',
+                explode(',', (string) (env()['CHEVERETO_HEADER_CLIENT_IP_TRUSTED_PROXIES'] ?? ''))
+            )
+        )
+    );
 }
 
 function clientIpTrustedProxies(): array
@@ -2295,14 +2482,8 @@ function clientIpTrustedProxies(): array
     if ($cache !== null) {
         return $cache;
     }
-    $trustedProxies = array_filter(
-        array_map(
-            'trim',
-            explode(',', (string) (env()['CHEVERETO_HEADER_CLIENT_IP_TRUSTED_PROXIES'] ?? ''))
-        )
-    );
     $expanded = [];
-    foreach ($trustedProxies as $entry) {
+    foreach (clientIpTrustedProxiesEntries() as $entry) {
         array_push($expanded, ...match ($entry) {
             'cloudflare' => cloudflareTrustedProxies(),
             'private' => privateTrustedProxies(),
@@ -2331,4 +2512,178 @@ function privateTrustedProxies(): array
         '192.168.0.0/16',
         'fc00::/7',
     ];
+}
+
+function imageManager(): ImageManager
+{
+    static $manager = null;
+
+    if ($manager !== null) {
+        return $manager;
+    }
+    $imageLibrary = Config::system()->imageLibrary();
+    $isImagick = $imageLibrary === 'imagick';
+    $memoryLimit = $isImagick
+        ? get_ini_bytes((string) (env()['CHEVERETO_IMAGICK_MEMORY_LIMIT'] ?? ''))
+        : 0;
+    if ($memoryLimit > 0) {
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MEMORY, $memoryLimit);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MAP, 2 * $memoryLimit);
+    }
+
+    return $manager = new ImageManager(
+        match ($imageLibrary) {
+            'imagick' => ImagickDriver::class,
+            'vips' => VipsDriver::class,
+            default => GdDriver::class,
+        },
+        decodeAnimation: false,
+    );
+}
+
+/**
+ * Decodes only the first frame of the image at `$path`.
+ *
+ * Intervention's Imagick decoder reads and coalesces every frame before
+ * dropping the animation, which for large animations takes gigabytes.
+ *
+ * @param int $minSize When > 0, JPEGs are decoded already downscaled (DCT
+ * scaling) to no less than this many pixels on each side. Pass the largest
+ * target dimension when the image is about to be shrunk.
+ */
+function imageDecodeFirstFrame(string $path, int $minSize = 0): ImageInterface
+{
+    if (! (imageManager()->driver instanceof ImagickDriver)) {
+        return imageManager()->decodePath($path);
+    }
+    $imagick = new Imagick();
+    if ($minSize > 0) {
+        $imagick->setOption('jpeg:size', "{$minSize}x{$minSize}");
+    }
+    $imagick->readImage($path . '[0]');
+
+    return imageManager()->decode($imagick);
+}
+
+/**
+ * HTML elements allowed in rich text (the editor's semantic HTML output).
+ */
+const RICH_TEXT_ELEMENTS = [
+    'h3', 'h4', 'h5', 'h6', 'p',
+    'b', 'strong', 'i', 'em',
+    'blockquote', 'code', 'pre', 'a',
+    'ul', 'ol', 'li',
+    'br',
+];
+
+/**
+ * @param bool $render Adds target/rel to links (for display, not for storage)
+ */
+function rich_text_purifier(bool $render = false): HTMLPurifier
+{
+    static $purifiers = [];
+    $key = (int) $render;
+    if (isset($purifiers[$key])) {
+        return $purifiers[$key];
+    }
+    $config = HTMLPurifier_Config::createDefault();
+    $config->set('Core.Encoding', 'UTF-8');
+    $config->set('Cache.DefinitionImpl', null);
+    $config->set('HTML.AllowedElements', RICH_TEXT_ELEMENTS);
+    $config->set('HTML.AllowedAttributes', ['a.href']);
+    $config->set('URI.AllowedSchemes', [
+        'http' => true,
+        'https' => true,
+        'mailto' => true,
+    ]);
+    if ($render) {
+        $config->set('HTML.AllowedAttributes', ['a.href', 'a.target', 'a.rel']);
+        $config->set('Attr.AllowedFrameTargets', ['_blank']);
+        $config->set('Attr.AllowedRel', ['nofollow', 'noopener', 'noreferrer']);
+        $config->set('HTML.TargetBlank', true);
+        $config->set('HTML.TargetNoopener', true);
+        $config->set('HTML.TargetNoreferrer', true);
+        $config->set('HTML.Nofollow', true);
+    }
+
+    return $purifiers[$key] = new HTMLPurifier($config);
+}
+
+/**
+ * Tells if the text is rich text (HTML) as produced by the editor, which
+ * always starts with a block element. Anything else is legacy plain text.
+ */
+function is_rich_text(?string $text): bool
+{
+    return $text !== null
+        && preg_match('/^\s*<(?:p|h[1-6]|ol|ul|blockquote|pre)[\s>]/i', $text) === 1;
+}
+
+/**
+ * Sanitizes rich text for storage. Plain text (and any non-string) is returned
+ * as-is (plain text gets escaped on output).
+ */
+function rich_text_sanitize(mixed $text): mixed
+{
+    if (! is_string($text) || ! is_rich_text($text)) {
+        return $text;
+    }
+    $html = rich_text_purifier()->purify($text);
+    $html = trim(str_replace(['&nbsp;', "\xC2\xA0"], ' ', $html));
+    if (trim(rich_text_plain($html)) === '') {
+        return '';
+    }
+
+    return $html;
+}
+
+/**
+ * Returns safe HTML for displaying rich text (or legacy plain text).
+ *
+ * @param bool $redirectLinks Route links via the redirector (untrusted authors)
+ */
+function rich_text_html(?string $text, bool $redirectLinks = true): string
+{
+    if ($text === null || $text === '') {
+        return '';
+    }
+    if (! is_rich_text($text)) {
+        return nl2br(safe_html($text));
+    }
+    $html = rich_text_purifier(render: true)->purify($text);
+    if (! $redirectLinks) {
+        return $html;
+    }
+
+    return preg_replace_callback(
+        '/<a\s([^>]*?)href="([^"]*)"/i',
+        function (array $match): string {
+            $url = html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (str_starts_with(strtolower($url), 'mailto:')) {
+                return $match[0];
+            }
+
+            return '<a ' . $match[1] . 'href="' . safe_html(get_redirect_url($url)) . '"';
+        },
+        $html
+    ) ?? '';
+}
+
+/**
+ * Returns the plain text (not escaped) of rich text, for contexts like meta
+ * tags, alt text or attributes.
+ */
+function rich_text_plain(?string $text): string
+{
+    if ($text === null) {
+        return '';
+    }
+    if (! is_rich_text($text)) {
+        return $text;
+    }
+    $text = preg_replace('#<br\s*/?>|</(?:p|h[1-6]|li|blockquote|pre)>#i', "\n", $text) ?? '';
+    $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = preg_replace('/[ \t]*\n\s*/', "\n", $text) ?? '';
+
+    return trim($text);
 }

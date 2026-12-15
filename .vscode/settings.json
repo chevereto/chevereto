@@ -1,4 +1,9 @@
 {
+    "phpunit.phpunit": "${workspaceFolder}/app/vendor/bin/phpunit",
+    "phpunit.args": [
+        "--configuration",
+        "${workspaceFolder}/app/phpunit.xml"
+    ],
     "runOnSave.commands": [
         {
             "match": "\\.php$",
@@ -8,5 +13,10 @@
             "runningStatusMessage": "ECS ${fileBasename}",
             "finishStatusMessage": "${fileBasename} OK"
         },
-    ]
+    ],
+    "css-js-minifier.minifyOnSave": true,
+    "css-js-minifier.minifyInNewFile": true,
+    "css-js-minifier.minifiedNewFilePrefix": ".min",
+    "css-js-minifier.autoOpenNewFile": false,
+    "css-js-minifier.showSizeReduction": true
 }

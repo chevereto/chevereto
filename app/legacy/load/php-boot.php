@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-define('CHEVERETO_PHP_VERSION_REQUIRED', '8.1.28');
+define('CHEVERETO_PHP_VERSION_REQUIRED', '8.3.0');
 
 if (version_compare(PHP_VERSION, CHEVERETO_PHP_VERSION_REQUIRED, '<')) {
     if (PHP_SAPI !== 'cli') {

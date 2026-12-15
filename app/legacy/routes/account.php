@@ -16,11 +16,10 @@ use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\RequestLog;
 use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\Classes\TwoFactor;
-use Chevereto\Legacy\Classes\User;
+use Chevereto\Legacy\Classes\UserService;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\captcha_check;
 use function Chevereto\Legacy\check_hashed_token;
-use function Chevereto\Legacy\decodeID;
 use function Chevereto\Legacy\G\datetime;
 use function Chevereto\Legacy\G\datetime_diff;
 use function Chevereto\Legacy\G\datetimegmt;
@@ -34,7 +33,6 @@ use function Chevereto\Legacy\must_use_captcha;
 use function Chevereto\Legacy\send_mail;
 use function Chevereto\Vars\get;
 use function Chevereto\Vars\post;
-use function Chevereto\Vars\request;
 use function Chevereto\Vars\session;
 use function Chevereto\Vars\sessionVar;
 
@@ -128,7 +126,7 @@ return function (Handler $handler) {
     $is_error = false;
     $error_message = null;
     $input_errors = [];
-    if ($POST !== [] && ! $handler::checkAuthToken(request()['auth_token'] ?? '')) {
+    if ($POST !== [] && ! $handler::checkCSRFToken()) {
         $handler->issueError(403);
 
         return;
@@ -162,7 +160,7 @@ return function (Handler $handler) {
                     $input_errors['user-subject'] = _s('Invalid Username/Email');
                 }
                 if (! $is_error) {
-                    $user = User::getSingle($POST['user-subject'], $subject_type);
+                    $user = UserService::getSingle($POST['user-subject'], $subject_type);
                     if ($user !== []) {
                         if (! filter_var($user['email'], FILTER_VALIDATE_EMAIL)) {
                             $error_message = _s("User doesn't have an email.");
@@ -210,6 +208,14 @@ return function (Handler $handler) {
                         $input_errors['user-subject'] = _s('Invalid Username/Email');
                     }
                     if (! $is_error) {
+                        [$email_local, $email_domain] = explode('@', $user['email'], 2) + [1 => ''];
+                        $email_domain_labels = explode('.', $email_domain);
+                        $email_tld = count($email_domain_labels) > 1
+                            ? '.' . array_pop($email_domain_labels)
+                            : '';
+                        $masked_email = mb_substr($email_local, 0, 1) . '***@'
+                            . mb_substr(implode('.', $email_domain_labels), 0, 1) . '***'
+                            . $email_tld;
                         $confirmation_db = Confirmation::get([
                             'user_id' => $user['id'],
                             'type' => $request_db_field,
@@ -225,16 +231,7 @@ return function (Handler $handler) {
                             if ($minute_diff < 15) { // Mimic for the already submitted
                                 $is_error = true;
                                 $is_process_done = false;
-                                $activation_email = $user['email'];
-                                if ($subject_type === 'username') { // We won't disclose this email address
-                                    $activation_email = preg_replace('/(?<=.).(?=.*@)/u', '*', $activation_email);
-                                    $explode = explode('@', $activation_email);
-                                    while (strlen($explode[0]) < 4) {
-                                        $explode[0] .= '*';
-                                    }
-                                    $activation_email = implode('@', $explode);
-                                }
-                                $handler::setVar('resend_activation_email', $activation_email);
+                                $handler::setVar('resend_activation_email', $masked_email);
                                 $error_message = _s('Allow up to 15 minutes for the email. You can try again later.');
                             } else {
                                 Confirmation::delete([
@@ -288,7 +285,7 @@ return function (Handler $handler) {
                             if ($doing === 'resend-activation') {
                                 Login::setSignup([
                                     'status' => 'awaiting-confirmation',
-                                    'email' => $user['email'],
+                                    'email' => $masked_email,
                                 ]);
                                 redirect('account/awaiting-confirmation', 302);
                             }
@@ -338,15 +335,15 @@ return function (Handler $handler) {
         case 'change-email-confirm':
             $token = get()['token'] ?? '';
             $token = base64_decode($token, true) ?: '';
-            $get_token_array = $token !== ''
-                ? explode(':', $token)
-                : [];
-            if (isset($request_log)
-                && $request_log['day'] > Config::limit()->invalidRequestsPerDay()) {
-                $get_token_array = [];
-            }
 
-            if ($get_token_array === [] || count($get_token_array) !== 4) {
+            try {
+                if (isset($request_log)
+                    && $request_log['day'] > Config::limit()->invalidRequestsPerDay()
+                ) {
+                    throw new Exception();
+                }
+                $token_info = hashed_token_info($token);
+            } catch (Throwable) {
                 RequestLog::insert([
                     'type' => $request_db_field,
                     'result' => 'fail',
@@ -356,11 +353,11 @@ return function (Handler $handler) {
 
                 return;
             }
-            $user_id = decodeID($get_token_array[0]);
-            $token_info = hashed_token_info($token);
+            $user_id = $token_info['id'];
             $confirmation_db = Confirmation::get([
                 'user_id' => $token_info['id'],
                 'type' => $request_db_field,
+                'status' => 'active',
             ]);
             if ($confirmation_db === false) {
                 $handler->issueError(403);
@@ -368,7 +365,7 @@ return function (Handler $handler) {
                 return;
             }
             $hash_match = check_hashed_token($confirmation_db['confirmation_token_hash'], $token);
-            if (datetime_diff($confirmation_db['confirmation_date_gmt'], null, 'h') > 48) {
+            if (datetime_diff($confirmation_db['confirmation_date_gmt'], null, 'h') >= 48) {
                 Confirmation::delete([
                     'id' => $confirmation_db['confirmation_id'],
                 ]);
@@ -386,7 +383,16 @@ return function (Handler $handler) {
             }
             switch ($doing) {
                 case 'activate':
-                    User::update($confirmation_db['confirmation_user_id'], [
+                    $activate_user = UserService::getSingle($confirmation_db['confirmation_user_id']);
+                    if (($activate_user['status'] ?? null) !== 'awaiting-confirmation') {
+                        Confirmation::delete([
+                            'id' => $confirmation_db['confirmation_id'],
+                        ]);
+                        $handler->issueError(403);
+
+                        return;
+                    }
+                    UserService::update($confirmation_db['confirmation_user_id'], [
                         'status' => 'valid',
                     ]);
                     Confirmation::delete([
@@ -405,7 +411,7 @@ return function (Handler $handler) {
                     }
                     Login::unsetSignup();
                     $redirectTo = $logged_user !== []
-                        ? User::getUrl($logged_user)
+                        ? UserService::getUrl($logged_user)
                         : '';
                     redirect($redirectTo, 302);
 
@@ -475,7 +481,7 @@ return function (Handler $handler) {
                         'user_id' => $user_id,
                     ]);
                     sessionVar()->put('change-email-confirm', true);
-                    User::update($user_id, [
+                    UserService::update($user_id, [
                         'email' => $email_candidate,
                     ]);
                     Login::login($user_id);
@@ -492,14 +498,14 @@ return function (Handler $handler) {
                     $input_errors['email'] = _s('Invalid email');
                 }
                 if (! $is_error) {
-                    $user = User::getSingle($POST['email'], 'email');
+                    $user = UserService::getSingle($POST['email'], 'email');
                     if ($user !== []) {
                         $is_error = true;
-                        $input_errors['email'] = _s('Email already being used');
+                        $input_errors[] = _s('Email already being used');
                     }
                 }
                 if (! $is_error) {
-                    User::update($logged_user['id'], [
+                    UserService::update($logged_user['id'], [
                         'status' => getSetting('require_user_email_confirmation') ? 'awaiting-confirmation' : 'valid',
                         'email' => trim($POST['email']),
                     ]);
@@ -606,6 +612,6 @@ return function (Handler $handler) {
     $handler::setCond('error', $is_error);
     $handler::setCond('process_done', $is_process_done);
     $handler::setVar('input_errors', $input_errors);
-    $handler::setVar('error', $error_message ?? _s('Check the errors in the form to continue.'));
+    $handler::setVar('error', $error_message ?? _s('Unable to process your request'));
     $handler::setCond('captcha_needed', $captcha_needed);
 };

@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 </script>
 <div data-modal="form-embed-codes" class="hidden">
-	<span class="modal-box-title"><i class="fas fa-code"></i> <?php _se('Embed codes'); ?></span>
+	<span class="modal-box-title"><i class="fas fa-code"></i> <?php echo _s('Embed codes'); ?></span>
     <div class="image-preview"></div>
 	<div class="input-label margin-bottom-0">
 		<div class="c8 margin-bottom-10">

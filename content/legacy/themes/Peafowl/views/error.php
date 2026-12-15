@@ -18,7 +18,7 @@ if (!defined('ACCESS') || !ACCESS) {
 		</div>
 		<div class="form-content">
 			<p><?php echo Handler::var('error_message'); ?></p>
-			<div class="btn-container"><a href="<?php echo get_base_url(); ?>" class="btn btn-input default"><?php _se('Go to homepage'); ?></a></div>
+			<div class="btn-container"><a href="<?php echo get_base_url(); ?>" class="btn btn-input default"><?php echo _s('Go to homepage'); ?></a></div>
 		</div>
 	</div>
 </div>

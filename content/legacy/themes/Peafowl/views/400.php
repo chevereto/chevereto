@@ -11,11 +11,11 @@ if (!defined('ACCESS') || !ACCESS) {
 <div class="center-box c24 margin-top-20">
 	<div class="content-width">
 		<div class="header default-margin-bottom">
-			<h1 class="header-title"><?php _se('Bad request'); ?></h1>
+			<h1 class="header-title"><?php echo _s('Bad request'); ?></h1>
 		</div>
 		<div class="form-content">
-			<p><?php _se("The server cannot or will not process the request due to something that is perceived to be a client error."); ?></p>
-			<div class="btn-container"><a href="<?php echo get_base_url(); ?>" class="btn btn-input default"><?php _se('Go to homepage'); ?></a></div>
+			<p><?php echo _s("The server cannot or will not process the request due to something that is perceived to be a client error."); ?></p>
+			<div class="btn-container"><a href="<?php echo get_base_url(); ?>" class="btn btn-input default"><?php echo _s('Go to homepage'); ?></a></div>
 		</div>
 	</div>
 </div>

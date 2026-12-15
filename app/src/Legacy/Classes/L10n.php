@@ -11,17 +11,22 @@
 
 namespace Chevereto\Legacy\Classes;
 
+use Chevere\Filesystem\Exceptions\DirectoryNotExistsException;
+use Chevere\Filesystem\Exceptions\FileNotExistsException;
+use Chevere\Translate\Interfaces\TranslatorInterface;
+use Chevere\Translate\TranslatorInstance;
+use Chevere\Translate\TranslatorLoader;
 use Chevere\VarSupport\StorableVariable;
 use Chevereto\Config\Config;
-use Chevereto\Legacy\G\Gettext;
 use DirectoryIterator;
 use LogicException;
 use RegexIterator;
-use Throwable;
+use function Chevere\Filesystem\directoryForPath;
 use function Chevere\Filesystem\fileForPath;
 use function Chevere\Filesystem\filePhpReturnForPath;
 use function Chevere\Message\message;
 use function Chevereto\Legacy\G\get_client_languages;
+use function Chevereto\Legacy\G\safe_html;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Vars\cookieVar;
 
@@ -37,13 +42,12 @@ class L10n
 
     protected const CHV_DEFAULT_LANGUAGE_EXTENSION = 'po';
 
-    protected static $instance;
+    protected static self $instance;
 
-    protected static $processed;
-
-    protected static Gettext $gettext;
-
-    protected static array $translation_table;
+    /**
+     * @deprecated
+     */
+    protected static array $translation_table = [];
 
     protected static array $available_languages = [];
 
@@ -59,18 +63,22 @@ class L10n
 
     protected static array $overridePlural = [];
 
+    private static TranslatorInterface $translator;
+
+    // TODO: Only allow available languages
     public function __construct(
-        string $defaultLanguage,
-        bool $autoLanguage,
+        string $locale,
+        bool $autoLanguage = false,
     ) {
-        if (self::$available_languages === []) {
-            self::bindEnabled();
+        self::bindEnabled();
+        if (! array_key_exists($locale, self::$enabled_languages)) {
+            throw new LogicException(code: 404);
         }
         if (self::$forced_locale === '') {
-            if (array_key_exists($defaultLanguage, self::$available_languages)) {
-                $locale = $defaultLanguage;
+            if (array_key_exists($locale, self::$available_languages)) {
+                $language = $locale;
             } else {
-                $locale = self::$locale;
+                $language = self::$locale;
             }
             if ($autoLanguage) {
                 foreach (get_client_languages() as $k => $v) {
@@ -78,33 +86,33 @@ class L10n
                     if (array_key_exists($user_locale, self::$available_languages)
                         && ! array_key_exists($user_locale, self::$disabled_languages)
                     ) {
-                        $locale = $user_locale;
+                        $language = $user_locale;
 
                         break;
                     }
                     foreach (self::$available_languages as $k => $v) {
                         if ($v['base'] == substr($user_locale, 0, 2)) {
-                            $locale = $k;
+                            $language = $k;
 
                             break;
                         }
                     }
 
-                    if ($locale) {
+                    if ($language) {
                         break;
                     }
                 }
             }
         } else {
-            $locale = self::$forced_locale;
+            $language = self::$forced_locale;
         }
         if (! defined('CHV_LANGUAGE_CODE')) {
-            define('CHV_LANGUAGE_CODE', $locale);
+            define('CHV_LANGUAGE_CODE', $language);
         }
         if (! defined('CHV_LANGUAGE_FILE')) {
-            define('CHV_LANGUAGE_FILE', PATH_APP_LANGUAGES . $locale . '.' . self::CHV_DEFAULT_LANGUAGE_EXTENSION);
+            define('CHV_LANGUAGE_FILE', PATH_APP_LANGUAGES . $language . '.' . self::CHV_DEFAULT_LANGUAGE_EXTENSION);
         }
-        self::processTranslation($locale);
+        self::processTranslation($language);
         self::$instance = $this;
     }
 
@@ -145,7 +153,15 @@ class L10n
         $locales = self::getLocales();
         self::$available_languages = self::getLocalesAvailable();
         self::$enabled_languages = self::$available_languages;
-        foreach (getSetting('languages_disable') as $k) {
+        $languages_disable = getSetting('languages_disable') ?? [];
+        if (is_string($languages_disable)) {
+            $languages_disable = explode(',', $languages_disable);
+        }
+        $languages_disable = array_filter($languages_disable);
+        foreach ($languages_disable as $k) {
+            if ($k === '' || ! $k) {
+                continue;
+            }
             $k = str_replace('_', '-', $k);
             self::$disabled_languages[$k] = $locales[$k] ?? $k;
             unset(self::$enabled_languages[$k]);
@@ -157,6 +173,9 @@ class L10n
         return isset(self::$instance);
     }
 
+    /**
+     * @deprecated
+     */
     public static function getInstance(): static
     {
         if (! isset(self::$instance)) {
@@ -180,7 +199,7 @@ class L10n
 
     public static function processTranslation(string $locale): void
     {
-        if ($locale === self::$locale && isset(self::$translation_table)) {
+        if ($locale === self::$locale && isset(self::$translator)) {
             return;
         }
         if (! array_key_exists($locale, self::$available_languages)
@@ -191,115 +210,89 @@ class L10n
             $first_key = key($array);
             $locale = $first_key;
         }
-        $filename = $locale . '.' . self::CHV_DEFAULT_LANGUAGE_EXTENSION;
-        $language_file = PATH_APP_LANGUAGES . $filename;
-        $language_override_file = PATH_APP_LANGUAGES . 'overrides/' . $filename;
         self::$locale = $locale;
-        $language_handling = [
-            'base' => [
-                'file' => $language_file,
-                'cache_path' => self::PATH_CACHE,
-                'table' => [],
-            ],
-            'override' => [
-                'file' => $language_override_file,
-                'cache_path' => self::PATH_CACHE . 'overrides/',
-                'table' => [],
-            ],
-        ];
-        foreach ($language_handling as $k => $v) {
-            $cache_path = $v['cache_path'];
-            $cache_file = basename($v['file']) . '.cache.php';
-            if (! file_exists($v['file'])) {
-                continue;
-            }
-            if (! file_exists($cache_path)) {
-                try {
-                    mkdir($cache_path);
-                } catch (Throwable) {
-                    $cache_path = dirname($cache_path);
+        $loader = new TranslatorLoader();
+        $loader = $loader
+            ->withLoad(directoryForPath(self::PATH_CACHE), $locale);
+
+        try {
+            $loader = $loader
+                ->withLoad(directoryForPath(self::PATH_CACHE_OVERRIDES), $locale);
+        } catch (FileNotExistsException|DirectoryNotExistsException) {
+        }
+        self::$translator = $loader->translator();
+        foreach (Settings::SEMANTICS as $messages) {
+            $aux = 0;
+            $singularKey = null;
+            foreach ($messages as $key => $msgId) {
+                $aux++;
+                $value = Settings::get($key);
+                if ($value === null) {
+                    continue;
+                }
+                $value = safe_html($value);
+                self::setOverride($msgId, $value);
+                if (count($messages) === 2 && $aux === 1) {
+                    $singularKey = $msgId;
+                    $singular = $value;
+                }
+                if (isset($singularKey, $singular)) {
+                    self::setPluralOverride($singularKey, $singular, $value);
                 }
             }
-            self::$gettext = new Gettext([
-                'file' => $v['file'],
-                'cache_filepath' => $cache_path . $cache_file,
-                'cache_header' => $k === 'base',
-            ]);
-            if ($k === 'base') {
-                $translation_plural = self::$gettext->translation_plural;
-                $translation_header = self::$gettext->translation_header;
-            }
-            $language_handling[$k]['table'] = self::$gettext->translation_table;
         }
-        if (! isset($translation_plural, $translation_header)) {
-            throw new LogicException();
-        }
-        self::$gettext->translation_plural = $translation_plural;
-        self::$gettext->translation_header = $translation_header;
-        self::$gettext->translation_table = array_merge(
-            $language_handling['base']['table'],
-            $language_handling['override']['table']
-        );
-        self::$translation_table = self::$gettext->translation_table;
+        new TranslatorInstance(self::$translator);
     }
 
-    public static function setOverride(string $key, string $msg): void
+    public static function translator(): TranslatorInterface
     {
-        self::$override[$key] = $msg;
-        self::$override[mb_strtolower($key)] = mb_strtolower($msg);
+        return self::$translator;
+    }
+
+    public static function setOverride(string $msgId, string $message): void
+    {
+        self::$translator = self::$translator->withAdd(
+            [
+                '' => [
+                    $msgId => $message,
+                    mb_strtolower($msgId) => mb_strtolower($message),
+                ],
+            ]
+        );
     }
 
     public static function setPluralOverride(
-        string $key,
-        string $msg,
-        string $msg_plural,
+        string $msgId,
+        string $singular,
+        string $plural,
     ): void {
-        self::$overridePlural[$key] = [$msg, $msg_plural];
-        self::$overridePlural[mb_strtolower($key)] = [mb_strtolower($msg), mb_strtolower($msg_plural)];
-    }
-
-    public static function gettext(string $msg): string
-    {
-        return self::$override[$msg]
-          ?? self::getGettext()->gettext($msg)
-          ?? $msg;
-    }
-
-    public static function ngettext(string $msg, string $msg_plural, int $count): string
-    {
-        $overrideMsg = self::$overridePlural[$msg] ?? null;
-        if ($overrideMsg !== null) {
-            $msg = $overrideMsg[0];
-            $msg_plural = $overrideMsg[1];
-            $translated = $count === 1 ? $msg : $msg_plural;
-            $index_id = self::getGettext()->getPluralKey($count);
-
-            return $overrideMsg[$index_id] ?? $translated;
-        }
-
-        return self::getGettext()->ngettext($msg, $msg_plural, $count)
-          ?? $msg;
+        self::$translator = self::$translator->withAdd(
+            [
+                'count' => [
+                    $msgId => [
+                        $singular,
+                        $plural,
+                    ],
+                    mb_strtolower($msgId) => [
+                        mb_strtolower($singular),
+                        mb_strtolower($plural),
+                    ],
+                ],
+            ]
+        );
     }
 
     public static function setStatic(string $var, mixed $value): void
     {
-        $instance = self::getInstance();
-        $instance::${$var} = $value;
+        self::${$var} = $value;
     }
 
-    public static function getStatic(string $var): mixed
+    public static function availableLanguages(): array
     {
-        $instance = self::getInstance();
-
-        return $instance::${$var};
+        return self::$available_languages;
     }
 
-    public static function getAvailableLanguages(): array
-    {
-        return self::getStatic('available_languages');
-    }
-
-    public static function getEnabledLanguages(): array
+    public static function enabledLanguages(): array
     {
         if (self::$instance === null) {
             self::bindEnabled();
@@ -308,24 +301,14 @@ class L10n
         return self::$enabled_languages;
     }
 
-    public static function getDisabledLanguages(): array
+    public static function disabledLanguages(): array
     {
-        return self::getStatic('disabled_languages');
+        return self::$disabled_languages;
     }
 
-    public static function getGettext(): Gettext
+    public static function locale(): string
     {
-        return self::getStatic('gettext');
-    }
-
-    public static function getTranslation(): array
-    {
-        return self::getStatic('translation_table');
-    }
-
-    public static function getLocale(): string
-    {
-        return self::getStatic('locale');
+        return self::$locale;
     }
 
     public static function setCookieLang(string $lang): void
@@ -651,14 +634,14 @@ class L10n
             'ca' => [
                 'code' => 'ca',
                 'dir' => 'ltr',
-                'name' => 'Сatalà',
+                'name' => 'Català',
                 'base' => 'ca',
                 'short_name' => 'CA',
             ],
             'ca-ES' => [
                 'code' => 'ca-ES',
                 'dir' => 'ltr',
-                'name' => 'Сatalà (Espanya)',
+                'name' => 'Català (Espanya)',
                 'base' => 'ca',
                 'short_name' => 'CA (ES)',
             ],
@@ -2236,6 +2219,13 @@ class L10n
                 'name' => 'Українська',
                 'base' => 'uk',
                 'short_name' => 'UK (UA)',
+            ],
+            'ur' => [
+                'code' => 'ur',
+                'dir' => 'rtl',
+                'name' => 'اردو',
+                'base' => 'ur',
+                'short_name' => 'UR',
             ],
             've' => [
                 'code' => 've',

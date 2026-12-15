@@ -22,7 +22,7 @@ use function Chevereto\Legacy\G\str_replace_first;
 use function Chevereto\Legacy\get_share_links;
 use function Chevereto\Legacy\getSetting;
 use function Chevereto\Legacy\headersNoCache;
-use function Chevereto\Vars\request;
+use function Chevereto\Vars\get;
 
 return function (Handler $handler) {
     $logged_user = Login::getUser();
@@ -100,33 +100,20 @@ return function (Handler $handler) {
             'is_video' => 0,
         ]);
     }
-    $request = request();
-    $getParams = Listing::getParams(
-        request: $request,
-        type: $request['list'] ?? $doing
-    );
-    $tabs = Listing::getTabs($listingParams, $getParams, true);
+    $listing = new Listing();
+    $listing->setParams(get(), type: get()['list'] ?? $doing);
+    $listing->setTabs($listingParams, true);
+    $tabs = $listing->tabs();
     $currentKey = $tabs['currentKey'];
     $type = $tabs['tabs'][$currentKey]['type'];
     $tabs = $tabs['tabs'];
     parse_str($tabs[$currentKey]['params'], $tab_params);
     $fix_sort = explode('_', $tab_params['sort']);
     if (count($fix_sort) == 2) {
-        $getParams['sort'] = $fix_sort;
+        $listing->setParam(sort: $fix_sort);
     }
-    $handler::setVar('list_params', $getParams);
-    $listing = new Listing();
+    $handler::setVar('list_params', $listing->params());
     $listing->setType($type);
-    if (isset($getParams['reverse'])) {
-        $listing->setReverse($getParams['reverse']);
-    }
-    if (isset($getParams['seek'])) {
-        $listing->setSeek($getParams['seek']);
-    }
-    $listing->setOffset($getParams['offset']);
-    $listing->setLimit($getParams['limit']); // how many results?
-    $listing->setSortType($getParams['sort'][0]); // date | size | views | likes
-    $listing->setSortOrder($getParams['sort'][1]); // asc | desc
     $listing->setRequester(Login::getUser());
     $listing->setParamsHidden($listingParams['params_hidden']);
     $listing->exec();

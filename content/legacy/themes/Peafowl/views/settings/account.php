@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\G\Handler;
@@ -34,7 +34,7 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
     </ul>
     <div class="c5 phablet-c1">
         <div class="input-label">
-            <label for="status"><?php _se('Status'); ?></label>
+            <label for="status"><?php echo _s('Status'); ?></label>
             <select name="status" id="status" class="text-input">
                 <?php
                         foreach ([
@@ -52,11 +52,11 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
                 if (Login::isAdmin()) {
                     ?>
             <div class="input-label">
-                <label for="role"><?php _se('Role'); ?></label>
+                <label for="role"><?php echo _s('Role'); ?></label>
                 <select name="role" id="role" class="text-input">
                     <?php
                                 foreach ([
-                                    'user' => ['label' => _n('User', 'Users', 1), 'selected' => !Handler::var('user')['is_admin']],
+                                    'user' => ['label' => _s('User'), 'selected' => !Handler::var('user')['is_admin']],
                                     'manager' => ['label' => _s('Manager'), 'selected' => Handler::var('user')['is_manager']],
                                     'admin' => ['label' => _s('Administrator'), 'selected' => Handler::var('user')['is_admin']],
                                 ] as $k => $v) {
@@ -74,8 +74,8 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
 } ?>
 <div class="c12 phablet-c1">
     <div class="input-label">
-        <label for="username"><?php _se('Username'); ?></label>
-        <input autocomplete="nickname" type="text" name="username" id="username" maxlength="<?php echo Settings::USERNAME_MAX_LENGTH; ?>" class="text-input" value="<?php echo Handler::var('safe_post')['username'] ?? Handler::var('safe_html_user')['username']; ?>" pattern="<?php echo Settings::USERNAME_PATTERN; ?>" rel="tooltip" title='<?php _se('%i to %f characters<br>Letters, numbers and "_"', ['%i' => Settings::USERNAME_MIN_LENGTH, '%f' => Settings::USERNAME_MAX_LENGTH]); ?>' data-tipTip="right" placeholder="<?php _se('Username'); ?>" required>
+        <label for="username"><?php echo _s('Username'); ?></label>
+        <input autocomplete="nickname" type="text" name="username" id="username" maxlength="<?php echo Settings::USERNAME_MAX_LENGTH; ?>" class="text-input" value="<?php echo Handler::var('safe_post')['username'] ?? Handler::var('safe_html_user')['username']; ?>" pattern="<?php echo Settings::USERNAME_PATTERN; ?>" rel="tooltip" title='<?php echo _s('%i to %f characters<br>Letters, numbers and "_"', ['%i' => Settings::USERNAME_MIN_LENGTH, '%f' => Settings::USERNAME_MAX_LENGTH]); ?>' data-tipTip="right" placeholder="<?php echo _s('Username'); ?>" required>
         <span class="input-warning red-warning"><?php echo Handler::var('input_errors')['username'] ?? ''; ?></span>
         <?php
             if (getSetting('website_mode') == 'community') {
@@ -88,8 +88,8 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
         if (Handler::cond('owner') || Login::isAdmin()) {
             ?>
         <div class="input-label">
-            <label for="email"><?php _se('Email address'); ?></label>
-            <input autocomplete="email" type="email" name="email" id="email" class="text-input" value="<?php echo Handler::var('safe_post')['email'] ?? Handler::var('safe_html_user')['email']; ?>" placeholder="<?php _se('Your email address'); ?>" <?php if (Handler::cond('email_required')) {
+            <label for="email"><?php echo _s('Email address'); ?></label>
+            <input autocomplete="email" type="email" name="email" id="email" class="text-input" value="<?php echo Handler::var('safe_post')['email'] ?? Handler::var('safe_html_user')['email']; ?>" placeholder="<?php echo _s('Your email address'); ?>" <?php if (Handler::cond('email_required')) {
                 ?> required<?php
             } ?>>
             <span class="input-warning red-warning"><?php echo Handler::var('input_errors')['email'] ?? ''; ?></span>
@@ -104,15 +104,15 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
 </hr>
 <?php if (getSetting('enable_expirable_uploads')) { ?>
     <div class="input-label">
-        <label for="image_expiration"><?php _se('Auto delete uploads'); ?></label>
+        <label for="image_expiration"><?php echo _s('Auto delete uploads'); ?></label>
         <div class="c6 phablet-1">
             <select type="text" name="image_expiration" id="image_expiration" class="text-input">
                 <?php
-                        echo get_select_options_html(Image::getAvailableExpirations(), Handler::var('safe_post') ? Handler::var('safe_post')['image_expiration'] : Handler::var('user')['image_expiration']); ?>
+                        echo get_select_options_html(ImageService::getAvailableExpirations(), Handler::var('safe_post') ? Handler::var('safe_post')['image_expiration'] : Handler::var('user')['image_expiration']); ?>
             </select>
         </div>
         <div class="input-below input-warning red-warning"><?php echo Handler::var('input_errors')["image_expiration"] ?? ''; ?></div>
-        <div class="input-below"><?php _se('This setting will apply to all your file uploads by default. You can override this setting on each upload.'); ?></div>
+        <div class="input-below"><?php echo _s('This setting will apply to all your file uploads by default. You can override this setting on each upload.'); ?></div>
     </div>
     <hr class="line-separator">
     </hr>
@@ -121,7 +121,7 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
 <?php if (getSetting('upload_image_exif_user_setting')) {
             ?>
     <div class="input-label">
-        <label><?php _se('Keep EXIF data'); ?></label>
+        <label><?php echo _s('Keep EXIF data'); ?></label>
         <?php echo get_checkbox_html([
                     'name' => 'image_keep_exif',
                     'label' => _s('Keep %s on upload', '<a href="https://www.google.com/search?q=Exif" target="_blank">'._s('EXIF data').'</a>'),
@@ -129,7 +129,7 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
                 ]); ?>
     </div>
     <div class="input-label">
-        <label><?php _se('Automatic metadata tags'); ?></label>
+        <label><?php echo _s('Automatic metadata tags'); ?></label>
         <?php echo get_checkbox_html([
                     'name' => 'file_meta_tag_camera_model',
                     'label' => _s('Assign camera model tag on upload'),
@@ -139,7 +139,7 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
 <?php
         } ?>
 <div class="input-label">
-    <label><?php _se('Newsletter'); ?></label>
+    <label><?php echo _s('Newsletter'); ?></label>
     <?php echo get_checkbox_html([
             'name' => 'newsletter_subscribe',
             'label' => _s('Send me emails with news about %s', Handler::var('safe_html_website_name')),
@@ -147,7 +147,7 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
         ]); ?>
 </div>
 <div class="input-label">
-    <label><?php _se('Content settings'); ?></label>
+    <label><?php echo _s('Content settings'); ?></label>
     <?php echo get_checkbox_html([
             'name' => 'show_nsfw_listings',
             'label' => _s('Show not safe content in listings (from others)'),
@@ -159,7 +159,7 @@ if (Handler::cond('dashboard_user') or Handler::cond('content_manager')) { ?>
             ?>
     <div class="c5 phablet-c1">
         <div class="input-label">
-            <label for="language"><?php _se('Language'); ?></label>
+            <label for="language"><?php echo _s('Language'); ?></label>
             <select name="language" id="language" class="text-input">
                 <?php
                         $enabled_languages = get_enabled_languages();
@@ -183,10 +183,10 @@ foreach ($zones as $zone) {
     }
 } ?>
 <div class="input-label">
-    <label for="timezone"><?php _se('Timezone'); ?></label>
+    <label for="timezone"><?php echo _s('Timezone'); ?></label>
     <div class="overflow-auto">
         <select id="timezone-region" class="c5 phablet-c1 grid-columns margin-right-10 phone-margin-bottom-10 phablet-margin-bottom-10 text-input" data-combo="timezone-combo">
-            <option><?php _se('Select region'); ?></option>
+            <option><?php echo _s('Select region'); ?></option>
 <?php
 $user_region = preg_replace("/(.*)\/.*/", "$1", Handler::var('user')["timezone"]);
 foreach ($regions ?? [] as $key => $region) {
