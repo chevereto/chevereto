@@ -147,7 +147,6 @@ return function (Handler $handler) {
         && array_filter(getSetting('homepage_uids') ?? []) === []
         && ! $handler::cond('explore_enabled')
     ) {
-        // Split without curated users lists explore content
         Settings::setValue('homepage_style', 'landing');
     }
     if (Settings::get('homepage_style') === 'split') {
@@ -161,7 +160,11 @@ return function (Handler $handler) {
         ];
         $home_uids_setting = array_filter(getSetting('homepage_uids') ?? []);
         $home_uids = array_values(array_filter(array_map(
-            fn ($uid) => filter_var($uid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]),
+            fn ($uid) => filter_var($uid, FILTER_VALIDATE_INT, [
+                'options' => [
+                    'min_range' => 1,
+                ],
+            ]),
             $home_uids_setting
         )));
         $is_curated = $home_uids_setting !== [];

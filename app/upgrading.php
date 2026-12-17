@@ -160,7 +160,7 @@ if ($singleStep || $action === 'download') {
     }
     logger('Lock downloading process');
     file_put_contents($lockDownloading, $upgradeToken);
-    $params['tag'] = '4';
+    $params['tag'] = 'latest';
     $params['license'] = $licenseKey;
     if ($params['license'] === '') {
         logger('Using free version [no CHEVERETO_LICENSE_KEY provided]');

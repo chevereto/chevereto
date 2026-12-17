@@ -375,7 +375,6 @@ return function (Handler $handler) {
                     default => false,
                 };
                 $isSearchRequest = ! empty($REQUEST['q']);
-                // Homepage lists carry no filters; the curated WHERE replaces them
                 $isHomepageListRequest = in_array($list_request, ['images', 'albums'], true)
                     && ! $hasListContext
                     && ! $isSearchRequest
@@ -584,7 +583,6 @@ return function (Handler $handler) {
                     $listing->setCategory($category);
                 }
                 $home_uids = array_filter(getSetting('homepage_uids') ?? []);
-                // Replaces $where, so never for guests behind the private gate
                 if ($isHomepageListRequest && ! $handler::cond('private_gate')) {
                     if ($home_uids) {
                         $home_uid_bind = [];
@@ -1821,6 +1819,7 @@ return function (Handler $handler) {
                     ! check_value($doing)
                         ? 'empty action'
                         : "invalid action {$doing}",
+                    400
                 );
         }
         if (isset($import->id)) {

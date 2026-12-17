@@ -153,9 +153,9 @@ class L10n
         $locales = self::getLocales();
         self::$available_languages = self::getLocalesAvailable();
         self::$enabled_languages = self::$available_languages;
-        $languages_disable = getSetting('languages_disable') ?? [];
-        if (is_string($languages_disable)) {
-            $languages_disable = explode(',', $languages_disable);
+        $languages_disable = getSetting('languages_disable');
+        if (! is_array($languages_disable)) {
+            throw new LogicException('Setting languages_disable must be an array');
         }
         $languages_disable = array_filter($languages_disable);
         foreach ($languages_disable as $k) {

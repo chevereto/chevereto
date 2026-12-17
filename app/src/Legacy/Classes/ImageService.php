@@ -360,34 +360,6 @@ class ImageService
     }
 
     /**
-     * Masks the owner of an image whose user profile is private, unless the
-     * requester is the owner or a content manager.
-     *
-     * @param array $image Image as built by getById(pretty: true)
-     * @return bool True when the owner got masked
-     */
-    private static function maskPrivateOwner(
-        array &$image,
-        User $requester,
-    ): bool {
-        $requesterId = $requester->id;
-        $isContentManager = $requester->is_admin || $requester->is_manager;
-        $ownerId = $image['user']['id'] ?? null;
-        $isOwner = $ownerId !== null
-            && $requesterId !== 0
-            && $ownerId == $requesterId;
-        if ($isContentManager
-            || $isOwner
-            || ! ($image['user']['is_private'] ?? false)
-        ) {
-            return false;
-        }
-        $image['user'] = UserService::getPrivate();
-
-        return true;
-    }
-
-    /**
      * Completes an image fetched with getById(pretty: true) and no requester,
      * once getViewDenial() allowed it: sums the view, sets the liked flag,
      * attaches the album slice and masks a private owner.
@@ -435,26 +407,6 @@ class ImageService
             self::attachAlbumSlice($image, $requester);
         }
         self::maskPrivateOwner($image, $requester);
-    }
-
-    private static function trackView(int|string|null $ownerId): void
-    {
-        Stat::track([
-            'action' => 'update',
-            'table' => 'images',
-            'value' => '+1',
-            'user_id' => $ownerId,
-        ]);
-    }
-
-    private static function attachAlbumSlice(
-        array &$image,
-        ?User $requester,
-    ): void {
-        if (! isset($image['album']['id'])) {
-            return;
-        }
-        $image['album']['slice'] = self::getAlbumSlice($image['id'], $image['album']['id'], 2, $requester, safe: true);
     }
 
     public static function getById(
@@ -670,93 +622,6 @@ class ImageService
         }
 
         return self::getSlice($image_id, "image_album_id={$album_id}", $padding, $requester, $safe);
-    }
-
-    private static function getSlice(
-        int $image_id,
-        string $scope,
-        int $padding,
-        ?User $requester,
-        bool $safe,
-    ): array {
-        $listingRequester = $requester ?? Login::getUser();
-        if (! is_numeric($padding)) {
-            $padding = 2;
-        }
-        $prevListing = new Listing();
-        $prevListing->setType('images');
-        $prevListing->setLimit(($padding * 2) + 1);
-        $prevListing->setSortType('date');
-        $prevListing->setSortOrder('desc');
-        $prevListing->setRequester($listingRequester);
-        $prevListing->setWhere(
-            <<<SQL
-            WHERE {$scope} AND image_id <= {$image_id}
-            SQL
-        );
-        $prevListing->exec();
-        $nextListing = new Listing();
-        $nextListing->setType('images');
-        $nextListing->setLimit($padding * 2);
-        $nextListing->setSortType('date');
-        $nextListing->setSortOrder('asc');
-        $nextListing->setRequester($listingRequester);
-        $nextListing->setWhere(
-            <<<SQL
-            WHERE {$scope} AND image_id > {$image_id}
-            SQL
-        );
-        $nextListing->exec();
-        if (is_array($prevListing->output)) {
-            $prevListing->output = array_reverse($prevListing->output);
-        }
-        $list = array_merge($prevListing->output, $nextListing->output);
-        $album_offset = [
-            'top' => $prevListing->count - 1,
-            'bottom' => $nextListing->count,
-        ];
-        $album_chop_count = count($list);
-        $album_iteration_times = $album_chop_count - ($padding * 2 + 1);
-        if ($album_chop_count > ($padding * 2 + 1)) {
-            if ($album_offset['top'] > $padding && $album_offset['bottom'] > $padding) {
-                for ($i = 0; $i < $album_offset['top'] - $padding; $i++) {
-                    unset($list[$i]);
-                }
-                for ($i = 1; $i <= $album_offset['bottom'] - $padding; $i++) {
-                    unset($list[$album_chop_count - $i]);
-                }
-            } elseif ($album_offset['top'] <= $padding) {
-                for ($i = 0; $i < $album_iteration_times; $i++) {
-                    unset($list[$album_chop_count - 1 - $i]);
-                }
-            } elseif ($album_offset['bottom'] <= $padding) {
-                for ($i = 0; $i < $album_iteration_times; $i++) {
-                    unset($list[$i]);
-                }
-            }
-            $list = array_values($list);
-        }
-        $images = [];
-        foreach ($list as $v) {
-            $format = self::formatArray($v, safe: $safe, fillAlbumCover: false);
-            unset($format['album'], $format['user'], $format['like']);
-            $images[$format['id_encoded']] = $format;
-        }
-        $slice = [
-            'prev' => null,
-            'next' => null,
-        ];
-        if ($prevListing->output !== [] && $prevListing->count > 1) {
-            $prevLastKey = $prevListing->count - 2;
-            $prevLastId = encodeID((int) $prevListing->output[$prevLastKey]['image_id']);
-            $slice['prev'] = $images[$prevLastId] ?? null;
-        }
-        if ($nextListing->output) {
-            $slice['next'] = $images[encodeID((int) $nextListing->output[0]['image_id'])] ?? null;
-        }
-        $slice['images'] = array_values($images);
-
-        return $slice;
     }
 
     public static function getSrcTargetSingle(array $fileArray, bool $prefix = true): array
@@ -1797,8 +1662,8 @@ class ImageService
     public static function getEnabledImageExtensions(): array
     {
         $formats = Settings::get('upload_enabled_image_formats');
-        if (is_string($formats)) {
-            $formats = explode(',', $formats);
+        if (! is_array($formats)) {
+            throw new LogicException('Setting upload_enabled_image_formats must be an array');
         }
         if (in_array('jpg', $formats, true)
             && ! in_array('jpeg', $formats, true)
@@ -1811,7 +1676,7 @@ class ImageService
             $formats[] = 'quicktime';
         }
 
-        return $formats;
+        return array_values($formats);
     }
 
     public static function getEnabledImageAcceptAttribute(): string
@@ -2313,26 +2178,6 @@ class ImageService
     }
 
     /**
-     * Null when the file is on local storage.
-     */
-    private static function storageSummary(array $file): ?array
-    {
-        $storage = $file['storage'] ?? [];
-        if (! isset($storage['id'])) {
-            return null;
-        }
-
-        return [
-            'id' => (int) $storage['id'],
-            'name' => (string) $storage['name'],
-            'url' => (string) $storage['url'],
-            'api_name' => (string) $storage['api_name'],
-            'api_type' => (string) $storage['api_type'],
-            'is_active' => (bool) $storage['is_active'],
-        ];
-    }
-
-    /**
      * API v1 contract: boolean flags as 0/1 integers, absent sizes and
      * category are omitted (not null).
      */
@@ -2581,6 +2426,161 @@ class ImageService
         }
 
         return $insert;
+    }
+
+    /**
+     * Masks the owner of an image whose user profile is private, unless the
+     * requester is the owner or a content manager.
+     *
+     * @param array $image Image as built by getById(pretty: true)
+     * @return bool True when the owner got masked
+     */
+    private static function maskPrivateOwner(
+        array &$image,
+        User $requester,
+    ): bool {
+        $requesterId = $requester->id;
+        $isContentManager = $requester->is_admin || $requester->is_manager;
+        $ownerId = $image['user']['id'] ?? null;
+        $isOwner = $ownerId !== null
+            && $requesterId !== 0
+            && $ownerId == $requesterId;
+        if ($isContentManager
+            || $isOwner
+            || ! ($image['user']['is_private'] ?? false)
+        ) {
+            return false;
+        }
+        $image['user'] = UserService::getPrivate();
+
+        return true;
+    }
+
+    private static function trackView(int|string|null $ownerId): void
+    {
+        Stat::track([
+            'action' => 'update',
+            'table' => 'images',
+            'value' => '+1',
+            'user_id' => $ownerId,
+        ]);
+    }
+
+    private static function attachAlbumSlice(
+        array &$image,
+        ?User $requester,
+    ): void {
+        if (! isset($image['album']['id'])) {
+            return;
+        }
+        $image['album']['slice'] = self::getAlbumSlice($image['id'], $image['album']['id'], 2, $requester, safe: true);
+    }
+
+    private static function getSlice(
+        int $image_id,
+        string $scope,
+        int $padding,
+        ?User $requester,
+        bool $safe,
+    ): array {
+        $listingRequester = $requester ?? Login::getUser();
+        if (! is_numeric($padding)) {
+            $padding = 2;
+        }
+        $prevListing = new Listing();
+        $prevListing->setType('images');
+        $prevListing->setLimit(($padding * 2) + 1);
+        $prevListing->setSortType('date');
+        $prevListing->setSortOrder('desc');
+        $prevListing->setRequester($listingRequester);
+        $prevListing->setWhere(
+            <<<SQL
+            WHERE {$scope} AND image_id <= {$image_id}
+            SQL
+        );
+        $prevListing->exec();
+        $nextListing = new Listing();
+        $nextListing->setType('images');
+        $nextListing->setLimit($padding * 2);
+        $nextListing->setSortType('date');
+        $nextListing->setSortOrder('asc');
+        $nextListing->setRequester($listingRequester);
+        $nextListing->setWhere(
+            <<<SQL
+            WHERE {$scope} AND image_id > {$image_id}
+            SQL
+        );
+        $nextListing->exec();
+        if (is_array($prevListing->output)) {
+            $prevListing->output = array_reverse($prevListing->output);
+        }
+        $list = array_merge($prevListing->output, $nextListing->output);
+        $album_offset = [
+            'top' => $prevListing->count - 1,
+            'bottom' => $nextListing->count,
+        ];
+        $album_chop_count = count($list);
+        $album_iteration_times = $album_chop_count - ($padding * 2 + 1);
+        if ($album_chop_count > ($padding * 2 + 1)) {
+            if ($album_offset['top'] > $padding && $album_offset['bottom'] > $padding) {
+                for ($i = 0; $i < $album_offset['top'] - $padding; $i++) {
+                    unset($list[$i]);
+                }
+                for ($i = 1; $i <= $album_offset['bottom'] - $padding; $i++) {
+                    unset($list[$album_chop_count - $i]);
+                }
+            } elseif ($album_offset['top'] <= $padding) {
+                for ($i = 0; $i < $album_iteration_times; $i++) {
+                    unset($list[$album_chop_count - 1 - $i]);
+                }
+            } elseif ($album_offset['bottom'] <= $padding) {
+                for ($i = 0; $i < $album_iteration_times; $i++) {
+                    unset($list[$i]);
+                }
+            }
+            $list = array_values($list);
+        }
+        $images = [];
+        foreach ($list as $v) {
+            $format = self::formatArray($v, safe: $safe, fillAlbumCover: false);
+            unset($format['album'], $format['user'], $format['like']);
+            $images[$format['id_encoded']] = $format;
+        }
+        $slice = [
+            'prev' => null,
+            'next' => null,
+        ];
+        if ($prevListing->output !== [] && $prevListing->count > 1) {
+            $prevLastKey = $prevListing->count - 2;
+            $prevLastId = encodeID((int) $prevListing->output[$prevLastKey]['image_id']);
+            $slice['prev'] = $images[$prevLastId] ?? null;
+        }
+        if ($nextListing->output) {
+            $slice['next'] = $images[encodeID((int) $nextListing->output[0]['image_id'])] ?? null;
+        }
+        $slice['images'] = array_values($images);
+
+        return $slice;
+    }
+
+    /**
+     * Null when the file is on local storage.
+     */
+    private static function storageSummary(array $file): ?array
+    {
+        $storage = $file['storage'] ?? [];
+        if (! isset($storage['id'])) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $storage['id'],
+            'name' => (string) $storage['name'],
+            'url' => (string) $storage['url'],
+            'api_name' => (string) $storage['api_name'],
+            'api_type' => (string) $storage['api_type'],
+            'is_active' => (bool) $storage['is_active'],
+        ];
     }
 
     /**

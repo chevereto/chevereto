@@ -1,0 +1,11 @@
+Chevereto 5.0.1 (2026-12-17)
+
+- Improved Docker build workflow with native amd64/arm64 runners
+- Fixed oEmbed private image disclosure (GHSA-63v3-87wv-724j)
+- Fixed database migrate crash on unsupported image formats
+- Fixed enabled image formats setting breaking when the server lacks support for a format
+- Fixed follow users not working
+- Fixed invalid action requests returning 500 instead of 400
+- Fixed pages crashing after upgrading from 4.x before running the database update
+- Fixed upgrade tool installing Chevereto 4 instead of the latest release
+- Fixed URL upload accepting Teredo IPv6 addresses (2001::/32) (GHSA-2gf7-wwrr-gx2r)

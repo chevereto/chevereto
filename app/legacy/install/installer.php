@@ -661,6 +661,7 @@ $settings_updates = [
         'manual_user_url' => '',
         'manual_admin_url' => '',
     ],
+    '5.0.1' => null,
 ];
 /**
  * The following settings are for enabling backwards compatibility
@@ -2628,8 +2629,11 @@ if ($installed_version !== '' && empty($paramsCheck)) {
                 UPDATE `%table_prefix%settings` SET `setting_typeset` = '{$v}', `setting_default` = '{$settingDefault}' WHERE `setting_name` = '{$k}';
                 SQL;
                 if ($settingType === 'string' && $v === 'array') {
-                    $settingValue = explode(',', Settings::get($k) ?? '');
-                    $settingValue = array_filter(array_unique($settingValue));
+                    $settingValue = Settings::get($k) ?? '';
+                    if (is_string($settingValue)) {
+                        $settingValue = explode(',', $settingValue);
+                    }
+                    $settingValue = array_values(array_filter(array_unique($settingValue)));
                     $settingValueSerialized = serialize($settingValue);
                     $sql_update[] = <<<SQL
                     UPDATE `%table_prefix%settings` SET `setting_value` = '{$settingValueSerialized}' WHERE `setting_name` = '{$k}';

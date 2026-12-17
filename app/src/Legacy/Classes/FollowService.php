@@ -13,14 +13,6 @@ namespace Chevereto\Legacy\Classes;
 
 class FollowService
 {
-    public static array $table_fields = [
-        'date',
-        'date_gmt',
-        'user_id',
-        'followed_user_id',
-        'ip',
-    ];
-
     public static function insert(
         int $user_id,
         int $followed_user_id,

@@ -1830,9 +1830,11 @@ function loaderHandler(
             'IMAGE_FORMATS_FAILING',
             getFailingImageFormats(Config::system()->imageLibrary())
         );
-        if (IMAGE_FORMATS_FAILING !== []) {
+        if (IMAGE_FORMATS_FAILING !== []
+            && Settings::getTypeset('upload_enabled_image_formats') === 'array'
+        ) {
             $formats = Settings::get('upload_enabled_image_formats');
-            $formatsDiff = array_diff($formats, IMAGE_FORMATS_FAILING);
+            $formatsDiff = array_values(array_diff($formats, IMAGE_FORMATS_FAILING));
             if ($formatsDiff !== $formats) {
                 Settings::update([
                     'upload_enabled_image_formats' => $formatsDiff,

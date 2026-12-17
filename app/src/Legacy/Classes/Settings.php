@@ -439,6 +439,7 @@ class Settings
         'enable_plugin_route' => true,
         'enable_powered_by' => true,
         'enable_signups' => true,
+        'enable_silent_notices' => false,
         'enable_uploads_url' => false,
         'enable_user_content_delete' => false,
         'explore_albums_min_image_count' => 1,
@@ -448,6 +449,7 @@ class Settings
         'homepage_cta_fn' => 'cta-upload',
         'homepage_cta_outline' => false,
         'homepage_style' => 'landing',
+        'homepage_uids' => [],
         'image_first_tab' => 'about',
         'image_load_max_filesize_mb' => 5.0,
         'image_lock_nsfw_editing' => false,
@@ -479,7 +481,7 @@ class Settings
         'theme_show_embed_uploader' => true,
         'theme_show_exif_data' => true,
         'theme_show_social_share' => true,
-        'upload_enabled_image_formats' => ['avif', 'jpg', 'png', 'bmp', 'gif', 'webp', 'mov', 'mp4', 'webm'],
+        'upload_enabled_image_formats' => ['avif', 'jxl', 'jpg', 'png', 'bmp', 'gif', 'webp', 'mov', 'mp4', 'webm'],
         'upload_gui' => 'js',
         'upload_max_filesize_mb_guest' => 10.0,
         'upload_max_image_height' => 0,
@@ -962,6 +964,12 @@ class Settings
 
     private static function derive(array $settings): array
     {
+        // Settings stored as CSV strings (typeset `string`) until the upgrade migrates them to `array`
+        foreach (self::STOCK as $k => $v) {
+            if (is_array($v) && is_string($settings[$k] ?? null)) {
+                $settings[$k] = self::decodeArray($settings[$k]);
+            }
+        }
         if (isset($settings['email_mode']) && $settings['email_mode'] === 'phpmail') {
             $settings['email_mode'] = 'mail';
         }

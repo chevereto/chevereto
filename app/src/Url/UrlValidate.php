@@ -19,6 +19,12 @@ final class UrlValidate
 {
     public const URL_SCHEMES = ['http', 'https'];
 
+    /**
+     * Ranges rejected even when IPLib classifies them as public.
+     * Teredo (2001::/32) embeds an arbitrary IPv4 that IPLib doesn't decode.
+     */
+    public const DENIED_RANGES = ['2001::/32'];
+
     public readonly string $host;
 
     public readonly int $port;
@@ -53,11 +59,16 @@ final class UrlValidate
             throw new LogicException('Unable to resolve URL host', 400);
         }
         $selfIps = gethostbynamel(parse_url(Config::host()->hostname(), PHP_URL_HOST)) ?: [];
+        $deniedRanges = array_map(
+            fn (string $range) => \IPLib\Factory::parseRangeString($range),
+            static::DENIED_RANGES
+        );
         foreach ($ips as $ip) {
             $address = \IPLib\Factory::parseAddressString($ip);
             if ($address === null
                 || $address->getRangeType() !== \IPLib\Range\Type::T_PUBLIC
                 || in_array($ip, $selfIps, true)
+                || array_filter($deniedRanges, fn ($range) => $range->contains($address)) !== []
             ) {
                 throw new LogicException('Unsupported non-public IP address for upload', 400);
             }
