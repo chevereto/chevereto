@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to rebuild (e.g. 4.5.7)"
+        description: "Existing tag to rebuild (e.g. 4.5.10)"
         required: true
         type: string
 
@@ -52,6 +52,7 @@ jobs:
           images: |
             chevereto/chevereto
             ${{ env.GHCR_SLUG }}
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}},value=${{ inputs.tag || github.ref_name }}

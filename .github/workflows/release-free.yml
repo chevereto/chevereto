@@ -67,6 +67,7 @@ jobs:
       - name: Upload artifacts
         uses: ncipollo/release-action@v1
         with:
+          makeLatest: false
           allowUpdates: true
           removeArtifacts: true
           bodyFile: "../.package/${{ github.ref_name}}.txt"

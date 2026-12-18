@@ -36,6 +36,7 @@ use ZipArchive;
 use function Chevere\Filesystem\directoryForPath;
 use function Chevereto\Legacy\G\curlResolveCa;
 use function Chevereto\Legacy\getCheveretoEnv;
+use function Chevereto\Legacy\releaseChannel;
 
 require_once __DIR__ . '/legacy/load/php-boot.php';
 
@@ -159,7 +160,25 @@ if ($singleStep || $action === 'download') {
     }
     logger('Lock downloading process');
     file_put_contents($lockDownloading, $upgradeToken);
-    $params['tag'] = '4';
+    $channel = releaseChannel((string) ($env['CHEVERETO_RELEASE_CHANNEL'] ?? ''));
+    if ($channel === null) {
+        unlink($lockDownloading);
+        abort('[!] Invalid CHEVERETO_RELEASE_CHANNEL (use `latest` or a major version)', 400);
+    }
+    $currentMajor = (int) explode('.', APP_VERSION)[0];
+    if ($channel !== 'latest' && (int) $channel < $currentMajor) {
+        unlink($lockDownloading);
+        abort(
+            sprintf(
+                '[!] Release channel %s is older than the installed version %s (downgrade not allowed)',
+                $channel,
+                APP_VERSION
+            ),
+            400
+        );
+    }
+    logger(sprintf('Using release channel %s', $channel));
+    $params['tag'] = $channel;
     $params['license'] = $licenseKey;
     if ($params['license'] === '') {
         logger('Using free version [no CHEVERETO_LICENSE_KEY provided]');

@@ -288,6 +288,61 @@ class Image
         ['year', 1, 31536000],
     ];
 
+    public static function getEffectivePrivacy(array $image): ?string
+    {
+        if (getSetting('website_privacy_mode') === 'private'
+            && getSetting('website_content_privacy_mode') !== 'default'
+        ) {
+            return getSetting('website_content_privacy_mode');
+        }
+
+        return $image['album']['privacy'] ?? null;
+    }
+
+    public static function getViewDenial(
+        array $image,
+        int $requesterId,
+        bool $isContentManager,
+    ): ?ImageViewDenial {
+        $ownerId = $image['user']['id'] ?? null;
+        $isOwner = $ownerId !== null
+            && $requesterId !== 0
+            && $ownerId == $requesterId;
+        if (! (bool) env()['CHEVERETO_ENABLE_USERS']
+            && ($ownerId ?? 'not-found') != getSetting('website_mode_personal_uid')
+        ) {
+            return ImageViewDenial::NotFound;
+        }
+        if (! $isContentManager && ! $image['is_approved']) {
+            return ImageViewDenial::Forbidden;
+        }
+        if (! $isContentManager
+            && ($image['user']['status'] ?? null) == 'banned'
+        ) {
+            return ImageViewDenial::NotFound;
+        }
+        $privacy = self::getEffectivePrivacy($image);
+        if (getSetting('website_privacy_mode') == 'private'
+            && $requesterId === 0
+            && $privacy != 'private_but_link'
+        ) {
+            return ImageViewDenial::LoginRequired;
+        }
+        if ($isContentManager || $isOwner) {
+            return null;
+        }
+        if ($privacy == 'password'
+            && ! Album::checkSessionPassword($image['album'])
+        ) {
+            return ImageViewDenial::PasswordRequired;
+        }
+        if (in_array($privacy, ['private', 'custom'], true)) {
+            return ImageViewDenial::NotFound;
+        }
+
+        return null;
+    }
+
     public static function getById(
         int $id,
         bool $sumView = false,

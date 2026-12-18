@@ -724,6 +724,7 @@ $settings_updates = [
     '4.5.7' => null,
     '4.5.8' => null,
     '4.5.9' => null,
+    '4.5.10' => null,
 ];
 
 /**

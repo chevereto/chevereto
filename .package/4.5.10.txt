@@ -1,0 +1,5 @@
+Chevereto 4.5.10 (2026-12-18)
+
+- Added CHEVERETO_RELEASE_CHANNEL env to set the update channel (default latest)
+- Fixed oEmbed private image disclosure (GHSA-63v3-87wv-724j)
+- Fixed URL upload accepting Teredo IPv6 addresses (2001::/32) (GHSA-2gf7-wwrr-gx2r)

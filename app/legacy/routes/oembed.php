@@ -10,6 +10,8 @@
  */
 
 use Chevereto\Legacy\Classes\Image;
+use Chevereto\Legacy\Classes\ImageViewDenial;
+use Chevereto\Legacy\Classes\Login;
 use Chevereto\Legacy\Classes\Settings;
 use Chevereto\Legacy\Classes\User;
 use Chevereto\Legacy\G\Handler;
@@ -49,12 +51,18 @@ return function (Handler $handler) {
         set_status_header(404);
         exit();
     }
-    if (! $image['is_approved']) {
-        set_status_header(403);
-        exit();
-    }
-    if (in_array($image['album']['privacy'] ?? '', ['password', 'private', 'custom'])) {
-        set_status_header(401);
+    $denial = Image::getViewDenial(
+        $image,
+        (int) (Login::getUser()['id'] ?? 0),
+        (bool) $handler::cond('content_manager'),
+    );
+    if ($denial !== null) {
+        set_status_header(match ($denial) {
+            ImageViewDenial::Forbidden => 403,
+            ImageViewDenial::NotFound => 404,
+            ImageViewDenial::LoginRequired,
+            ImageViewDenial::PasswordRequired => 401,
+        });
         exit();
     }
     if (($image['user']['is_private'] ?? false) == 1) {
