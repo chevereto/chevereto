@@ -105,7 +105,16 @@
         "rector/rector": "^1.2"
     },
     "prefer-stable": true,
+    "extra": {
+        "aws/aws-sdk-php": [
+            "S3"
+        ]
+    },
     "scripts": {
+        "pre-autoload-dump": [
+            "Aws\\Script\\Composer\\Composer::removeUnusedServices",
+            "rm -rf vendor/lychee-org/php-exif/tests"
+        ],
         "phpstan": "vendor/bin/phpstan analyse --memory-limit=512M",
         "test": [
             "Composer\\Config::disableProcessTimeout",

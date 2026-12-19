@@ -1,0 +1,8 @@
+Chevereto 5.0.2 (2026-12-19)
+
+- Added CHEVERETO_RELEASE_CHANNEL env to set the update channel (default latest)
+- Reduced release package size by stripping unused dependencies
+- Fixed update check querying the 4.x channel bug
+- Fixed API sending null body on empty responses bug
+- Fixed Chevereto API not available on multi-tenant websites bug
+- Fixed image resize stretch bug

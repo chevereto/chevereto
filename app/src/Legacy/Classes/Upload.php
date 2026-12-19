@@ -304,6 +304,11 @@ class Upload
                     }
                 }
             }
+            // Orientation fix and Exif strip rewrite the file (dimensions, size)
+            $this->source_image_fileinfo = get_image_fileinfo(
+                $this->downstream,
+                $this->source_image_fileinfo['checksum']
+            );
         }
         /*
          * Set uploaded_file

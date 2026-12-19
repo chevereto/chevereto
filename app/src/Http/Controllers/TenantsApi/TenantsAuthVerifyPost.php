@@ -18,7 +18,7 @@ use Chevere\Http\Header;
 use Chevere\Http\Status;
 
 #[Response(
-    new Status(200),
+    new Status(204),
     new Header('Content-Type', 'application/json'),
 )]
 #[Description('Verify Tenants API authentication.')]

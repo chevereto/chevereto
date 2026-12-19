@@ -22,6 +22,7 @@ use function Chevereto\Legacy\G\get_regex_match;
 use function Chevereto\Legacy\G\is_integer;
 use function Chevereto\Legacy\G\is_url;
 use function Chevereto\Legacy\G\nullify_array;
+use function Chevereto\Legacy\releaseChannel;
 use function Chevereto\Legacy\strip_tags_content;
 use function Chevereto\Vars\env;
 
@@ -934,19 +935,22 @@ class Settings
     public static function getChevereto(): array
     {
         $api = 'https://chevereto.com/api/';
+        $channel = releaseChannel(env()['CHEVERETO_RELEASE_CHANNEL'] ?? '');
+        $channelPath = $channel ?? 'latest';
 
         return [
             'id' => '',
             'edition' => env()['CHEVERETO_EDITION'],
             'version' => APP_VERSION,
+            'channel' => $channel,
             'source' => [
                 'label' => 'chevereto.com',
                 'url' => 'https://chevereto.com/panel/downloads',
             ],
             'api' => [
-                'download' => $api . 'download',
+                'download' => $api . 'download/' . $channelPath,
                 'get' => [
-                    'info' => $api . 'get/info/4',
+                    'info' => $api . 'get/info/' . $channelPath,
                 ],
             ],
         ];

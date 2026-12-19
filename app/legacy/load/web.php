@@ -97,7 +97,8 @@ if ($isService) {
             break;
         }
     }
-} else {
+}
+if (! $isTenantsApiRouting) {
     foreach ($apiRouting as $route) {
         if (str_starts_with(server()['REQUEST_URI'] ?? '', $route)) {
             $isApiRouting = preg_match($apiRoutingLegacy, server()['REQUEST_URI'] ?? '') !== 1;

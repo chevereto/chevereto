@@ -182,18 +182,17 @@ class HttpDispatcher
             $isJsonResponse = $response->getHeaderLine('Content-Type') === 'application/json';
             $content = match (true) {
                 $content !== '' => $content,
-                $returnType->primitive() === TypeInterface::NULL => $isJsonResponse
-                    ? null
-                    : '',
+                $returnType->primitive() === TypeInterface::NULL => null,
                 $returnType->isScalar() => $routed->return(),
                 $returnType->primitive() !== TypeInterface::RESOURCE => $isJsonResponse
                     ? $routed->return()
                     : var_export($routed->return(), true),
                 default => $content,
             };
-            if ($isJsonResponse) {
+            if ($isJsonResponse && $content !== null) {
                 $content = json($content);
             }
+            $content ??= '';
         }
         $response = $response->withBody(
             $this->psr17Factory->createStream($content)

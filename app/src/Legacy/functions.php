@@ -1169,6 +1169,11 @@ function checkUpdates(): ?array
 {
     Variable::set('update_check_datetimegmt', datetimegmt());
     $CHEVERETO = Settings::getChevereto();
+    if ($CHEVERETO['channel'] === null) {
+        error_log('Invalid CHEVERETO_RELEASE_CHANNEL, update check skipped (use `latest` or a major version)');
+
+        return null;
+    }
     $update = fetch_url(
         $CHEVERETO['api']['get']['info'],
         options: [
@@ -1258,6 +1263,22 @@ function getCheveretoEnv(): array
     return array_filter(getenv(), function ($key) {
         return strpos($key, 'CHEVERETO_') === 0;
     }, ARRAY_FILTER_USE_KEY);
+}
+
+/**
+ * @return null|string Normalized release channel (`latest` or a major version), null if invalid
+ */
+function releaseChannel(string $channel): ?string
+{
+    $channel = strtolower(trim($channel));
+    if ($channel === '') {
+        return 'latest';
+    }
+    if ($channel === 'latest' || preg_match('/^[1-9]\d*$/', $channel) === 1) {
+        return $channel;
+    }
+
+    return null;
 }
 
 /**

@@ -662,6 +662,7 @@ $settings_updates = [
         'manual_admin_url' => '',
     ],
     '5.0.1' => null,
+    '5.0.2' => null,
 ];
 /**
  * The following settings are for enabling backwards compatibility
