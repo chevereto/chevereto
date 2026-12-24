@@ -752,8 +752,8 @@ $renderMenu = function () use ($sampleMenuItems): string {
             require_theme_file('snippets/user_items_editor');
         ?>
         <div class="header-content-right header--centering">
-            <?php require_theme_file('snippets/listing_slideshow'); ?>
             <?php require_theme_file('snippets/listing_tools_editor'); ?>
+            <?php require_theme_file('snippets/listing_settings'); ?>
         </div>
     </div>
     <p class="pp-hint">Real listing (latest 12 items) with selection tools, hover states, viewer and empty state. Switch tabs to see albums, tags and users.</p>

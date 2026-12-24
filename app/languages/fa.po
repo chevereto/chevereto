@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: VERSION\n"
-"POT-Creation-Date: 2026-12-15 14:17-0300\n"
+"POT-Creation-Date: 2026-12-24 10:37-0300\n"
 "PO-Revision-Date: 2023-05-22 15:49+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE TEAM <EMAIL@ADDRESS>\n"
@@ -39,76 +39,76 @@ msgstr "بدون محدودیت"
 msgid "used"
 msgstr "استفاده شده"
 
-#: app/legacy/install/installer.php:2805 app/legacy/routes/account.php:498
-#: app/legacy/routes/json.php:932 app/legacy/routes/settings.php:258
+#: app/legacy/install/installer.php:2811 app/legacy/routes/account.php:498
+#: app/legacy/routes/json.php:930 app/legacy/routes/settings.php:258
 #: app/legacy/routes/signup.php:93 app/legacy/routes/signup.php:102
 #: content/pages/default/contact.php:45
 msgid "Invalid email"
 msgstr "ایمیل نامعتبر است"
 
-#: app/legacy/install/installer.php:2808 app/legacy/routes/json.php:929
+#: app/legacy/install/installer.php:2814 app/legacy/routes/json.php:927
 #: app/legacy/routes/settings.php:252 app/legacy/routes/signup.php:96
 msgid "Invalid username"
 msgstr "نام کاربری نامعتبر است"
 
-#: app/legacy/install/installer.php:2811 app/legacy/routes/account.php:422
-#: app/legacy/routes/album.php:161 app/legacy/routes/json.php:935
+#: app/legacy/install/installer.php:2817 app/legacy/routes/account.php:422
+#: app/legacy/routes/album.php:161 app/legacy/routes/json.php:933
 #: app/legacy/routes/settings.php:366 app/legacy/routes/signup.php:99
 msgid "Invalid password"
 msgstr "رمز عبور نامعتبر است"
 
-#: app/legacy/load/web.php:180 app/legacy/load/web.php:340
+#: app/legacy/load/web.php:181 app/legacy/load/web.php:341
 msgid "You have been forbidden to use this website."
 msgstr "استفاده از این وب‌سایت برای شما ممنوع شده است."
 
-#: app/legacy/load/web.php:445 app/legacy/routes/moderate.php:32
+#: app/legacy/load/web.php:446 app/legacy/routes/moderate.php:32
 #: app/legacy/routes/moderate.php:68
 msgid "Moderate"
 msgstr "نظارت"
 
-#: app/legacy/load/web.php:675
+#: app/legacy/load/web.php:676
 #: content/legacy/themes/Peafowl/views/settings/homepage.php:22
 msgid "View all my images"
 msgstr "مشاهده همه تصاویر من"
 
-#: app/legacy/load/web.php:681
+#: app/legacy/load/web.php:682
 #: content/legacy/themes/Peafowl/views/settings/homepage.php:17
 msgid "Feel free to browse and discover all my shared images and albums."
 msgstr ""
 "با خیال راحت همه تصاویر و آلبوم‌های به‌اشتراک‌گذاشته‌شده من را مرور و کشف کنید."
 
-#: app/legacy/load/web.php:786 app/src/Legacy/Classes/Listing.php:1330
+#: app/legacy/load/web.php:787 app/src/Legacy/Classes/Listing.php:1330
 msgid "Recent"
 msgstr "اخیر"
 
-#: app/legacy/load/web.php:790 app/src/Legacy/Classes/Listing.php:1336
+#: app/legacy/load/web.php:791 app/src/Legacy/Classes/Listing.php:1336
 msgid "Trending"
 msgstr "پرطرفدار"
 
-#: app/legacy/load/web.php:794 app/src/Legacy/Classes/Listing.php:1374
+#: app/legacy/load/web.php:795 app/src/Legacy/Classes/Listing.php:1374
 msgid "Popular"
 msgstr "محبوب"
 
-#: app/legacy/load/web.php:800 app/legacy/routes/settings.php:582
+#: app/legacy/load/web.php:801 app/legacy/routes/settings.php:582
 #: app/legacy/routes/user.php:321
 msgid "Images"
 msgstr "تصاویر"
 
-#: app/legacy/load/web.php:804 app/src/Legacy/Classes/Listing.php:1436
+#: app/legacy/load/web.php:805 app/src/Legacy/Classes/Listing.php:1436
 msgid "Videos"
 msgstr "ویدیوها"
 
-#: app/legacy/load/web.php:808 app/src/Legacy/Classes/Listing.php:1414
+#: app/legacy/load/web.php:809 app/src/Legacy/Classes/Listing.php:1414
 msgid "Animated"
 msgstr "متحرک"
 
-#: app/legacy/load/web.php:812 app/legacy/routes/dashboard.php:191
+#: app/legacy/load/web.php:813 app/legacy/routes/dashboard.php:191
 #: app/src/Legacy/Classes/Listing.php:1446
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:330
 msgid "Tags"
 msgstr "برچسب‌ها"
 
-#: app/legacy/load/web.php:816 app/legacy/routes/dashboard.php:192
+#: app/legacy/load/web.php:817 app/legacy/routes/dashboard.php:192
 #: app/legacy/routes/settings.php:586 app/legacy/routes/user.php:146
 #: app/legacy/routes/user.php:148 app/legacy/routes/user.php:276
 #: app/legacy/routes/user.php:328 app/src/Legacy/Classes/AlbumService.php:374
@@ -122,10 +122,10 @@ msgstr "برچسب‌ها"
 msgid "Albums"
 msgstr "آلبوم‌ها"
 
-#: app/legacy/load/web.php:820 app/legacy/routes/dashboard.php:193
+#: app/legacy/load/web.php:821 app/legacy/routes/dashboard.php:193
 #: app/legacy/routes/dashboard.php:249 app/src/Legacy/Classes/Listing.php:1481
 #: app/src/Legacy/Classes/UserService.php:461
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4036
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4613
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:30
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:74
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:22
@@ -134,7 +134,7 @@ msgstr "آلبوم‌ها"
 msgid "Users"
 msgstr "کاربران"
 
-#: app/legacy/load/web.php:826 app/legacy/routes/following.php:59
+#: app/legacy/load/web.php:827 app/legacy/routes/following.php:59
 #: app/legacy/routes/user.php:171 app/legacy/routes/user.php:172
 #: content/legacy/themes/Peafowl/views/following.php:16
 #: content/legacy/themes/Peafowl/views/user.php:100
@@ -142,30 +142,31 @@ msgstr "کاربران"
 msgid "Following"
 msgstr "دنبال‌شونده‌ها"
 
-#: app/legacy/load/web.php:843 content/legacy/themes/Peafowl/header.php:187
+#: app/legacy/load/web.php:844 content/legacy/themes/Peafowl/header.php:187
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:51
 #: content/legacy/themes/Peafowl/views/dashboard/settings/file-uploads.php:341
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:123
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:135
 msgid "Random"
 msgstr "تصادفی"
 
-#: app/legacy/load/web.php:873
+#: app/legacy/load/web.php:874
 msgid "Plugin"
 msgstr "افزونه"
 
-#: app/legacy/load/web.php:890 app/legacy/routes/dashboard.php:480
+#: app/legacy/load/web.php:891 app/legacy/routes/dashboard.php:480
 #: app/legacy/routes/dashboard.php:523
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:169
 msgid "User manual"
 msgstr "راهنمای کاربر"
 
-#: app/legacy/load/web.php:896 app/legacy/routes/dashboard.php:484
+#: app/legacy/load/web.php:897 app/legacy/routes/dashboard.php:484
 #: app/legacy/routes/dashboard.php:527
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:175
 msgid "Admin manual"
 msgstr "راهنمای مدیر"
 
-#: app/legacy/load/web.php:967 app/legacy/routes/dashboard.php:995
+#: app/legacy/load/web.php:968 app/legacy/routes/dashboard.php:995
 #: app/legacy/routes/tag-autocomplete.php:22
 #: app/legacy/routes/user-albums.php:27
 #: content/legacy/themes/Peafowl/views/403.php:14
@@ -173,23 +174,23 @@ msgstr "راهنمای مدیر"
 msgid "Request denied"
 msgstr "درخواست رد شد"
 
-#: app/legacy/load/web.php:971
+#: app/legacy/load/web.php:972
 msgid "terms"
 msgstr "شرایط"
 
-#: app/legacy/load/web.php:972
+#: app/legacy/load/web.php:973
 msgid "privacy policy"
 msgstr "سیاست حریم خصوصی"
 
-#: app/legacy/load/web.php:970
+#: app/legacy/load/web.php:971
 msgid "I agree to the %terms_link and %privacy_link"
 msgstr "با %terms_link و %privacy_link موافقم"
 
-#: app/legacy/load/web.php:993 content/legacy/themes/Peafowl/views/404.php:14
+#: app/legacy/load/web.php:994 content/legacy/themes/Peafowl/views/404.php:14
 msgid "That page doesn't exist"
 msgstr "این صفحه وجود ندارد"
 
-#: app/legacy/load/web.php:999
+#: app/legacy/load/web.php:1000
 #, php-format
 msgid "Page %s"
 msgstr "صفحه %s"
@@ -282,7 +283,7 @@ msgid "Welcome to %s"
 msgstr "به %s خوش آمدید"
 
 #: app/legacy/routes/account.php:425 app/legacy/routes/settings.php:369
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7447
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8037
 #: content/legacy/themes/Peafowl/views/account/password-reset.php:37
 #: content/legacy/themes/Peafowl/views/settings/password.php:42
 #: content/legacy/themes/Peafowl/views/settings/password.php:43
@@ -290,7 +291,7 @@ msgstr "به %s خوش آمدید"
 msgid "Passwords don't match"
 msgstr "رمزهای عبور با هم مطابقت ندارند"
 
-#: app/legacy/routes/account.php:504 app/legacy/routes/json.php:948
+#: app/legacy/routes/account.php:504 app/legacy/routes/json.php:946
 #: app/legacy/routes/signup.php:157
 msgid "Email already being used"
 msgstr "این ایمیل قبلاً استفاده شده است."
@@ -311,7 +312,7 @@ msgstr "رمز عبور الزامی است"
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:267
 #: content/legacy/themes/Peafowl/snippets/embed_tpl.php:25
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:26
-#: content/legacy/themes/Peafowl/views/album.php:154
+#: content/legacy/themes/Peafowl/views/album.php:153
 #: content/legacy/themes/Peafowl/views/dashboard/settings/theme.php:122
 #: content/legacy/themes/Peafowl/views/plugin.php:50
 msgid "Embed codes"
@@ -337,13 +338,13 @@ msgid "%a album hosted in %w"
 msgstr "آلبوم %a میزبانی‌شده در %w"
 
 #: app/legacy/routes/album.php:393 app/src/Legacy/Classes/Listing.php:1213
-#: app/src/Legacy/Classes/Upload.php:421
+#: app/src/Legacy/Classes/Upload.php:426
 #: app/src/Legacy/Classes/UserService.php:187
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:326
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:404
 #: content/legacy/themes/Peafowl/snippets/form_image.php:18
 #: content/legacy/themes/Peafowl/snippets/form_image.php:53
-#: content/legacy/themes/Peafowl/views/image.php:396
+#: content/legacy/themes/Peafowl/views/image.php:393
 msgid "image"
 msgid_plural "images"
 msgstr[0] "تصویر"
@@ -377,6 +378,8 @@ msgstr "درون‌ریز انبوه"
 #: app/legacy/routes/dashboard.php:195 app/legacy/routes/settings.php:547
 #: content/legacy/themes/Peafowl/header.php:306
 #: content/legacy/themes/Peafowl/header.php:338
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:25
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:26
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:74
 #: content/legacy/themes/Peafowl/views/settings.php:26
 #: content/legacy/themes/Peafowl/views/settings.php:65
@@ -401,7 +404,7 @@ msgstr "اجرای %s"
 msgid "Website"
 msgstr "وب‌سایت"
 
-#: app/legacy/routes/dashboard.php:232 app/legacy/routes/json.php:850
+#: app/legacy/routes/dashboard.php:232 app/legacy/routes/json.php:848
 #: content/legacy/themes/Peafowl/header.php:128
 #: content/legacy/themes/Peafowl/views/dashboard/settings/content.php:14
 msgid "Content"
@@ -424,7 +427,7 @@ msgstr "معناشناسی"
 
 #: app/legacy/routes/dashboard.php:236
 #: content/legacy/themes/Peafowl/header.php:140
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3316
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3893
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:15
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:17
 msgid "Categories"
@@ -450,7 +453,7 @@ msgstr "زبان‌ها"
 #: app/legacy/routes/dashboard.php:240
 #: app/src/Legacy/Classes/UserService.php:516 app/src/Legacy/functions.php:442
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:14
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:58
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:57
 msgid "Email"
 msgstr "ایمیل"
 
@@ -785,6 +788,7 @@ msgid "Max. execution time"
 msgstr "حداکثر زمان اجرا"
 
 #: app/legacy/routes/dashboard.php:788
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:31
 #, php-format
 msgid "%d second"
 msgid_plural "%d seconds"
@@ -867,7 +871,7 @@ msgstr "همه"
 #: app/legacy/routes/dashboard.php:1058 app/legacy/routes/search.php:101
 #: app/legacy/routes/user.php:151 app/legacy/routes/user.php:152
 #: app/src/Legacy/Classes/Listing.php:1420
-#: app/src/Legacy/functions-render.php:1259
+#: app/src/Legacy/functions-render.php:1341
 #: content/legacy/themes/Peafowl/header.php:195
 #: content/legacy/themes/Peafowl/header.php:200
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:629
@@ -905,11 +909,11 @@ msgid "page"
 msgstr "صفحه"
 
 #: app/legacy/routes/dashboard.php:1154
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3304
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3445
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3881
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4022
 #: content/legacy/themes/Peafowl/views/404.php:22
-#: content/legacy/themes/Peafowl/views/album.php:216
-#: content/legacy/themes/Peafowl/views/user.php:239
+#: content/legacy/themes/Peafowl/views/album.php:215
+#: content/legacy/themes/Peafowl/views/user.php:238
 #, javascript-format, php-format
 msgid "The %s has been deleted."
 msgstr "%s حذف شد."
@@ -1244,7 +1248,7 @@ msgstr "نمی‌توان %m را به %r نگاشت کرد (تداخل نام �
 #: app/legacy/routes/dashboard.php:1819 app/legacy/routes/dashboard.php:1826
 #: app/legacy/routes/dashboard.php:1833 app/legacy/routes/dashboard.php:1848
 #: app/legacy/routes/dashboard.php:1860 app/legacy/routes/dashboard.php:1871
-#: app/src/Legacy/functions-render.php:1240
+#: app/src/Legacy/functions-render.php:1322
 #, php-format
 msgid "This is a paid feature (%s edition)"
 msgstr "این یک قابلیت پولی است (نسخه %s)"
@@ -1345,85 +1349,85 @@ msgstr "%s %i در دسته‌بندی %c"
 msgid "%s %i hosted in %w"
 msgstr "%s %i میزبانی‌شده در %w"
 
-#: app/legacy/routes/index.php:256
+#: app/legacy/routes/index.php:259
 msgid "Start uploading"
 msgstr "شروع آپلود"
 
-#: app/legacy/routes/json.php:146 app/src/Legacy/Classes/ImageService.php:1254
-#: app/src/Legacy/Classes/ImageService.php:1425
+#: app/legacy/routes/json.php:146 app/src/Legacy/Classes/ImageService.php:1119
+#: app/src/Legacy/Classes/ImageService.php:1290
 msgid "Duplicated upload"
 msgstr "آپلود تکراری"
 
-#: app/legacy/routes/json.php:269 app/legacy/routes/json.php:659
-#: app/legacy/routes/json.php:1031 app/legacy/routes/json.php:1219
-#: app/legacy/routes/json.php:1419
+#: app/legacy/routes/json.php:269 app/legacy/routes/json.php:657
+#: app/legacy/routes/json.php:1029 app/legacy/routes/json.php:1217
+#: app/legacy/routes/json.php:1417
 msgid "Login needed"
 msgstr "باید وارد شوید"
 
-#: app/legacy/routes/json.php:614
+#: app/legacy/routes/json.php:612
 msgid "Invalid content owner request"
 msgstr "درخواست مالک محتوا نامعتبر است"
 
-#: app/legacy/routes/json.php:850
+#: app/legacy/routes/json.php:848
 #, php-format
 msgid "%s edited"
 msgstr "%s ویرایش شد"
 
-#: app/legacy/routes/json.php:925
+#: app/legacy/routes/json.php:923
 msgid "Missing values"
 msgstr "مقادیر لازم وارد نشده‌اند"
 
-#: app/legacy/routes/json.php:938
+#: app/legacy/routes/json.php:936
 msgid "Invalid role"
 msgstr "نقش نامعتبر است"
 
-#: app/legacy/routes/json.php:943
+#: app/legacy/routes/json.php:941
 msgid "Username already being used"
 msgstr "این نام کاربری قبلاً استفاده شده است"
 
-#: app/legacy/routes/json.php:993
+#: app/legacy/routes/json.php:991
 msgid "IP address already banned"
 msgstr "آدرس IP از قبل مسدود شده است"
 
-#: app/legacy/routes/json.php:1441
+#: app/legacy/routes/json.php:1439
 #, php-format
 msgid "Add a password or another social connection before deleting %s"
 msgstr "پیش از حذف %s، یک رمز عبور یا اتصال اجتماعی دیگر اضافه کنید"
 
-#: app/legacy/routes/json.php:1453
+#: app/legacy/routes/json.php:1451
 #, php-format
 msgid "Add an email or another social connection before deleting %s"
 msgstr "پیش از حذف %s، یک ایمیل یا اتصال اجتماعی دیگر اضافه کنید"
 
-#: app/legacy/routes/json.php:1471
+#: app/legacy/routes/json.php:1469
 #, php-format
 msgid "%s has been disconnected."
 msgstr "اتصال %s قطع شد."
 
-#: app/legacy/routes/json.php:1626
+#: app/legacy/routes/json.php:1624
 msgid "%u liked your %t %c"
 msgstr "%u %t %c شما را لایک کرد"
 
-#: app/legacy/routes/json.php:1635
+#: app/legacy/routes/json.php:1633
 #, php-format
 msgid "%u is now following you"
 msgstr "%u اکنون شما را دنبال می‌کند"
 
-#: app/legacy/routes/json.php:1644
+#: app/legacy/routes/json.php:1642
 msgid "A private user"
 msgstr "یک کاربر خصوصی"
 
-#: app/legacy/routes/json.php:1791
+#: app/legacy/routes/json.php:1789
 msgid ""
 "Chevereto V%s license key detected. A Chevereto V%r license key is required."
 msgstr ""
 "کلید لایسنس Chevereto V%s شناسایی شد. کلید لایسنس Chevereto V%r لازم است."
 
-#: app/legacy/routes/json.php:1806
+#: app/legacy/routes/json.php:1804
 msgid "License key removed"
 msgstr "کلید لایسنس حذف شد"
 
-#: app/legacy/routes/json.php:1807
+#: app/legacy/routes/json.php:1805
 msgid "License key updated"
 msgstr "کلید لایسنس به‌روزرسانی شد"
 
@@ -1464,8 +1468,8 @@ msgstr "پروفایل"
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:177
 #: content/legacy/themes/Peafowl/snippets/form_sub_album.php:49
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:80
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:62
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:63
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:64
 #: content/legacy/themes/Peafowl/views/login.php:39
 #: content/legacy/themes/Peafowl/views/password-gate.php:22
 #: content/legacy/themes/Peafowl/views/settings/password.php:55
@@ -1546,8 +1550,8 @@ msgstr "تنظیمات %s"
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:117
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:75
 #: content/legacy/themes/Peafowl/views/dashboard/settings/tools.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:52
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:53
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:54
 #: content/legacy/themes/Peafowl/views/settings/account.php:77
 #: content/legacy/themes/Peafowl/views/settings/account.php:78
 #: content/legacy/themes/Peafowl/views/signup.php:52
@@ -1559,17 +1563,17 @@ msgstr "نام کاربری"
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:17
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:223
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:226
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:38
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:42
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:41
 #: content/legacy/themes/Peafowl/views/user.php:151
-#: content/legacy/themes/Peafowl/views/user.php:239
+#: content/legacy/themes/Peafowl/views/user.php:238
 msgid "user"
 msgid_plural "users"
 msgstr[0] "کاربر"
 
 #: app/legacy/routes/settings.php:572
 #: content/legacy/themes/Peafowl/views/category.php:29
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/tag.php:40
 #: content/legacy/themes/Peafowl/views/user.php:151
 #, php-format
@@ -1588,7 +1592,7 @@ msgstr "آیا واقعاً می‌خواهید این %s را حذف کنید؟
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:34
 #: content/legacy/themes/Peafowl/views/dashboard/settings/pages.php:258
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:69
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/tag.php:40
 #: content/legacy/themes/Peafowl/views/user.php:50
 #: content/legacy/themes/Peafowl/views/user.php:151
@@ -1618,7 +1622,7 @@ msgid "You must be at least %s years old to use this website."
 msgstr "برای استفاده از این وب‌سایت باید حداقل %s سال سن داشته باشید."
 
 #: app/legacy/routes/signup.php:254
-#: content/legacy/themes/Peafowl/views/index.php:94
+#: content/legacy/themes/Peafowl/views/index.php:93
 #: content/legacy/themes/Peafowl/views/signup.php:29
 #: content/legacy/themes/Peafowl/views/signup.php:83
 msgid "Create account"
@@ -1700,14 +1704,14 @@ msgstr "خطای کلاینت"
 #: content/legacy/themes/Peafowl/views/album.php:46
 #: content/legacy/themes/Peafowl/views/album.php:53
 #: content/legacy/themes/Peafowl/views/album.php:59
-#: content/legacy/themes/Peafowl/views/album.php:216
+#: content/legacy/themes/Peafowl/views/album.php:215
 #: content/legacy/themes/Peafowl/views/user.php:160
 msgid "album"
 msgid_plural "albums"
 msgstr[0] "آلبوم"
 
 #: app/src/Legacy/Classes/AlbumService.php:249
-#: app/src/Legacy/Classes/Upload.php:419
+#: app/src/Legacy/Classes/Upload.php:424
 msgid "Flooding detected. You can only upload %limit% %content% per %time%"
 msgstr ""
 "ارسال بیش از حد شناسایی شد. شما فقط می‌توانید %limit% %content% در هر %time% "
@@ -1722,7 +1726,7 @@ msgid "The %s %i can't be moved into one of its sub %t."
 msgstr "%s %i را نمی‌توان به یکی از زیر‌%t خودش منتقل کرد."
 
 #: app/src/Legacy/Classes/AlbumService.php:759
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6342
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6919
 msgid ""
 "Note: This content is private but anyone with the link will be able to see "
 "this."
@@ -1731,7 +1735,7 @@ msgstr ""
 "ببیند."
 
 #: app/src/Legacy/Classes/AlbumService.php:763
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6345
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6922
 msgid ""
 "Note: This content is password protected. Remember to pass the content "
 "password to share."
@@ -1740,7 +1744,7 @@ msgstr ""
 "رمز عبور محتوا را نیز ارسال کنید."
 
 #: app/src/Legacy/Classes/AlbumService.php:767
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6348
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6925
 msgid "Note: This content is private. Change privacy to \"public\" to share."
 msgstr ""
 "توجه: این محتوا خصوصی است. برای اشتراک‌گذاری، حریم خصوصی را به «عمومی» تغییر "
@@ -1765,72 +1769,72 @@ msgid "Me"
 msgstr "من"
 
 #: app/src/Legacy/Classes/AlbumService.php:807
-#: app/src/Legacy/Classes/ImageService.php:416
-#: app/src/Legacy/Classes/ImageService.php:2245
+#: app/src/Legacy/Classes/ImageService.php:388
+#: app/src/Legacy/Classes/ImageService.php:2110
 msgid "view"
 msgid_plural "views"
 msgstr[0] "نمایش"
 
-#: app/src/Legacy/Classes/ImageService.php:867
+#: app/src/Legacy/Classes/ImageService.php:732
 msgid "After %n %t"
 msgstr "پس از %n %t"
 
-#: app/src/Legacy/Classes/ImageService.php:868 app/src/Legacy/functions.php:145
+#: app/src/Legacy/Classes/ImageService.php:733 app/src/Legacy/functions.php:145
 #: app/src/Legacy/functions.php:159
 msgid "minute"
 msgid_plural "minutes"
 msgstr[0] "دقیقه"
 
-#: app/src/Legacy/Classes/ImageService.php:869 app/src/Legacy/functions.php:144
+#: app/src/Legacy/Classes/ImageService.php:734 app/src/Legacy/functions.php:144
 #: app/src/Legacy/functions.php:158
 msgid "hour"
 msgid_plural "hours"
 msgstr[0] "ساعت"
 
-#: app/src/Legacy/Classes/ImageService.php:870 app/src/Legacy/functions.php:143
+#: app/src/Legacy/Classes/ImageService.php:735 app/src/Legacy/functions.php:143
 #: app/src/Legacy/functions.php:157
 msgid "day"
 msgid_plural "days"
 msgstr[0] "روز"
 
-#: app/src/Legacy/Classes/ImageService.php:871 app/src/Legacy/functions.php:142
+#: app/src/Legacy/Classes/ImageService.php:736 app/src/Legacy/functions.php:142
 #: app/src/Legacy/functions.php:156
 msgid "week"
 msgid_plural "weeks"
 msgstr[0] "هفته"
 
-#: app/src/Legacy/Classes/ImageService.php:872 app/src/Legacy/functions.php:141
+#: app/src/Legacy/Classes/ImageService.php:737 app/src/Legacy/functions.php:141
 #: app/src/Legacy/functions.php:155
 msgid "month"
 msgid_plural "months"
 msgstr[0] "ماه"
 
-#: app/src/Legacy/Classes/ImageService.php:873 app/src/Legacy/functions.php:140
+#: app/src/Legacy/Classes/ImageService.php:738 app/src/Legacy/functions.php:140
 #: app/src/Legacy/functions.php:154
 msgid "year"
 msgid_plural "years"
 msgstr[0] "سال"
 
-#: app/src/Legacy/Classes/ImageService.php:875
+#: app/src/Legacy/Classes/ImageService.php:740
 msgid "Don't auto delete"
 msgstr "حذف خودکار نشود"
 
-#: app/src/Legacy/Classes/ImageService.php:921
+#: app/src/Legacy/Classes/ImageService.php:786
 #: app/src/Legacy/Classes/Page.php:152
 #, php-format
 msgid "Can't open %s for writing"
 msgstr "نمی‌توان %s را برای نوشتن باز کرد"
 
-#: app/src/Legacy/Classes/ImageService.php:1547
+#: app/src/Legacy/Classes/ImageService.php:1412
 msgid "No space left on storage"
 msgstr "فضای خالی در فضای ذخیره‌سازی باقی نمانده است"
 
-#: app/src/Legacy/Classes/ImageService.php:1721
+#: app/src/Legacy/Classes/ImageService.php:1586
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:242
 msgid "Private upload"
 msgstr "آپلود خصوصی"
 
-#: app/src/Legacy/Classes/ImageService.php:2246
+#: app/src/Legacy/Classes/ImageService.php:2111
 msgid "like"
 msgid_plural "likes"
 msgstr[0] "لایک"
@@ -1870,16 +1874,16 @@ msgid "People"
 msgstr "افراد"
 
 #: app/src/Legacy/Classes/Listing.php:1836
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:258
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:261
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:21
-#: content/legacy/themes/Peafowl/views/image.php:83
+#: content/legacy/themes/Peafowl/views/image.php:84
 msgid "Previous"
 msgstr "قبلی"
 
 #: app/src/Legacy/Classes/Listing.php:1844
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:257
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:260
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:23
-#: content/legacy/themes/Peafowl/views/image.php:88
+#: content/legacy/themes/Peafowl/views/image.php:89
 msgid "Next"
 msgstr "بعدی"
 
@@ -1904,14 +1908,14 @@ msgstr "مهمان"
 
 #: app/src/Legacy/Classes/UserService.php:433
 #: content/legacy/themes/Peafowl/header.php:329
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:49
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:48
 #: content/legacy/themes/Peafowl/views/settings/account.php:61
 msgid "Administrator"
 msgstr "مدیر"
 
 #: app/src/Legacy/Classes/UserService.php:437
 #: content/legacy/themes/Peafowl/header.php:329
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:48
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:47
 #: content/legacy/themes/Peafowl/views/settings/account.php:60
 msgid "Manager"
 msgstr "مدیر محتوا"
@@ -1928,26 +1932,26 @@ msgstr "%s قبلاً استفاده شده است"
 msgid "Powered by %s"
 msgstr "قدرت‌گرفته از %s"
 
-#: app/src/Legacy/functions-render.php:237
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:260
+#: app/src/Legacy/functions-render.php:239
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:263
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:12
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:46
 #: content/legacy/themes/Peafowl/tpl_list_item/item_share.php:1
 #: content/legacy/themes/Peafowl/views/album.php:56
-#: content/legacy/themes/Peafowl/views/image.php:135
+#: content/legacy/themes/Peafowl/views/image.php:136
 msgid "Share"
 msgstr "اشتراک‌گذاری"
 
-#: app/src/Legacy/functions-render.php:254
+#: app/src/Legacy/functions-render.php:256
 #, php-format
 msgid "view on %s"
 msgstr "مشاهده در %s"
 
-#: app/src/Legacy/functions-render.php:380
+#: app/src/Legacy/functions-render.php:382
 msgid "cookie policy"
 msgstr "سیاست کوکی"
 
-#: app/src/Legacy/functions-render.php:379
+#: app/src/Legacy/functions-render.php:381
 #, php-format
 msgid ""
 "We use our own and third party cookies to improve your browsing experience "
@@ -1958,22 +1962,154 @@ msgstr ""
 "می‌کنیم. ادامه استفاده از وب‌سایت ما به این معناست که این %cookie_policy_link "
 "را می‌پذیرید."
 
-#: app/src/Legacy/functions-render.php:381
+#: app/src/Legacy/functions-render.php:383
 msgid "I understand"
 msgstr "متوجه شدم"
 
-#: app/src/Legacy/functions-render.php:1263
+#: app/src/Legacy/functions-render.php:937
+msgid "Camera make"
+msgstr "سازنده دوربین"
+
+#: app/src/Legacy/functions-render.php:938
+msgid "Camera model"
+msgstr "مدل دوربین"
+
+#: app/src/Legacy/functions-render.php:939
+msgid "Exposure time"
+msgstr "زمان نوردهی"
+
+#: app/src/Legacy/functions-render.php:940
+msgid "Aperture"
+msgstr "دیافراگم"
+
+#: app/src/Legacy/functions-render.php:941
+msgid "ISO"
+msgstr "ISO"
+
+#: app/src/Legacy/functions-render.php:942
+msgid "Focal length"
+msgstr "فاصله کانونی"
+
+#: app/src/Legacy/functions-render.php:943
+msgid "Brightness value"
+msgstr "مقدار روشنایی"
+
+#: app/src/Legacy/functions-render.php:944
+msgid "Color space"
+msgstr "فضای رنگ"
+
+#: app/src/Legacy/functions-render.php:945
+msgid "Contrast"
+msgstr "کنتراست"
+
+#: app/src/Legacy/functions-render.php:946
+msgid "Date time digitized"
+msgstr "تاریخ و زمان دیجیتالی‌سازی"
+
+#: app/src/Legacy/functions-render.php:947
+msgid "Date time modified"
+msgstr "تاریخ و زمان ویرایش"
+
+#: app/src/Legacy/functions-render.php:948
+msgid "Date time original"
+msgstr "تاریخ و زمان اصلی"
+
+#: app/src/Legacy/functions-render.php:949
+msgid "Digital zoom ratio"
+msgstr "نسبت زوم دیجیتال"
+
+#: app/src/Legacy/functions-render.php:950
+msgid "Exif version"
+msgstr "نسخه Exif"
+
+#: app/src/Legacy/functions-render.php:951
+msgid "Exposure bias value"
+msgstr "مقدار بایاس نوردهی"
+
+#: app/src/Legacy/functions-render.php:952
+msgid "Exposure compensation"
+msgstr "جبران نوردهی"
+
+#: app/src/Legacy/functions-render.php:953
+msgid "Exposure mode"
+msgstr "حالت نوردهی"
+
+#: app/src/Legacy/functions-render.php:954
+msgid "Exposure program"
+msgstr "برنامه نوردهی"
+
+#: app/src/Legacy/functions-render.php:955
+msgid "Flash"
+msgstr "فلاش"
+
+#: app/src/Legacy/functions-render.php:956
+msgid "Gain control"
+msgstr "کنترل بهره"
+
+#: app/src/Legacy/functions-render.php:957
+msgid "Light source"
+msgstr "منبع نور"
+
+#: app/src/Legacy/functions-render.php:958
+msgid "Max aperture value"
+msgstr "حداکثر دیافراگم"
+
+#: app/src/Legacy/functions-render.php:959
+msgid "Metering mode"
+msgstr "حالت نورسنجی"
+
+#: app/src/Legacy/functions-render.php:960
+msgid "Orientation"
+msgstr "جهت"
+
+#: app/src/Legacy/functions-render.php:961
+msgid "Resolution unit"
+msgstr "واحد وضوح"
+
+#: app/src/Legacy/functions-render.php:962
+msgid "Saturation"
+msgstr "اشباع"
+
+#: app/src/Legacy/functions-render.php:963
+msgid "Scene capture type"
+msgstr "نوع ثبت صحنه"
+
+#: app/src/Legacy/functions-render.php:964
+msgid "Sensing method"
+msgstr "روش حسگری"
+
+#: app/src/Legacy/functions-render.php:965
+msgid "Sharpness"
+msgstr "تیزی"
+
+#: app/src/Legacy/functions-render.php:966
+msgid "Software"
+msgstr "نرم‌افزار"
+
+#: app/src/Legacy/functions-render.php:967
+msgid "White balance"
+msgstr "تراز سفیدی"
+
+#: app/src/Legacy/functions-render.php:968
+msgid "X resolution"
+msgstr "وضوح افقی"
+
+#: app/src/Legacy/functions-render.php:969
+msgid "Y resolution"
+msgstr "وضوح عمودی"
+
+#: app/src/Legacy/functions-render.php:1345
 #: content/legacy/themes/Peafowl/views/user.php:148
 msgid "Ban"
 msgstr "مسدود کردن"
 
-#: app/src/Legacy/functions-render.php:1264
+#: app/src/Legacy/functions-render.php:1346
 #: content/legacy/themes/Peafowl/views/settings/account.php:42
 #: content/legacy/themes/Peafowl/views/user.php:149
 msgid "Banned"
 msgstr "مسدود"
 
-#: app/src/Legacy/functions-render.php:1286
+#: app/src/Legacy/functions-render.php:1368
 msgid "IP Address"
 msgstr "آدرس IP"
 
@@ -2061,15 +2197,15 @@ msgstr "برای آپلود فایل‌ها باید %s را فعال کنید."
 msgid "You need to configure %s to upload website assets."
 msgstr "برای آپلود دارایی‌های وب‌سایت باید %s را پیکربندی کنید."
 
-#: app/src/Legacy/functions.php:2165
+#: app/src/Legacy/functions.php:2188
 msgid "operator"
 msgstr "اپراتور"
 
-#: app/src/Legacy/functions.php:2166
+#: app/src/Legacy/functions.php:2189
 msgid "owner"
 msgstr "مالک"
 
-#: app/src/Legacy/functions.php:2193
+#: app/src/Legacy/functions.php:2216
 msgid ""
 "This service is based on Chevereto %edition edition software licensed under "
 "the %license."
@@ -2077,7 +2213,7 @@ msgstr ""
 "این سرویس بر پایه نرم‌افزار Chevereto نسخه %edition است که تحت %license "
 "مجوزدهی شده است."
 
-#: app/src/Legacy/functions.php:2197
+#: app/src/Legacy/functions.php:2220
 msgid ""
 "This website is hosted in a service layer not provided by Chevereto "
 "Software, which hereby declare to do not have any control nor access to the "
@@ -2089,7 +2225,7 @@ msgstr ""
 "به لایه مدیریت این وب‌سایت ندارد و هیچ مسئولیتی در قبال این سرویس یا خساراتی "
 "که ممکن است این سرویس ایجاد کند، نخواهد داشت."
 
-#: app/src/Legacy/functions.php:2198
+#: app/src/Legacy/functions.php:2221
 #, php-format
 msgid ""
 "File uploads are stored and served from storage facilities provided and "
@@ -2098,7 +2234,7 @@ msgstr ""
 "فایل‌های آپلودشده در زیرساخت‌های ذخیره‌سازی‌ای که توسط %s این وب‌سایت ارائه و "
 "مدیریت می‌شوند، ذخیره و ارائه می‌شوند."
 
-#: app/src/Legacy/functions.php:2200
+#: app/src/Legacy/functions.php:2223
 msgid ""
 "This service operates using Chevereto %edition edition software licensed "
 "under the %license."
@@ -2106,7 +2242,7 @@ msgstr ""
 "این سرویس با استفاده از نرم‌افزار Chevereto نسخه %edition که تحت %license "
 "مجوزدهی شده است، فعالیت می‌کند."
 
-#: app/src/Legacy/functions.php:2206
+#: app/src/Legacy/functions.php:2229
 msgid ""
 "Use of this service must comply with (1) The %providerLink provider "
 "policies, and (2) The terms indicated at the %termsLink page for this "
@@ -2115,7 +2251,7 @@ msgstr ""
 "استفاده از این سرویس باید مطابق با (1) سیاست‌های ارائه‌دهنده %providerLink و "
 "(2) شرایط ذکرشده در صفحه %termsLink این نمونه باشد."
 
-#: app/src/Legacy/functions.php:2212
+#: app/src/Legacy/functions.php:2235
 #, php-format
 msgid ""
 "This website is hosted on a service layer provided by %s. Chevereto Software "
@@ -2126,7 +2262,7 @@ msgstr ""
 "Software مسئولیتی در قبال عملکرد این سرویس یا هرگونه خسارت ناشی از استفاده "
 "از آن ندارد."
 
-#: app/src/Legacy/functions.php:2215
+#: app/src/Legacy/functions.php:2238
 #, php-format
 msgid ""
 "File uploads are stored and served using external storage providers "
@@ -2135,12 +2271,12 @@ msgstr ""
 "فایل‌های آپلودشده با استفاده از ارائه‌دهندگان ذخیره‌سازی خارجی که توسط %s این "
 "وب‌سایت پیکربندی شده‌اند، ذخیره و ارائه می‌شوند."
 
-#: app/src/Legacy/functions.php:2217
+#: app/src/Legacy/functions.php:2240
 #, php-format
 msgid "%s only hosts the database and application service layer."
 msgstr "%s تنها میزبان پایگاه داده و لایه سرویس برنامه است."
 
-#: app/src/Legacy/functions.php:2219
+#: app/src/Legacy/functions.php:2242
 #, php-format
 msgid ""
 "Neither Chevereto Software nor %s has any control over, or access to, the "
@@ -2169,7 +2305,7 @@ msgid "Top %s"
 msgstr "%s برتر"
 
 #: content/legacy/themes/Peafowl/header.php:202
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:251
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:254
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:12
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:19
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:630
@@ -2195,7 +2331,7 @@ msgid "Notifications"
 msgstr "اعلان‌ها"
 
 #: content/legacy/themes/Peafowl/header.php:265
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7838
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8428
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:4986
 #: content/legacy/themes/Peafowl/views/settings/profile.php:19
 msgid "loading"
@@ -2229,24 +2365,24 @@ msgid "To stop showing system notices automatically, go to %go and enable %s."
 msgstr ""
 "برای توقف نمایش خودکار اطلاعیه‌های سیستم، به %go بروید و %s را فعال کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:249
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:252
 msgid "Create album"
 msgstr "ساخت آلبوم"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:250
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:253
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:65
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:15
-#: content/legacy/themes/Peafowl/views/image.php:120
+#: content/legacy/themes/Peafowl/views/image.php:121
 msgid "Approve"
 msgstr "تأیید"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:252
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:255
 #: content/legacy/themes/Peafowl/snippets/embed.php:48
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:81
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_admin_tools.php:8
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:18
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:24
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:27
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:25
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:28
 #: content/legacy/themes/Peafowl/views/album.php:59
 #: content/legacy/themes/Peafowl/views/category.php:29
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:45
@@ -2254,7 +2390,7 @@ msgstr "تأیید"
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:35
 #: content/legacy/themes/Peafowl/views/dashboard/settings/pages.php:258
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:71
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/settings/connections.php:45
 #: content/legacy/themes/Peafowl/views/settings/profile.php:25
 #: content/legacy/themes/Peafowl/views/tag.php:40
@@ -2262,58 +2398,58 @@ msgstr "تأیید"
 msgid "Delete"
 msgstr "حذف"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:253
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:256
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:313
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:12
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:12
 #: content/legacy/themes/Peafowl/views/album.php:45
 #: content/legacy/themes/Peafowl/views/category.php:28
-#: content/legacy/themes/Peafowl/views/image.php:118
+#: content/legacy/themes/Peafowl/views/image.php:119
 #: content/legacy/themes/Peafowl/views/tag.php:39
 msgid "Edit"
 msgstr "ویرایش"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:254
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:257
 msgid "Toggle flag"
 msgstr "تغییر وضعیت علامت‌گذاری"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:255
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:258
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:54
 #: content/legacy/themes/Peafowl/tpl_list_item/item_like.php:1
 #: content/legacy/themes/Peafowl/views/album.php:64
-#: content/legacy/themes/Peafowl/views/image.php:143
+#: content/legacy/themes/Peafowl/views/image.php:144
 msgid "Like"
 msgstr "لایک"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:256
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:259
 msgid "Move"
 msgstr "انتقال"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:259
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:262
 msgid "Toggle select"
 msgstr "تغییر وضعیت انتخاب"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:261
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:264
 msgid "Zoom"
 msgstr "بزرگ‌نمایی"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1683
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2260
 msgid "File too big."
 msgstr "فایل بیش از حد بزرگ است."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1697
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2274
 msgid "Invalid or unsupported file format."
 msgstr "قالب فایل نامعتبر است یا پشتیبانی نمی‌شود."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1716
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2293
 msgid "Some files couldn't be added"
 msgstr "برخی فایل‌ها اضافه نشدند"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2017
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2594
 msgid "Some files couldn't be loaded"
 msgstr "برخی فایل‌ها بارگذاری نشدند"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2149
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2726
 #: content/legacy/themes/Peafowl/views/album.php:111
 #: content/legacy/themes/Peafowl/views/user.php:115
 msgctxt "count"
@@ -2321,173 +2457,173 @@ msgid "file"
 msgid_plural "files"
 msgstr[0] "فایل"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2722
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3299
 #, javascript-format
 msgid "%s's Albums"
 msgstr "آلبوم‌های %s"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2895
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2936
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3007
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3157
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3472
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3513
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3584
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3734
 msgid "You must enter the album name."
 msgstr "باید نام آلبوم را وارد کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3092
-#: content/legacy/themes/Peafowl/views/image.php:262
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3669
+#: content/legacy/themes/Peafowl/views/image.php:263
 msgid "No description provided."
 msgstr "توضیحی ارائه نشده است."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3196
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3773
 msgid "private"
 msgstr "خصوصی"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3225
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3802
 msgid "Category URL key already being used."
 msgstr "کلید URL دسته‌بندی قبلاً استفاده شده است."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3304
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3881
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:197
 #: content/legacy/themes/Peafowl/snippets/form_category.php:19
 #: content/legacy/themes/Peafowl/snippets/form_category_edit.php:19
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:54
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:73
 #: content/legacy/themes/Peafowl/views/category.php:29
-#: content/legacy/themes/Peafowl/views/category.php:83
+#: content/legacy/themes/Peafowl/views/category.php:82
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:58
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:86
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:90
-#: content/legacy/themes/Peafowl/views/image.php:221
+#: content/legacy/themes/Peafowl/views/image.php:222
 msgid "category"
 msgstr "دسته‌بندی"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3359
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3936
 #, javascript-format
 msgid "Category %s added."
 msgstr "دسته‌بندی %s اضافه شد."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3445
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4022
 #: content/legacy/themes/Peafowl/snippets/form_tag_edit.php:15
 #: content/legacy/themes/Peafowl/views/tag.php:40
-#: content/legacy/themes/Peafowl/views/tag.php:94
+#: content/legacy/themes/Peafowl/views/tag.php:93
 msgid "tag"
 msgid_plural "tags"
 msgstr[0] "برچسب"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3469
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4046
 msgid "Invalid expiration date."
 msgstr "تاریخ انقضا نامعتبر است."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3484
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4061
 #, javascript-format
 msgid "IP %s already banned."
 msgstr "IP %s قبلاً مسدود شده است."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3541
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4118
 #, javascript-format
 msgid "IP %s banned."
 msgstr "IP %s مسدود شد."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3689
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4266
 msgid "Invalid storage capacity value. Make sure to use a valid format."
 msgstr ""
 "مقدار ظرفیت فضای ذخیره‌سازی نامعتبر است. مطمئن شوید از قالب معتبری استفاده "
 "می‌کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3830
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4407
 msgid "External storage"
 msgstr "فضای ذخیره‌سازی خارجی"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4346
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4923
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_admin_tools.php:13
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:26
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:29
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:35
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:30
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:36
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_public_tools.php:2
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:76
 msgid "Select"
 msgstr "انتخاب"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4354
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4931
 msgid "Unselect"
 msgstr "لغو انتخاب"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4667
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5244
 #, javascript-format
 msgid "Import ID %s removed"
 msgstr "درون‌ریزی با شناسه %s حذف شد"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5340
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5917
 msgid "Error deleting profile background image."
 msgstr "خطا در حذف تصویر پس‌زمینه پروفایل."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6700
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6729
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6974
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7006
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7105
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7277
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7306
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7564
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7596
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7695
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:3511
 msgid "Confirm"
 msgstr "تأیید"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6707
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6981
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7284
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7571
 msgid "The content has been approved."
 msgstr "محتوا تأیید شد."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6877
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7467
 msgid "Select existing album"
 msgstr "انتخاب آلبوم موجود"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7217
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7297
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7389
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7462
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7652
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7691
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7743
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7851
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7807
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7887
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7979
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8052
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8242
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8281
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8333
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8441
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:3797
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:4531
 msgid "An error occurred. Please try again later."
 msgstr "خطایی رخ داد. لطفاً بعداً دوباره تلاش کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7238
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7325
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7828
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7915
 msgid "Please select a valid image file type."
 msgstr "لطفاً یک نوع فایل تصویری معتبر انتخاب کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7246
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7334
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7836
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7924
 #, javascript-format
 msgid "Please select a picture of at most %s size."
 msgstr "لطفاً تصویری با حداکثر حجم %s انتخاب کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7478
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8068
 msgid "Upgrade"
 msgstr "ارتقا"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7483
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8253
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8073
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8848
 msgid "Instructions"
 msgstr "دستورالعمل‌ها"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7487
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8077
 #, javascript-format
 msgid "Chevereto v%s available"
 msgstr "Chevereto v%s در دسترس است"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7489
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8079
 msgid ""
 "There is a new Chevereto version available with the following release notes."
 msgstr "نسخه جدیدی از Chevereto با یادداشت‌های انتشار زیر در دسترس است."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7491
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8081
 #, javascript-format
 msgid "Check %s for a complete changelog since you last upgrade."
 msgstr "برای مشاهده فهرست کامل تغییرات از زمان آخرین ارتقا، %s را بررسی کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7497
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8087
 #: content/legacy/themes/Peafowl/views/dashboard.php:17
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:110
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:117
@@ -2497,22 +2633,22 @@ msgstr "برای مشاهده فهرست کامل تغییرات از زمان �
 msgid "documentation"
 msgstr "مستندات"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7497
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8087
 #, javascript-format
 msgid "Check the %s for alternative update methods."
 msgstr "برای روش‌های جایگزین به‌روزرسانی، %s را بررسی کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7518
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8108
 #, javascript-format
 msgid "This website is running latest %s version"
 msgstr "این وب‌سایت از آخرین نسخه %s استفاده می‌کند"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7543
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8133
 #, javascript-format
 msgid "Chevereto v%s installed"
 msgstr "Chevereto v%s نصب شد"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7545
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8135
 msgid ""
 "Usage of Chevereto Software must be in compliance with the software license "
 "terms known as \"The Chevereto License\"."
@@ -2520,29 +2656,29 @@ msgstr ""
 "استفاده از نرم‌افزار Chevereto باید مطابق با شرایط مجوز نرم‌افزار موسوم به "
 "\"The Chevereto License\" باشد."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7551
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8141
 msgid "License agreement"
 msgstr "توافق‌نامه لایسنس"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7561
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8151
 msgid "Please review the system requirements before proceeding"
 msgstr "لطفاً پیش از ادامه، نیازمندی‌های سیستم را بررسی کنید"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8242
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8837
 #: content/legacy/themes/Peafowl/views/dashboard/stats.php:41
 #, javascript-format, php-format
 msgid "Get a license at %s to unlock all features and support."
 msgstr "برای دسترسی به همه قابلیت‌ها و پشتیبانی، از %s لایسنس تهیه کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8243
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8838
 msgid "You can enter your license key in the dashboard panel."
 msgstr "می‌توانید کلید لایسنس خود را در پنل پیشخوان وارد کنید."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8247
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8842
 msgid "Enter license"
 msgstr "وارد کردن لایسنس"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8249
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8844
 msgid "You can upgrade by following the instructions in the documentation."
 msgstr "می‌توانید با دنبال کردن دستورالعمل‌های مستندات ارتقا دهید."
 
@@ -2834,7 +2970,7 @@ msgstr "وارد شوید"
 
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:140
 #: content/legacy/themes/Peafowl/views/album.php:111
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/user.php:115
 msgid "file"
 msgstr "فایل"
@@ -2885,8 +3021,8 @@ msgstr "چند برچسب را می‌توانید با کاما از هم جد�
 #: content/legacy/themes/Peafowl/snippets/form_move_existing_album.php:11
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:48
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:62
-#: content/legacy/themes/Peafowl/views/image.php:273
-#: content/legacy/themes/Peafowl/views/image.php:279
+#: content/legacy/themes/Peafowl/views/image.php:274
+#: content/legacy/themes/Peafowl/views/image.php:280
 #: content/legacy/themes/Peafowl/views/user.php:116
 msgid "Album"
 msgstr "آلبوم"
@@ -2972,12 +3108,12 @@ msgstr "محتوای آپلودشده پیش از امکان اشتراک‌گذ
 #: content/legacy/themes/Peafowl/snippets/embed_tpl.php:51
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:22
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:50
-#: content/legacy/themes/Peafowl/views/album.php:174
+#: content/legacy/themes/Peafowl/views/album.php:173
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:723
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:731
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:735
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:55
-#: content/legacy/themes/Peafowl/views/image.php:344
+#: content/legacy/themes/Peafowl/views/image.php:345
 #: content/legacy/themes/Peafowl/views/plugin.php:91
 #: content/legacy/themes/Peafowl/views/settings/api.php:48
 msgid "copy"
@@ -3000,12 +3136,12 @@ msgstr "آپلود"
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:321
 #: content/legacy/themes/Peafowl/snippets/modal_edit_album.php:11
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:25
-#: content/legacy/themes/Peafowl/views/category.php:83
+#: content/legacy/themes/Peafowl/views/category.php:82
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:58
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:50
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:88
-#: content/legacy/themes/Peafowl/views/image.php:396
-#: content/legacy/themes/Peafowl/views/tag.php:94
+#: content/legacy/themes/Peafowl/views/image.php:393
+#: content/legacy/themes/Peafowl/views/tag.php:93
 #, php-format
 msgid "Edit %s"
 msgstr "ویرایش %s"
@@ -3086,8 +3222,8 @@ msgstr "URL فایل‌ها را اینجا اضافه کنید"
 #: content/legacy/themes/Peafowl/snippets/modal_create_sub_album.php:10
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:38
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:14
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:38
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:42
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:41
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:86
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:90
 #: content/legacy/themes/Peafowl/views/user.php:160
@@ -3565,7 +3701,7 @@ msgstr ""
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:173
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:24
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:61
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:47
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:46
 #: content/legacy/themes/Peafowl/views/settings/account.php:59
 msgid "User"
 msgstr "کاربر"
@@ -3715,6 +3851,55 @@ msgstr "پخش"
 msgid "Pause"
 msgstr "مکث"
 
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:28
+msgid "Time"
+msgstr "زمان"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:36
+msgid "Direction"
+msgstr "جهت"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:38
+msgid "Forward"
+msgstr "رو به جلو"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:39
+msgid "Backward"
+msgstr "رو به عقب"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:40
+msgid "Shuffle"
+msgstr "درهم"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:44
+msgid "Transition"
+msgstr "جلوه انتقال"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:46
+msgid "Fade"
+msgstr "محو شدن"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:47
+msgid "Slide"
+msgstr "لغزش"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:48
+msgid "Parallax"
+msgstr "پارالاکس"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:49
+msgid "Soft wipe"
+msgstr "پاک‌شدن نرم"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:50
+msgid "Cube"
+msgstr "مکعب"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:52
+#: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
+msgid "None"
+msgstr "هیچ‌کدام"
+
 #: content/legacy/themes/Peafowl/snippets/tag_filter.php:23
 #, php-format
 msgid "Add %s to filter"
@@ -3805,21 +3990,29 @@ msgstr "توسط %u"
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:8
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:7
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:8
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:3
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:4
 #: content/legacy/themes/Peafowl/views/album.php:73
 #: content/legacy/themes/Peafowl/views/album.php:74
-#: content/legacy/themes/Peafowl/views/image.php:152
 #: content/legacy/themes/Peafowl/views/image.php:153
+#: content/legacy/themes/Peafowl/views/image.php:154
 msgid "Options"
 msgstr "گزینه‌ها"
 
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:24
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:23
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:8
+msgid "Start slideshow"
+msgstr "شروع نمایش اسلاید"
+
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:15
 #: content/legacy/themes/Peafowl/views/dashboard/settings/homepage.php:53
-#: content/legacy/themes/Peafowl/views/image.php:130
+#: content/legacy/themes/Peafowl/views/image.php:131
 msgid "Cover"
 msgstr "کاور"
 
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:15
-#: content/legacy/themes/Peafowl/views/image.php:130
+#: content/legacy/themes/Peafowl/views/image.php:131
 msgid "Set as cover"
 msgstr "تنظیم به عنوان کاور"
 
@@ -3984,7 +4177,7 @@ msgid "Enter your new password"
 msgstr "رمز عبور جدید خود را وارد کنید"
 
 #: content/legacy/themes/Peafowl/views/account/password-reset.php:41
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:64
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:63
 #: content/legacy/themes/Peafowl/views/settings/password.php:36
 #: content/legacy/themes/Peafowl/views/settings/password.php:56
 #: content/legacy/themes/Peafowl/views/signup.php:56
@@ -4052,12 +4245,12 @@ msgid "Do you really want to delete this %a and all of its %i?"
 msgstr "آیا واقعاً می‌خواهید این %a و همه %i آن را حذف کنید؟"
 
 #: content/legacy/themes/Peafowl/views/album.php:65
-#: content/legacy/themes/Peafowl/views/image.php:144
+#: content/legacy/themes/Peafowl/views/image.php:145
 msgid "You like this"
 msgstr "شما این را لایک کرده‌اید"
 
 #: content/legacy/themes/Peafowl/views/album.php:110
-#: content/legacy/themes/Peafowl/views/image.php:194
+#: content/legacy/themes/Peafowl/views/image.php:195
 msgid "This content is private"
 msgstr "این محتوا خصوصی است"
 
@@ -5143,7 +5336,7 @@ msgstr ""
 "تصاویر در صفحه اصلی. برای نمایش تصاویر پرطرفدار آن را خالی بگذارید."
 
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:23
-#: content/legacy/themes/Peafowl/views/image.php:235
+#: content/legacy/themes/Peafowl/views/image.php:236
 msgid "Expires"
 msgstr "انقضا"
 
@@ -5651,10 +5844,6 @@ msgstr "اگر می‌خواهید خطاها را اشکال‌زدایی کن�
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:110
 msgid "Debug level"
 msgstr "سطح اشکال‌زدایی"
-
-#: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
-msgid "None"
-msgstr "هیچ‌کدام"
 
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
 msgid "Error log"
@@ -6446,12 +6635,12 @@ msgstr "اخبار %s"
 msgid "%s edition"
 msgstr "نسخه %s"
 
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:45
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:44
 #: content/legacy/themes/Peafowl/views/settings/account.php:55
 msgid "Role"
 msgstr "نقش"
 
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:59
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:58
 #: content/legacy/themes/Peafowl/views/settings/account.php:91
 #: content/legacy/themes/Peafowl/views/signup.php:48
 #: content/pages/default/contact.php:109
@@ -6479,7 +6668,7 @@ msgid "Add"
 msgstr "افزودن"
 
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:109
-#: content/legacy/themes/Peafowl/views/image.php:292
+#: content/legacy/themes/Peafowl/views/image.php:293
 #: content/legacy/themes/Peafowl/views/settings.php:57
 msgid "Add IP ban"
 msgstr "افزودن مسدودسازی IP"
@@ -6493,27 +6682,27 @@ msgstr "افزودن %s"
 msgid "Return to pages"
 msgstr "بازگشت به صفحه‌ها"
 
-#: content/legacy/themes/Peafowl/views/image.php:46
-#: content/legacy/themes/Peafowl/views/image.php:50
+#: content/legacy/themes/Peafowl/views/image.php:47
+#: content/legacy/themes/Peafowl/views/image.php:51
 #, php-format
 msgid "Play %s"
 msgstr "پخش %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:54
+#: content/legacy/themes/Peafowl/views/image.php:55
 msgid "Load 360° view"
 msgstr "بارگذاری نمای 360°"
 
-#: content/legacy/themes/Peafowl/views/image.php:71
+#: content/legacy/themes/Peafowl/views/image.php:72
 msgid "Drag to resize"
 msgstr "برای تغییر اندازه بکشید"
 
-#: content/legacy/themes/Peafowl/views/image.php:83
-#: content/legacy/themes/Peafowl/views/image.php:88
+#: content/legacy/themes/Peafowl/views/image.php:84
+#: content/legacy/themes/Peafowl/views/image.php:89
 #, php-format
 msgid "%s image"
 msgstr "تصویر %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:120
+#: content/legacy/themes/Peafowl/views/image.php:121
 msgid ""
 "Do you really want to approve this image? The image will go public if you "
 "approve it."
@@ -6521,36 +6710,36 @@ msgstr ""
 "آیا واقعاً می‌خواهید این تصویر را تأیید کنید؟ در صورت تأیید، تصویر عمومی خواهد "
 "شد."
 
-#: content/legacy/themes/Peafowl/views/image.php:124
+#: content/legacy/themes/Peafowl/views/image.php:125
 msgid "Download"
 msgstr "دانلود"
 
-#: content/legacy/themes/Peafowl/views/image.php:221
+#: content/legacy/themes/Peafowl/views/image.php:222
 msgid "Added to %a under %s %t"
 msgstr "به %a در %t %s افزوده شد"
 
-#: content/legacy/themes/Peafowl/views/image.php:223
+#: content/legacy/themes/Peafowl/views/image.php:224
 #, php-format
 msgid "Added to %s"
 msgstr "به %s اضافه شد"
 
-#: content/legacy/themes/Peafowl/views/image.php:228
+#: content/legacy/themes/Peafowl/views/image.php:229
 #, php-format
 msgid "Uploaded to %s"
 msgstr "در %s آپلود شد"
 
-#: content/legacy/themes/Peafowl/views/image.php:230
+#: content/legacy/themes/Peafowl/views/image.php:231
 #, php-format
 msgid "Uploaded %s"
 msgstr "%s آپلود شد"
 
-#: content/legacy/themes/Peafowl/views/image.php:235
+#: content/legacy/themes/Peafowl/views/image.php:236
 #, php-format
 msgid "This content will be removed on %s"
 msgstr "این محتوا در %s حذف خواهد شد"
 
-#: content/legacy/themes/Peafowl/views/image.php:273
-#: content/legacy/themes/Peafowl/views/image.php:279
+#: content/legacy/themes/Peafowl/views/image.php:274
+#: content/legacy/themes/Peafowl/views/image.php:280
 #, php-format
 msgid "%s ID"
 msgstr "شناسه %s"
@@ -6567,11 +6756,11 @@ msgstr "برای شروع آپلود، فایل‌ها را در هر جای ص�
 msgid "Get direct links, Markdown, BBCode and HTML thumbnails."
 msgstr "پیوندهای مستقیم، Markdown، BBCode و تصاویر بندانگشتی HTML دریافت کنید."
 
-#: content/legacy/themes/Peafowl/views/index.php:92
+#: content/legacy/themes/Peafowl/views/index.php:91
 msgid "Sign up to unlock all the features"
 msgstr "برای دسترسی به همه امکانات ثبت‌نام کنید"
 
-#: content/legacy/themes/Peafowl/views/index.php:93
+#: content/legacy/themes/Peafowl/views/index.php:92
 msgid ""
 "Manage your content, create private albums, customize your profile and more."
 msgstr ""

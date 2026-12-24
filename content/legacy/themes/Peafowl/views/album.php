@@ -129,12 +129,12 @@ echo $tags(Handler::var('tags_display'), Handler::var('tags_active'));
                 }
             ?>
             <div class="header-content-right header--centering">
-                <?php require_theme_file("snippets/listing_slideshow"); ?>
                 <?php
                     if (Handler::cond('owner') || Handler::cond('content_manager')) {
                         require_theme_file("snippets/listing_tools_editor");
                     }
                 ?>
+                <?php require_theme_file('snippets/listing_settings'); ?>
             </div>
         </div>
     </div>

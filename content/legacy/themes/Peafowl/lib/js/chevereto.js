@@ -222,7 +222,10 @@ CHV.fn.listingViewer = {
         rootZero: ".viewer--zero",
         rootNavPrev: ".viewer--nav-prev",
         rootNavNext: ".viewer--nav-next",
-        src: ".viewer-src",
+        rootSwiping: ".viewer--swiping",
+        rootSwipeSettle: ".viewer--swipe-settle",
+        src: ".viewer-src:not(.viewer-src--peek)",
+        peek: ".viewer-content--peek",
         tools: ".viewer-tools",
         loader: ".viewer-loader",
         owner: ".viewer-owner",
@@ -262,20 +265,30 @@ CHV.fn.listingViewer = {
     },
     loading: null,
     idleTimer: 0,
+    transition: null,
+    swipe: null,
+    swipeDuration: 250,
     $item: null,
     show: function () {
+        var _this = this;
         var paramsHidden = PF.fn.parseQueryString(this.$item.closest(PF.obj.listing.selectors.content_listing_visible).data("params-hidden"));
         this.getEl("root")
             .removeClass(this.selectors.rootHide.substring(1))
             .addClass(this.selectors.rootShow.substring(1));
         $("body").addClass(this.selectors.bodyShown.substring(1));
-        var hammertime = new Hammer($(CHV.fn.listingViewer.selectors.root).get(0), {
-            direction: Hammer.DIRECTION_VERTICAL,
+        var hammertime = new Hammer.Manager(this.getEl("root").get(0), {
+            recognizers: [
+                [Hammer.Pan, { direction: Hammer.DIRECTION_HORIZONTAL, threshold: 10 }],
+            ],
         });
-        hammertime.on("swipeleft swiperight", function (e) {
-            // left -> next, right -> prev
-            var swipe = e.type.substring("swipe".length) == "left" ? "next" : "prev";
-            CHV.fn.listingViewer[swipe]();
+        hammertime.on("panstart", function (e) {
+            _this.swipeStart(e);
+        });
+        hammertime.on("panmove", function (e) {
+            _this.swipeMove(e);
+        });
+        hammertime.on("panend pancancel", function (e) {
+            _this.swipeEnd(e);
         });
         this.getEl("root")[
             (PF.fn.isDevice(["phone", "phablet"]) ?
@@ -300,7 +313,7 @@ CHV.fn.listingViewer = {
         }
         return this.object;
     },
-    placeholderSizing: function () {
+    placeholderSizing: function (eSrc) {
         if (!this.getEl("root").exists()) return;
         var vW = Math.max(
             document.documentElement.clientWidth,
@@ -311,7 +324,7 @@ CHV.fn.listingViewer = {
             window.innerHeight || 0
         );
         var vR = vW / vH;
-        var eSrc = this.getEl("src")[0];
+        eSrc = eSrc || this.getEl("src")[0];
         var eW = eSrc.getAttribute("width");
         var eH = eSrc.getAttribute("height");
         var eR = eW / eH;
@@ -319,7 +332,7 @@ CHV.fn.listingViewer = {
         eSrc.classList.remove("--width-auto", "--height-auto");
         eSrc.classList.add("--" + (c ? "height" : "width") + "-auto");
     },
-    filler: function (isOpened) {
+    filler: function (isOpened, deferLoad) {
         var _this = this;
         var $viewer = this.getEl("root");
         if (isOpened) {
@@ -356,7 +369,9 @@ CHV.fn.listingViewer = {
             $(this).attr("title", $(this).attr("title") + " ("+$this.keymap[$(this).attr("data-action")][0]+")");
         });
         this.placeholderSizing();
-        this.trickyLoad();
+        if (!deferLoad) {
+            this.trickyLoad();
+        }
     },
     zoom: function () {
         this.getEl("root").attr("data-cover", this.getEl("root").attr("data-cover") == "1" ? "0" : "1");
@@ -418,14 +433,49 @@ CHV.fn.listingViewer = {
             this.getEl("rootZero").remove();
             return;
         }
-        this.setItem($item);
-        this.insertEl();
-        this.filler();
-        this.show();
-        this.toggleIdle(false); // init idler
         var _this = this;
-        this.getEl("root").on("mousemove mouseout", function () {
-            _this.toggleIdle(false);
+        var render = function (deferLoad) {
+            _this.setItem($item);
+            _this.insertEl();
+            _this.filler(false, deferLoad);
+            _this.show();
+            _this.toggleIdle(false); // init idler
+            _this.getEl("root").on("mousemove mouseout", function () {
+                _this.toggleIdle(false);
+            });
+        };
+        if (!this.canTransition()) {
+            render(false);
+            return;
+        }
+        var $thumb = this.getTransitionThumb($item);
+        var src = null;
+        if ($thumb !== null) {
+            $thumb.css("view-transition-name", "viewer-media");
+            $item.addClass("--viewer-transition-item");
+        }
+        $("html").addClass("--viewer-transition");
+        var transition = document.startViewTransition(function () {
+            if ($thumb !== null) {
+                $thumb.css("view-transition-name", "");
+                $item.removeClass("--viewer-transition-item");
+            }
+            render(true);
+            if ($thumb !== null) {
+                src = _this.fitTransitionSrc();
+            }
+        });
+        this.transition = transition;
+        transition.finished.finally(function () {
+            if (_this.transition !== transition) {
+                return; // Superseded by close, which keeps src fitted for its snapshot
+            }
+            _this.transition = null;
+            $("html").removeClass("--viewer-transition --viewer-transition-close --viewer-transition-video");
+            _this.unfitTransitionSrc(src);
+            if (_this.getItem() === $item && _this.getEl("root").exists()) {
+                _this.trickyLoad();
+            }
         });
     },
     setItem: function ($item) {
@@ -435,39 +485,344 @@ CHV.fn.listingViewer = {
         if (this.object.file.url == this.object.display.url) {
             return;
         }
-        var srcHtml = this.getEl("src").parent().html();
-        var $src = $(srcHtml).attr("src", this.object.file.url);
-        $src.insertBefore(this.getEl("src"));
-        var mediaTarget = $src.eq(0);
-        var isVideo = mediaTarget.attr("data-media") == "video";
-        if(isVideo) {
-            mediaTarget.replaceWith(
-                '<video draggable="false" class="viewer-src no-select animate" autoplay controls loop playsinline src="'+this.object.file.url+'" poster="'+this.object.display.url+'"></video>'
-            );
-            $src.next().css("opacity", 0);
-            setTimeout(function() {
-                $src.next().remove();
-            }, 200);
-        } else {
-            mediaTarget.attr("src", this.object.file.url);
+        var $display = this.getEl("src").first();
+        if ($display.attr("data-media") != "video") {
+            // Swap in the original once decoded, a cached big original
+            // inserted right away holds the frame until its decode ends
+            var img = new Image();
+            img.src = this.object.file.url;
+            img.decode().then(function () {
+                if (!$.contains(document, $display.get(0))) {
+                    return; // Browsed away
+                }
+                $display.clone().attr("src", img.src).insertBefore($display);
+                $display.remove();
+            }, function () {});
+            return;
         }
-        $src.imagesLoaded(function () {
-            if(!isVideo) {
-                $src.next().remove();
+        var srcHtml = $display.parent().html();
+        var $src = $(srcHtml).attr("src", this.object.file.url);
+        $src.insertBefore($display);
+        var mediaTarget = $src.eq(0);
+        var $video = $('<video draggable="false" class="viewer-src no-select animate" autoplay controls loop playsinline src="'+this.object.file.url+'" poster="'+this.object.display.url+'"></video>');
+        mediaTarget.replaceWith($video);
+        var $poster = $src.next();
+        // Poster img stays on top until the video has a frame, then fades out
+        // (also on error or when it takes too long, it must not hide the player)
+        var revealTimer;
+        var reveal = function () {
+            clearTimeout(revealTimer);
+            $video.off("loadeddata error", reveal);
+            $poster.css("opacity", 0);
+            setTimeout(function() {
+                $poster.remove();
+            }, 200);
+        };
+        if ($video.get(0).readyState >= 2) {
+            reveal();
+        } else {
+            $video.on("loadeddata error", reveal);
+            revealTimer = setTimeout(reveal, 1000);
+        }
+    },
+    getStickyOffset: function () {
+        var offset = 0;
+        $(".top-bar, .follow-scroll").filter(":visible").each(function () {
+            var position = $(this).css("position");
+            if (position !== "sticky" && position !== "fixed") {
+                return;
+            }
+            var top = parseFloat($(this).css("top")) || 0;
+            offset = Math.max(offset, top + $(this).outerHeight());
+        });
+        return offset;
+    },
+    isInViewport: function ($item, stickyOffset) {
+        var rect = $item[0].getBoundingClientRect();
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+        if (rect.top < stickyOffset) {
+            return false;
+        }
+        if (rect.height > viewportHeight - stickyOffset) {
+            return rect.top < viewportHeight;
+        }
+        return rect.bottom <= viewportHeight;
+    },
+    canTransition: function () {
+        return typeof document.startViewTransition === "function"
+            && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    },
+    getTransitionThumb: function ($item) {
+        if ($item === null) {
+            return null;
+        }
+        var $thumb = $item.find(".image-container").first();
+        return $thumb.exists() ? $thumb : null;
+    },
+    fitTransitionSrc: function (el, object) {
+        el = el || this.getEl("src").last().get(0);
+        object = object || this.object;
+        if (!el || (el.tagName !== "IMG" && el.tagName !== "VIDEO")) {
+            return null;
+        }
+        var isVideo = el.tagName === "VIDEO";
+        el.style.transition = "none";
+        var w = isVideo ? el.videoWidth : (parseFloat(el.getAttribute("width")) || el.naturalWidth);
+        var h = isVideo ? el.videoHeight : (parseFloat(el.getAttribute("height")) || el.naturalHeight);
+        w = w || parseFloat(object.width);
+        h = h || parseFloat(object.height);
+        var rect = el.getBoundingClientRect();
+        var style = window.getComputedStyle(el);
+        var padTop = parseFloat(style.paddingTop) || 0;
+        var padBottom = parseFloat(style.paddingBottom) || 0;
+        var padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+        var boxW = rect.width - padX;
+        var boxH = rect.height - padTop - padBottom;
+        if (padTop || padBottom || padX) {
+            // Snapshot only the media, keeping it where the padded box renders it
+            el.style.padding = "0";
+            el.style.marginTop = (padTop - padBottom) / 2 + "px";
+        }
+        if (w && h && boxW > 0 && boxH > 0) {
+            var scale = Math.min(boxW / w, boxH / h);
+            el.style.width = w * scale + "px";
+            el.style.height = h * scale + "px";
+        }
+        if (isVideo && el.hasAttribute("controls")) {
+            el.removeAttribute("controls");
+            el.setAttribute("data-transition-controls", "1");
+        }
+        el.style.viewTransitionName = "viewer-media";
+        return el;
+    },
+    unfitTransitionSrc: function (el) {
+        if (el === null) {
+            return;
+        }
+        if (el.hasAttribute("data-transition-controls")) {
+            el.removeAttribute("data-transition-controls");
+            el.setAttribute("controls", "");
+        }
+        el.style.width = "";
+        el.style.height = "";
+        el.style.padding = "";
+        el.style.marginTop = "";
+        el.style.viewTransitionName = "";
+        el.offsetWidth; // flush the reset before transitions return
+        el.style.transition = "";
+    },
+    canSwipeCommit: function (direction) {
+        if (this.getItem()[direction]().exists()) {
+            return true;
+        }
+        return !!$(
+            "[data-pagination=" + direction + "]",
+            PF.obj.listing.selectors.content_listing_pagination + ":visible"
+        ).attr("href");
+    },
+    getSwipePeek: function (direction) {
+        var $item = this.getItem()[direction]();
+        if (!$item.exists() || !$item.attr("data-object")) {
+            return null;
+        }
+        var object;
+        try {
+            object = JSON.parse(decodeURIComponent($item.attr("data-object")));
+        } catch (e) {
+            return null;
+        }
+        if (!object.display || !object.display.url) {
+            return null;
+        }
+        var $src = $('<img draggable="false" class="viewer-src viewer-src--peek no-select" alt="">').attr({
+            src: object.display.url,
+            width: object.width,
+            height: object.height,
+            "data-media": object.type,
+        });
+        this.placeholderSizing($src.get(0));
+        return $('<div class="viewer-content viewer-content--peek no-select" aria-hidden="true"></div>').append($src);
+    },
+    swipeStart: function (e) {
+        if (this.swipe !== null && this.swipe.commit) {
+            // Chained swipe: land the pending one now
+            this.browse(this.swipe.commit);
+        }
+        this.swipeReset();
+        if (e.pointerType === "mouse"
+            || this.transition !== null
+            || (window.visualViewport && window.visualViewport.scale > 1.01)
+            || $(e.target).closest(".viewer-tools, .viewer-top, .viewer-foot, .list-item-image-tools, #image-viewer-360").exists()
+        ) {
+            return;
+        }
+        var $content = this.getEl("content").not(this.selectors.peek).first();
+        var startY = e.center.y - e.deltaY;
+        if ($content.find("video[controls]").exists() && startY > window.innerHeight - 80) {
+            return; // Video controls bar
+        }
+        var _this = this;
+        var width = this.getEl("root").width();
+        var swipe = {
+            width: width,
+            offset: 0,
+            commit: null,
+            timer: 0,
+            $content: $content,
+            peeks: {},
+        };
+        $.each({ prev: -1, next: 1 }, function (direction, side) {
+            var $peek = _this.getSwipePeek(direction);
+            if ($peek !== null) {
+                $peek
+                    .css("transform", "translateX(" + side * width + "px)")
+                    .insertAfter($content);
+                swipe.peeks[direction] = $peek;
             }
         });
+        this.swipe = swipe;
+        this.getEl("root").addClass(this.selectors.rootSwiping.substring(1));
+        this.swipeMove(e);
     },
-    close: function () {
+    swipeMove: function (e) {
+        var swipe = this.swipe;
+        if (swipe === null || swipe.timer) {
+            return;
+        }
+        var direction = e.deltaX < 0 ? "next" : "prev";
+        // Rubber band where there is nothing to reveal
+        swipe.offset = direction in swipe.peeks ? e.deltaX : e.deltaX * 0.3;
+        this.swipeRender(swipe.offset);
+    },
+    swipeRender: function (offset) {
+        var swipe = this.swipe;
+        swipe.$content.css("transform", "translateX(" + offset + "px)");
+        $.each(swipe.peeks, function (direction, $peek) {
+            var side = direction === "next" ? 1 : -1;
+            $peek.css("transform", "translateX(" + (side * swipe.width + offset) + "px)");
+        });
+    },
+    swipeEnd: function (e) {
+        var swipe = this.swipe;
+        if (swipe === null || swipe.timer) {
+            return;
+        }
         var _this = this;
+        var direction = swipe.offset < 0 ? "next" : "prev";
+        var velocity = e.velocityX;
+        var flick = Math.abs(velocity) > 0.3 && (velocity < 0) === (direction === "next");
+        var commit = e.type === "panend"
+            && swipe.offset !== 0
+            && this.canSwipeCommit(direction)
+            && (Math.abs(swipe.offset) > swipe.width * 0.25 || flick);
+        var duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? 0
+            : this.swipeDuration;
+        if (commit && !(direction in swipe.peeks)) {
+            // Edge with pagination: browse navigates to the other page
+            this.browse(direction);
+            return;
+        }
+        if (duration === 0) {
+            if (commit) {
+                this.browse(direction);
+            } else {
+                this.swipeReset();
+            }
+            return;
+        }
+        this.getEl("root").addClass(this.selectors.rootSwipeSettle.substring(1));
+        if (commit) {
+            swipe.commit = direction;
+            this.swipeRender((direction === "next" ? -1 : 1) * swipe.width);
+        } else {
+            this.swipeRender(0);
+        }
+        swipe.timer = setTimeout(function () {
+            if (_this.swipe !== swipe) {
+                return;
+            }
+            if (commit) {
+                _this.browse(direction);
+            } else {
+                _this.swipeReset();
+            }
+        }, duration);
+    },
+    swipeReset: function () {
+        var swipe = this.swipe;
+        if (swipe === null) {
+            return;
+        }
+        this.swipe = null;
+        clearTimeout(swipe.timer);
+        $.each(swipe.peeks, function (direction, $peek) {
+            $peek.remove();
+        });
+        swipe.$content.css("transform", "");
+        this.getEl("root").removeClass(
+            this.selectors.rootSwiping.substring(1) + " " + this.selectors.rootSwipeSettle.substring(1)
+        );
+    },
+    scrollToItem: function ($item) {
+        if ($item === null || !$item.exists()) {
+            return;
+        }
+        var stickyOffset = this.getStickyOffset();
+        if (!this.isInViewport($item, stickyOffset)) {
+            $(window).scrollTop($item.offset().top - stickyOffset);
+        }
+    },
+    // Zooms the media (el) out to its listing item, remove must take the covering layer away
+    zoomOut: function ($item, el, object, remove) {
+        var _this = this;
+        var $thumb = this.getTransitionThumb($item);
+        var src = $thumb !== null ? this.fitTransitionSrc(el, object) : null;
+        $("html")
+            .attr("data-scroll-lock", "1")
+            .addClass("--viewer-transition --viewer-transition-close")
+            .toggleClass("--viewer-transition-video", $item.attr("data-media") === "video");
+        var transition = document.startViewTransition(function () {
+            remove();
+            _this.scrollToItem($item);
+            if (src !== null) {
+                $thumb.css("view-transition-name", "viewer-media");
+                $item.addClass("--viewer-transition-item");
+            }
+        });
+        this.transition = transition;
+        transition.finished.finally(function () {
+            if (_this.transition === transition) {
+                _this.transition = null;
+                $("html").removeClass("--viewer-transition --viewer-transition-close --viewer-transition-video");
+            }
+            if ($thumb !== null) {
+                $thumb.css("view-transition-name", "");
+                $item.removeClass("--viewer-transition-item");
+            }
+            $("html").removeAttr("data-scroll-lock");
+        });
+    },
+    close: function (instant) {
+        var _this = this;
+        this.swipeReset();
+        var $item = this.getItem();
+        var bodyShownClass = this.selectors.bodyShown.substring(1);
+        $("html").attr("data-scroll-lock", "1");
+        if ($item !== null && !instant && this.canTransition()) {
+            this.zoomOut($item, null, null, function () {
+                _this.remove();
+                $("body").removeClass(bodyShownClass);
+                _this.toggleIdle(false, false);
+            });
+            return;
+        }
         $(this.selectors.root)
             .removeClass(this.selectors.rootShow.substring(1))
             .addClass(this.selectors.rootHide.substring(1));
-        $("body").removeClass(this.selectors.bodyShown.substring(1));
+        $("body").removeClass(bodyShownClass);
         this.toggleIdle(false, false);
-        if (this.getItem() !== null) {
-            $(window).scrollTop(this.getItem().offset().top);
-        }
-        $("html").attr("data-scroll-lock", "1");
+        this.scrollToItem($item);
         setTimeout(function () {
             _this.remove();
         }, 250);
@@ -476,6 +831,7 @@ CHV.fn.listingViewer = {
         }, 300);
     },
     browse: function (direction) {
+        this.swipeReset();
         var $item = this.getItem()[direction]();
         if (!$item.exists()) {
             var $pagination = $(
@@ -528,7 +884,19 @@ CHV.fn.slideshow = {
     hammer: null,
     paused: false,
     muted: true,
+    closing: false,
+    // Viewport size before going fullscreen
+    windowed: null,
     storageKey: "slideshowMuted",
+    settingsKey: "slideshowSettings",
+    transition: "slide",
+    // Transition in use, differs from the setting when it is random
+    effect: "",
+    effects: [],
+    // Automatic playback only, manual navigation always follows the listing order
+    direction: "forward",
+    seen: [],
+    $shuffled: null,
     positions: {},
     timer: 0,
     idleTimer: 0,
@@ -551,13 +919,7 @@ CHV.fn.slideshow = {
             return null;
         }
     },
-    getSrc: function (object) {
-        var maxSize = CHV.obj.config.image.load_max_filesize.getBytes();
-        return object.file && object.file.url && object.file.size <= maxSize
-            ? object.file.url
-            : object.display.url;
-    },
-    start: function ($listing, direction) {
+    start: function ($listing, direction, $item) {
         if (this.isShown()) {
             return;
         }
@@ -567,15 +929,28 @@ CHV.fn.slideshow = {
             return;
         }
         this.$root = $($(this.selectors.template).html()).appendTo("body");
-        this.$root.css("--slideshow-interval", this.interval + "ms");
         this.paused = false;
+        this.closing = false;
+        this.windowed = null;
         this.waits = 0;
+        this.seen = [];
+        this.$shuffled = null;
         this.restoreMuted();
+        this.restoreSettings();
         $("html").addClass("--slideshow-shown");
         this.bind();
         this.requestFullscreen();
         this.wake();
-        this.show(direction === "prev" ? $items.last() : $items.first());
+        direction = direction || this.getAutoDirection();
+        if ($item) {
+            this.show($item, "next");
+        } else if (direction === "prev") {
+            this.show($items.last(), "prev");
+        } else if (direction === "shuffle") {
+            this.show(this.pickShuffled(), "next");
+        } else {
+            this.show($items.first(), "next");
+        }
     },
     bind: function () {
         var _this = this;
@@ -591,8 +966,36 @@ CHV.fn.slideshow = {
         this.$root.on("mousemove touchstart", function () {
             _this.wake();
         });
+        this.$root.on("change", "[data-slideshow-setting]", function () {
+            var value = $(this).val();
+            switch ($(this).attr("data-slideshow-setting")) {
+                case "interval":
+                    _this.applyInterval(parseInt(value, 10));
+                    break;
+                case "direction":
+                    _this.direction = value;
+                    _this.preload();
+                    break;
+                case "transition":
+                    _this.setTransition(value);
+                    break;
+            }
+            _this.saveSettings();
+        });
+        // Settings stop pointerdown below, so any pointerdown here is outside of it
+        this.$root.on("pointerdown", function () {
+            if (_this.$root.hasClass("--settings")) {
+                _this.toggleSettings(false);
+            }
+        });
+        // Keep settings interactions away from Hammer swipe detection
+        this.$root.find(".slideshow-settings").on("pointerdown touchstart mousedown", function (e) {
+            e.stopPropagation();
+        });
         $(document).on("keydown.slideshow", function (e) {
-            if ($(e.target).is(":input") || e.ctrlKey || e.metaKey || e.altKey) {
+            var isSettingsEscape = e.originalEvent.code === "Escape"
+                && $(e.target).closest(".slideshow-settings").exists();
+            if (($(e.target).is(":input") && !isSettingsEscape) || e.ctrlKey || e.metaKey || e.altKey) {
                 return;
             }
             var keys = {
@@ -600,7 +1003,13 @@ CHV.fn.slideshow = {
                 ArrowRight: function () { _this.go("next", false); },
                 Space: function () { _this.toggle(); },
                 KeyM: function () { _this.toggleMute(); },
-                Escape: function () { _this.close(); },
+                Escape: function () {
+                    if (_this.$root.hasClass("--settings")) {
+                        _this.toggleSettings(false);
+                    } else {
+                        _this.close();
+                    }
+                },
             };
             var code = e.originalEvent.code;
             if (!(code in keys)) {
@@ -649,6 +1058,95 @@ CHV.fn.slideshow = {
             stored = localStorage.getItem(this.storageKey);
         } catch (e) {}
         this.setMuted(stored !== "0");
+    },
+    restoreSettings: function () {
+        var stored = null;
+        try {
+            stored = JSON.parse(localStorage.getItem(this.settingsKey));
+        } catch (e) {}
+        var $selects = this.$root.find("[data-slideshow-setting]");
+        if (stored !== null && typeof stored === "object") {
+            // Values not offered as options keep the markup default
+            $selects.each(function () {
+                var value = stored[$(this).attr("data-slideshow-setting")];
+                var isOption = $(this).find("option").filter(function () {
+                    return this.value === value;
+                }).exists();
+                if (isOption) {
+                    $(this).val(value);
+                }
+            });
+        }
+        this.interval = parseInt($selects.filter("[data-slideshow-setting=interval]").val(), 10);
+        this.$root.get(0).style.setProperty("--slideshow-interval", this.interval + "ms");
+        this.direction = $selects.filter("[data-slideshow-setting=direction]").val();
+        this.setTransition($selects.filter("[data-slideshow-setting=transition]").val());
+    },
+    saveSettings: function () {
+        var settings = {};
+        this.$root.find("[data-slideshow-setting]").each(function () {
+            settings[$(this).attr("data-slideshow-setting")] = $(this).val();
+        });
+        try {
+            localStorage.setItem(this.settingsKey, JSON.stringify(settings));
+        } catch (e) {}
+    },
+    applyInterval: function (interval) {
+        var elapsed = this.interval - this.remaining
+            + (this.startedAt ? Date.now() - this.startedAt : 0);
+        this.interval = interval;
+        this.$root.get(0).style.setProperty("--slideshow-interval", interval + "ms");
+        // Loading (timer may be polling load-more) and videos keep their own flow
+        if (this.$root.is(".--loading, .--video")) {
+            this.remaining = interval;
+            return;
+        }
+        this.stopTimer();
+        this.remaining = Math.max(0, interval - elapsed);
+        this.runProgress();
+        if (!this.paused) {
+            this.schedule(this.remaining);
+        }
+    },
+    setTransition: function (transition) {
+        this.transition = transition;
+        if (transition === "random") {
+            // Picked on each show
+            this.effects = [];
+            return;
+        }
+        this.setEffect(transition);
+    },
+    setEffect: function (effect) {
+        this.effect = effect;
+        this.$root
+            .removeClass("--transition-fade --transition-slide --transition-parallax --transition-soft-wipe --transition-cube --transition-none")
+            .addClass("--transition-" + effect);
+    },
+    // Uses every transition once per round, never the same twice in a row
+    pickEffect: function () {
+        var _this = this;
+        if (!this.effects.length) {
+            this.effects = this.$root.find("[data-slideshow-setting=transition] option").map(function () {
+                return this.value;
+            }).get().filter(function (value) {
+                return value !== "random" && value !== "none";
+            });
+        }
+        var candidates = this.effects.filter(function (value) {
+            return value !== _this.effect;
+        });
+        var effect = candidates[Math.floor(Math.random() * candidates.length)];
+        this.effects.splice(this.effects.indexOf(effect), 1);
+        return effect;
+    },
+    toggleSettings: function (open) {
+        if (typeof open !== "boolean") {
+            open = !this.$root.hasClass("--settings");
+        }
+        this.$root.toggleClass("--settings", open);
+        this.$root.find("[data-slideshow=toggleSettings]").attr("aria-expanded", open ? "true" : "false");
+        this.wake();
     },
     setMuted: function (muted) {
         this.muted = muted;
@@ -738,6 +1236,7 @@ CHV.fn.slideshow = {
             return;
         }
         var _this = this;
+        this.windowed = { width: window.innerWidth, height: window.innerHeight };
         var request = el.requestFullscreen();
         if (!request || !request.catch) {
             return;
@@ -758,12 +1257,12 @@ CHV.fn.slideshow = {
         this.$root.removeClass("--idle");
         clearTimeout(this.idleTimer);
         this.idleTimer = setTimeout(function () {
-            if (_this.isShown()) {
+            if (_this.isShown() && !_this.$root.hasClass("--settings")) {
                 _this.$root.addClass("--idle");
             }
         }, 3000);
     },
-    show: function ($item) {
+    show: function ($item, direction) {
         var _this = this;
         var object = this.getObject($item);
         if (object === null) {
@@ -771,6 +1270,10 @@ CHV.fn.slideshow = {
         }
         this.savePosition();
         this.$item = $item;
+        this.$shuffled = null;
+        if (this.seen.indexOf($item.get(0)) === -1) {
+            this.seen.push($item.get(0));
+        }
         this.stopTimer();
         this.remaining = this.interval;
         var token = ++this.token;
@@ -778,7 +1281,9 @@ CHV.fn.slideshow = {
         var $media = isVideo
             ? $('<video class="slideshow-media" playsinline></video>').prop("muted", this.muted)
             : $('<img class="slideshow-media" draggable="false" alt="">');
-        $media.attr("src", isVideo ? object.file.url : this.getSrc(object));
+        $media
+            .attr("src", isVideo ? object.file.url : object.display.url)
+            .attr("data-direction", direction);
         if (isVideo) {
             $media.attr("poster", object.display.url);
             var position = this.positions[object.file.url];
@@ -788,7 +1293,7 @@ CHV.fn.slideshow = {
                 });
             }
         }
-        this.$root.addClass("--loading").toggleClass("--video", isVideo);
+        this.$root.removeClass("--loading").toggleClass("--video", isVideo);
         this.$root.find(this.selectors.progress).removeClass("--run");
         cancelAnimationFrame(this.frame);
         this.renderTimeline(null);
@@ -798,41 +1303,99 @@ CHV.fn.slideshow = {
         this.$root.find(this.selectors.title)
             .attr("href", object.path_viewer)
             .text(decoder.value);
-        var ready = function () {
+        if (this.transition === "random") {
+            // Media still leaving would jump under a different transition
+            this.$root.find(".slideshow-media.--out").remove();
+            this.setEffect(this.pickEffect());
+        }
+        // Show right away (like the listing viewer), never wait for the load
+        $media.appendTo(this.$root.find(this.selectors.stage));
+        var $old = $media.siblings();
+        // Outgoing media leaves towards the direction of the incoming one
+        $old.removeClass("--in").addClass("--out").attr("data-direction", direction);
+        $old.filter("video").each(function () {
+            this.pause();
+        });
+        void $media.get(0).offsetWidth;
+        $media.addClass("--in");
+        setTimeout(function () {
+            $old.remove();
+        }, 800);
+        this.preload();
+        this.holdIfSlow($media, isVideo, token);
+        if (isVideo) {
+            this.trackTimeline($media.get(0), token);
+            if (!this.paused) {
+                this.playVideo($media.get(0));
+            }
+            $media.on("ended", function () {
+                if (token === _this.token && !_this.paused) {
+                    _this.advance();
+                }
+            });
+            return;
+        }
+        this.runProgress();
+        if (!this.paused) {
+            this.schedule(this.interval);
+        }
+        this.upgrade($media, object, token);
+    },
+    holdIfSlow: function ($media, isVideo, token) {
+        // Spinner + progress hold only when the media takes noticeably long
+        var _this = this;
+        var el = $media.get(0);
+        if (isVideo ? el.readyState >= 2 : el.complete && el.naturalWidth > 0) {
+            return;
+        }
+        var slow = setTimeout(function () {
+            if (token === _this.token) {
+                _this.stopTimer();
+                _this.$root.addClass("--loading");
+            }
+        }, 400);
+        $media.one(isVideo ? "loadeddata error" : "load error", function () {
+            clearTimeout(slow);
+            if (token !== _this.token || !_this.$root.hasClass("--loading")) {
+                return;
+            }
+            _this.$root.removeClass("--loading");
+            if (!isVideo && !_this.paused) {
+                _this.schedule(Math.max(0, _this.remaining));
+            }
+        });
+    },
+    upgrade: function ($media, object, token) {
+        // Silently swap in the full-res file once fetched, timer keeps running
+        var src = object.file && object.file.url;
+        if (!src || $media.attr("src") === src) {
+            return;
+        }
+        var _this = this;
+        var fetch = function () {
             if (token !== _this.token) {
                 return;
             }
-            var $old = $media.siblings();
-            $old.removeClass("--in");
-            $old.filter("video").each(function () {
-                this.pause();
-            });
-            void $media.get(0).offsetWidth;
-            $media.addClass("--in");
-            setTimeout(function () {
-                $old.remove();
-            }, 800);
-            _this.$root.removeClass("--loading");
-            if (isVideo) {
-                _this.trackTimeline($media.get(0), token);
-                if (!_this.paused) {
-                    _this.playVideo($media.get(0));
+            var full = new Image();
+            var swap = function () {
+                if (token === _this.token) {
+                    $media.attr("src", src);
                 }
-                $media.on("ended", function () {
-                    if (token === _this.token && !_this.paused) {
-                        _this.go("next", true);
-                    }
-                });
-                return;
-            }
-            _this.runProgress();
-            if (!_this.paused) {
-                _this.schedule(_this.interval);
+            };
+            full.src = src;
+            if (typeof full.decode === "function") {
+                full.decode().then(swap, function () {});
+            } else {
+                full.onload = swap;
             }
         };
-        $media.one(isVideo ? "loadeddata error" : "load error", ready);
-        $media.appendTo(this.$root.find(this.selectors.stage));
-        this.preload();
+        // Don't compete with the md download
+        var el = $media.get(0);
+        if (el.complete) {
+            fetch();
+        } else {
+            $media.one("load error", fetch);
+        }
     },
     savePosition: function () {
         var video = this.$root.find("video.--in").get(0);
@@ -849,14 +1412,20 @@ CHV.fn.slideshow = {
         this.positions[src] = current;
     },
     preload: function () {
-        var $next = this.$item.nextAll(PF.obj.listing.selectors.list_item);
+        var direction = this.getAutoDirection();
+        var $upcoming = direction === "shuffle"
+            ? this.getUnseen()
+            : this.$item[direction + "All"](PF.obj.listing.selectors.list_item);
         var $loadMore = this.$listing.find("[data-action=load-more]");
-        if ($next.length <= 3 && $loadMore.exists() && !PF.obj.listing.calling) {
+        if (direction !== "prev" && $upcoming.length <= 3 && $loadMore.exists() && !PF.obj.listing.calling) {
             $loadMore.trigger("click");
         }
-        var object = $next.exists() ? this.getObject($next.first()) : null;
+        if (direction === "shuffle") {
+            $upcoming = this.$shuffled = this.pickShuffled();
+        }
+        var object = $upcoming.exists() ? this.getObject($upcoming.first()) : null;
         if (object !== null && object.type !== "video") {
-            (new Image()).src = this.getSrc(object);
+            (new Image()).src = object.display.url;
         }
     },
     runProgress: function () {
@@ -874,7 +1443,7 @@ CHV.fn.slideshow = {
         this.remaining = delay;
         this.timer = setTimeout(function () {
             _this.startedAt = 0;
-            _this.go("next", true);
+            _this.advance();
         }, delay);
     },
     stopTimer: function () {
@@ -884,6 +1453,20 @@ CHV.fn.slideshow = {
             this.startedAt = 0;
         }
     },
+    getAutoDirection: function () {
+        return { backward: "prev", shuffle: "shuffle" }[this.direction] || "next";
+    },
+    getUnseen: function () {
+        return this.getItems().not(this.seen);
+    },
+    pickShuffled: function () {
+        var $unseen = this.getUnseen();
+        return $unseen.eq(Math.floor(Math.random() * $unseen.length));
+    },
+    advance: function () {
+        this.go(this.getAutoDirection(), true);
+    },
+    // direction: prev, next (listing order) or shuffle (automatic playback only)
     go: function (direction, auto) {
         var _this = this;
         if (!this.isShown()) {
@@ -891,33 +1474,49 @@ CHV.fn.slideshow = {
         }
         clearTimeout(this.timer);
         this.startedAt = 0;
-        var $target = this.$item[direction + "All"](PF.obj.listing.selectors.list_item).first();
+        var isShuffle = direction === "shuffle";
+        var $target;
+        if (isShuffle) {
+            $target = this.$shuffled !== null && this.$shuffled.exists()
+                ? this.$shuffled
+                : this.pickShuffled();
+        } else {
+            $target = this.$item[direction + "All"](PF.obj.listing.selectors.list_item).first();
+        }
         if ($target.exists()) {
             this.waits = 0;
-            this.show($target);
+            this.show($target, isShuffle ? "next" : direction);
             return;
         }
         var $loadMore = this.$listing.find("[data-action=load-more]");
-        if (direction === "next" && (PF.obj.listing.calling || $loadMore.exists()) && this.waits < 40) {
+        if (direction !== "prev" && (PF.obj.listing.calling || $loadMore.exists()) && this.waits < 40) {
             if (!PF.obj.listing.calling) {
                 $loadMore.trigger("click");
             }
             this.waits++;
             this.$root.addClass("--loading");
             this.timer = setTimeout(function () {
-                _this.go(direction, auto);
+                if (auto) {
+                    _this.advance();
+                } else {
+                    _this.go(direction, false);
+                }
             }, 250);
             return;
         }
         this.waits = 0;
         this.$root.removeClass("--loading");
         var href = $(
-            "[data-pagination=" + direction + "]",
+            "[data-pagination=" + (isShuffle ? "next" : direction) + "]",
             PF.obj.listing.selectors.content_listing_pagination + ":visible"
         ).attr("href");
         if (href) {
             window.location.href = href + (href.indexOf("?") === -1 ? "?" : "&") + "slideshow=" + direction;
             return;
+        }
+        if (isShuffle) {
+            // Everything was shown, playing again starts a new round
+            this.seen = [this.$item.get(0)];
         }
         if (auto) {
             this.pause();
@@ -953,9 +1552,11 @@ CHV.fn.slideshow = {
         this[this.paused ? "play" : "pause"]();
     },
     close: function () {
-        if (!this.isShown()) {
+        if (!this.isShown() || this.closing) {
             return;
         }
+        var _this = this;
+        this.closing = true;
         this.savePosition();
         this.token++;
         clearTimeout(this.timer);
@@ -963,22 +1564,92 @@ CHV.fn.slideshow = {
         cancelAnimationFrame(this.frame);
         this.startedAt = 0;
         $(document).off(".slideshow");
+        this.$root.off();
         if (this.hammer !== null) {
             this.hammer.destroy();
             this.hammer = null;
         }
-        if (document.fullscreenElement === this.$root.get(0)) {
+        // Hold the current media, still, while the fullscreen exit goes on
+        this.setEffect("none");
+        this.$root.removeClass("--loading --settings").addClass("--closing");
+        this.$root.find(".slideshow-media.--out").remove();
+        this.$root.find("video").each(function () {
+            this.pause();
+        });
+        var isFullscreen = document.fullscreenElement === this.$root.get(0);
+        if (!isFullscreen && !this.wasFullscreen) {
+            this.leave();
+            return;
+        }
+        this.wasFullscreen = false;
+        if (isFullscreen) {
             var exit = document.exitFullscreen();
             if (exit && exit.catch) {
                 exit.catch(function () {});
             }
         }
-        this.wasFullscreen = false;
-        this.$root.remove();
-        this.$root = null;
-        $("html").removeClass("--slideshow-shown");
-        if (this.$item !== null && this.$item.exists()) {
-            $(window).scrollTop(this.$item.offset().top - $(window).height() / 3);
+        this.waitWindowed(function () {
+            _this.leave();
+        });
+    },
+    // There is no event for the end of the OS fullscreen transition: wait for the
+    // viewport to get its previous size back. On macOS, Chrome restores it early and
+    // keeps animating for ~700ms so it needs a minimum time on top. Safari restores it
+    // once the animation is done, any extra wait there is noticeable.
+    waitWindowed: function (callback) {
+        var windowed = this.windowed;
+        var start = Date.now();
+        var isSafari = /Apple/.test(navigator.vendor);
+        var minimum = !isSafari && /Mac/.test(navigator.platform) ? 750 : 0;
+        var steady = isSafari ? 25 : 100;
+        var size = "";
+        var steadyAt = start;
+        var check = function () {
+            var now = Date.now();
+            var current = [window.innerWidth, window.innerHeight, !!document.fullscreenElement].join();
+            if (current !== size) {
+                size = current;
+                steadyAt = now;
+            }
+            var isRestored = !document.fullscreenElement
+                && windowed !== null
+                && window.innerWidth === windowed.width
+                && window.innerHeight === windowed.height;
+            // The size may never match (window changed meanwhile), settle for a steady one
+            var isSteady = now - steadyAt >= (isRestored ? steady : 1000);
+            if ((isSteady && now - start >= minimum) || now - start >= 3000) {
+                callback();
+                return;
+            }
+            setTimeout(check, 25);
+        };
+        check();
+    },
+    leave: function () {
+        var _this = this;
+        var viewer = CHV.fn.listingViewer;
+        var $item = this.$item;
+        var hasItem = $item !== null && $item.exists();
+        var remove = function () {
+            _this.$root.remove();
+            _this.$root = null;
+            _this.closing = false;
+            $("html").removeClass("--slideshow-shown");
+            // Play the listing GIFs now in view (skipped while shown)
+            $(window).trigger("scroll");
+        };
+        if (hasItem && viewer.canTransition()) {
+            viewer.zoomOut(
+                $item,
+                this.$root.find(".slideshow-media.--in").get(0),
+                this.getObject($item),
+                remove
+            );
+            return;
+        }
+        remove();
+        if (hasItem) {
+            viewer.scrollToItem($item);
         }
     },
 };
@@ -4165,14 +4836,23 @@ CHV.fn.list_editor = {
                 this
             ).length;
             $list_selection.attr('data-selected-count', selection_count);
-            $listing_options.toggleClass("disabled", all_count === 0 || selection_count  === 0);
+            $listing_options.toggleClass("disabled", all_count === 0);
+            $(".pop-box-menu li", $listing_options).each(function () {
+                var is_select_all = $("[data-action=list-select-all]", this).exists();
+                $(this).toggleClass(
+                    "disabled",
+                    is_select_all
+                        ? selection_count === all_count
+                        : selection_count === 0
+                );
+            });
             $("[data-text=selection-count]", $listing_options).text(
                 selection_count > 0
                     ? selection_count
                     : ""
             );
-            if ($content_listing.data("list") == "images" && selection_count > 0) {
-                var has_sfw =
+            if ($content_listing.data("list") == "images") {
+                var has_sfw = selection_count === 0 ||
                     $(
                         PF.obj.listing.selectors.list_item + ".selected[data-flag=safe]",
                         this
@@ -4192,9 +4872,6 @@ CHV.fn.list_editor = {
             }
             if ($(this).is(":visible")) {
                 $("body").toggleClass('--has-selection', selection_count > 0);
-                CHV.fn.list_editor.listMassActionSet(
-                    all_count == selection_count ? "clear" : "select"
-                );
             }
         });
     },
@@ -4277,7 +4954,7 @@ CHV.fn.list_editor = {
                     empty: null,
                     load: "ajax",
                 });
-                $("[data-content=list-selection], [data-content=list-slideshow]")
+                $("[data-content=list-selection], [data-content=list-slideshow], [data-content=list-settings]")
                     .filter("[data-tab=" + $content_listing.attr("id") + "]")
                     .addClass("disabled");
             } else {
@@ -4367,7 +5044,6 @@ CHV.fn.list_editor = {
     selectAll: function (e) {
         var $targets = $(PF.obj.listing.selectors.list_item + ":visible:not(.selected)");
         this.selectItem($targets);
-        this.listMassActionSet("clear");
         e.stopPropagation();
     },
     clearSelected: function () {
@@ -4376,15 +5052,6 @@ CHV.fn.list_editor = {
             PF.obj.listing.selectors.content_listing_visible
         );
         this.unselectItem($targets);
-        this.listMassActionSet("select");
-    },
-
-    listMassActionSet: function (action) {
-        var current = action == "select" ? "clear" : "select";
-        var $target = $("[data-text-select-all][data-action=list-" + current + "-all]:visible");
-        var text = $target.data("text-" + action + "-all");
-        $target.text(text)
-            .attr("data-action", "list-" + action + "-all");
     },
 
     updateItem: function ($target, response, action, growl) {
@@ -6270,22 +6937,8 @@ $(function () {
 
     PF.fn.listing.ajax.callback = function (XHR) {
         if (XHR.status !== 200) return;
-        CHV.fn.list_editor.listMassActionSet("select");
+        CHV.fn.list_editor.selectionCount();
     };
-
-    $(document).on("click", "[data-action=list-select-all]", function (e) {
-        if ($(this).closest('.disabled').exists()) {
-            return false;
-        }
-        CHV.fn.list_editor.selectAll(e);
-    });
-
-    $(document).on("click", "[data-action=list-clear-all]", function (e) {
-        if ($(this).closest('.disabled').exists()) {
-            return false;
-        }
-        CHV.fn.list_editor.clearSelected();
-    });
 
     $(document).on("click", "[data-action=share]", function (e) {
         if($(PF.obj.modal.selectors.box).exists()) {
@@ -6784,10 +7437,28 @@ $(function () {
                     CHV.fn.list_editor.selectionCount();
                 });
                 break;
+
+            case "slideshow":
+                PF.fn.close_pops();
+                if ($(".viewer:visible").exists()) {
+                    $list_item = CHV.fn.listingViewer.getItem();
+                    CHV.fn.listingViewer.close(true);
+                }
+                CHV.fn.slideshow.start(
+                    $list_item.closest(PF.obj.listing.selectors.content_listing),
+                    "next",
+                    $list_item
+                );
+                break;
         }
     });
 
     $(".pop-box-menu a", "[data-content=list-selection]").click(function (e) {
+        if ($(this).closest(".disabled").exists()) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         var $content_listing = $(PF.obj.listing.selectors.content_listing_visible);
 
         if (typeof $content_listing.data("list") !== "undefined") {
@@ -7929,9 +8600,10 @@ $(function () {
             .addClass("hidden");
         $load.imagesLoaded(function () {
             $this.remove();
-            $image.remove();
-            $("img", $imageContainer).show();
-            $(this.elements).removeClass("hidden");
+            // Keep the static thumb as poster for view transitions
+            $image.addClass("hidden list-item-gif-poster");
+            $imageContainer.addClass("list-item-gif-playing");
+            $(this.elements).show().removeClass("hidden");
         });
     }
 
@@ -8014,13 +8686,15 @@ $(function () {
         }
         if ($listSelection.exists()) {
             if (!viewerShown && !isModalVisible) {
-                if (parseInt($('[data-text=selection-count]:visible', $listTools).text()) > 0) {
-                    $button = $("[data-action=" + action + "]", $listSelection.closest(".list-selection"));
+                if (action === 'list-select-all'
+                    || parseInt($('[data-text=selection-count]:visible', $listTools).text()) > 0
+                ) {
+                    $button = $("li:not(.disabled) [data-action=" + action + "]", $listTools);
                 }
             }
         }
         if (typeof $button === typeof undefined) {
-            $button = $("[data-action=" + action + "]:visible").not("#content-listing-tabs *");
+            $button = $("[data-action=" + action + "]:visible").not("#content-listing-tabs *, .list-selection *");
             if ($button.length === 0) {
                 $button = $("[data-content=resource-menu] [data-action=" + action + "]");
             }
@@ -8151,10 +8825,14 @@ $(function () {
             return;
         }
         PF.fn.close_pops();
-        CHV.fn.slideshow.start($("#" + $container.attr("data-tab")), "next");
+        CHV.fn.slideshow.start($("#" + $container.attr("data-tab")));
     });
     var resizeTimer;
     var loadListingFn = function () {
+        // Listing is covered, the close scroll/fullscreen exit runs this again
+        if (CHV.fn.slideshow.isShown()) {
+            return;
+        }
         $(PF.obj.listing.selectors.list_item + ":visible").each(function () {
             var loadBtn = $(this).find('[data-action="load-image"]').first();
             var paramsHidden = PF.fn.parseQueryString(

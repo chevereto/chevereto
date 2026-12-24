@@ -7,6 +7,7 @@
 		%tpl_list_item/item_privacy%
 		%tpl_list_item/item_duration_time%
 		%tpl_list_item/item_image_edit_tools%
+		%tpl_list_item/item_image_guest_tools%
 		%tpl_list_item/item_image_play_gif%
 	</div>
 	<div class="list-item-desc">

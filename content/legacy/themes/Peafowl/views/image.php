@@ -1,6 +1,7 @@
 <?php
 
 use function Chevereto\Legacy\arr_printer;
+use function Chevereto\Legacy\exifLabel;
 use function Chevereto\Legacy\G\get_base_url;
 use Chevereto\Legacy\G\Handler;
 use function Chevereto\Legacy\G\require_theme_file;
@@ -359,12 +360,8 @@ echo $tags(Handler::var('image')['tags']);
             <div data-content="exif-data" class="c24 phone-c1 phablet-c1 grid-columns margin-right-10">
                 <ul class="tabbed-content-list table-li">
                     <?php
-                    foreach (Handler::var('image_exif')->Full as $k => $v) {
-                        $label = preg_replace('/(?<=\\w)(?=[A-Z])/', ' $1', $k);
-                        if (ctype_upper(preg_replace('/\s+/', '', $label))) {
-                            $label = $k;
-                        } ?>
-                        <li><span class="c5 display-table-cell padding-right-10 font-weight-bold"><?php echo $label; ?></span> <span class="display-table-cell"><?php echo $v; ?></span></li>
+                    foreach (Handler::var('image_exif')->Full as $k => $v) { ?>
+                        <li><span class="c5 display-table-cell padding-right-10 font-weight-bold"><?php echo exifLabel($k); ?></span> <span class="display-table-cell"><?php echo $v; ?></span></li>
                     <?php
                     } ?>
                 </ul>

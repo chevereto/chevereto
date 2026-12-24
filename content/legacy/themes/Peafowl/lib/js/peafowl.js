@@ -1382,7 +1382,9 @@ PF.obj.config = {
     base_url: "",
     json_api: "/json/",
     listing: {
-        items_per_page: 24
+        items_per_page: 24,
+        column_max_width: 800,
+        fluid_max_ratio: 2.5 // height/width
     },
     animation: {
         easingFn: "ease",
@@ -4112,9 +4114,9 @@ PF.fn.show_tab = function (tab) {
         .addClass("visible")
         .removeClass("hidden");
 
-    $("[data-content=list-selection], [data-content=list-slideshow]")
+    $("[data-content=list-selection], [data-content=list-slideshow], [data-content=list-settings]")
         .addClass("hidden");
-    $("[data-content=list-selection], [data-content=list-slideshow]")
+    $("[data-content=list-selection], [data-content=list-slideshow], [data-content=list-settings]")
         .filter("[data-tab=" + $this.data("tab") + "]")
         .removeClass("hidden");
 
@@ -4441,13 +4443,13 @@ PF.fn.listing.ajax = function () {
                 $content_listing
                     .data("empty", "true")
                     .html(PF.obj.listing.template.empty);
-                $("[data-content=list-selection], [data-content=list-slideshow]")
+                $("[data-content=list-selection], [data-content=list-slideshow], [data-content=list-settings]")
                     .filter("[data-tab=" + $content_listing.attr("id") + "]")
                     .addClass("disabled");
             };
 
         if (XHR.readyState == 4 && typeof response !== "undefined") {
-            $("[data-content=list-selection], [data-content=list-slideshow]")
+            $("[data-content=list-selection], [data-content=list-slideshow], [data-content=list-settings]")
                 .filter("[data-tab=" + $content_listing.attr("id") + "]")
                 .removeClass("disabled");
 
@@ -4547,6 +4549,122 @@ PF.fn.listing.refresh = function (animation_time) {
     PF.fn.listing.columnizer(true, animation_time, false);
 };
 
+/**
+ * Visitor listing preferences (stored in this browser), on top of the website settings
+ */
+PF.fn.listing.settings = {
+    storageKey: "listingSettings",
+    devices: ["phone", "phablet", "tablet", "laptop", "desktop"],
+    min_columns: { phone: 1, phablet: 2, tablet: 1, laptop: 3, desktop: 1 },
+    max_columns: { phone: 2, phablet: 3, tablet: 5, laptop: 6, desktop: 8 },
+    values: null,
+    get: function () {
+        if (this.values !== null) {
+            return this.values;
+        }
+        var stored = null;
+        try {
+            stored = JSON.parse(localStorage.getItem(this.storageKey));
+        } catch (e) {}
+        stored = $.extend({ sizing: null, columns: {} }, stored);
+        var values = { sizing: null, columns: {} };
+        if ($.inArray(stored.sizing, ["fluid", "fixed"]) !== -1) {
+            values.sizing = stored.sizing;
+        }
+        $.each(this.devices, function (i, device) {
+            var columns = parseInt((stored.columns || {})[device], 10);
+            if (columns >= 1 && columns <= 8) {
+                values.columns[device] = columns;
+            }
+        });
+        this.values = values;
+        return values;
+    },
+    // Large screens share the desktop setting
+    getDevice: function () {
+        var device = PF.fn.getDeviceName();
+        return device === "largescreen" ? "desktop" : device;
+    },
+    getDeviceColumns: function () {
+        var columns = $.extend({}, this.get().columns);
+        if (columns.desktop) {
+            columns.largescreen = columns.desktop;
+        }
+        return columns;
+    },
+    // Fewer columns than the device or width needs get too wide, the website setting is always allowed
+    getMinColumns: function ($container, site_columns) {
+        var width_min = Math.ceil(
+            ($container.width() || 0) / PF.obj.config.listing.column_max_width
+        );
+        return Math.min(
+            8,
+            parseInt(site_columns, 10) || 8,
+            Math.max(this.min_columns[this.getDevice()], width_min)
+        );
+    },
+    // Device limit, the website setting is always allowed
+    getMaxColumns: function (min_columns, site_columns) {
+        return Math.max(
+            min_columns,
+            parseInt(site_columns, 10) || 1,
+            this.max_columns[this.getDevice()]
+        );
+    },
+    getSizing: function () {
+        return this.get().sizing || PF.obj.config.listing.image_sizing;
+    },
+    set: function (setting, value) {
+        var values = this.get();
+        if (setting === "columns") {
+            values.columns[this.getDevice()] = parseInt(value, 10);
+        } else {
+            values[setting] = value;
+        }
+        try {
+            localStorage.setItem(this.storageKey, JSON.stringify(values));
+        } catch (e) {}
+        this.apply();
+    },
+    reset: function () {
+        this.values = { sizing: null, columns: {} };
+        try {
+            localStorage.removeItem(this.storageKey);
+        } catch (e) {}
+        this.apply();
+    },
+    apply: function () {
+        PF.fn.listing.columnizerQueue();
+        PF.fn.listing.columnizer(true, 0, true);
+    },
+    sync: function (columns, min_columns, max_columns) {
+        var $settings = $("[data-content=list-settings]");
+        var $device = $("[data-content=listing-device]", $settings);
+        $device.text($device.attr("data-" + this.getDevice()) || "");
+        $.each({ sizing: this.getSizing(), columns: columns }, function (setting, value) {
+            $("[data-listing-setting=" + setting + "] [data-value]", $settings).each(function () {
+                var isCurrent = $(this).attr("data-value") === String(value);
+                $(this).toggleClass("current", isCurrent).attr("aria-pressed", isCurrent);
+            });
+        });
+        $("[data-listing-setting=columns] [data-value]", $settings).each(function () {
+            var value = parseInt($(this).attr("data-value"), 10);
+            $(this).toggleClass("hidden", value < min_columns || value > max_columns);
+        });
+    }
+};
+
+$(document)
+    .on("click", "[data-listing-setting] [data-value]", function () {
+        PF.fn.listing.settings.set(
+            $(this).closest("[data-listing-setting]").attr("data-listing-setting"),
+            $(this).attr("data-value")
+        );
+    })
+    .on("click", "[data-action=listing-settings-reset]", function () {
+        PF.fn.listing.settings.reset();
+    });
+
 var width = $(window).width();
 PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
     var device_to_columns = {
@@ -4599,6 +4717,13 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
         );
     }
 
+    var site_columns = device_to_columns[PF.fn.getDeviceName()];
+    device_to_columns = $.extend(
+        {},
+        device_to_columns,
+        PF.fn.listing.settings.getDeviceColumns()
+    );
+
     if ($container.data("device-columns")) {
         device_to_columns = $.extend(
             {},
@@ -4609,6 +4734,11 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
 
     PF.obj.listing.mode = list_mode;
     PF.obj.listing.device = PF.fn.getDeviceName();
+    var min_columns = PF.fn.listing.settings.getMinColumns($container, site_columns);
+    var max_columns = PF.fn.listing.settings.getMaxColumns(min_columns, site_columns);
+    var device_columns = Math.min(max_columns, Math.max(min_columns, device_to_columns[PF.obj.listing.device]));
+    PF.fn.listing.settings.sync(device_columns, min_columns, max_columns);
+    var image_sizing = PF.fn.listing.settings.getSizing();
 
     if (!$list_item.exists()) return;
 
@@ -4624,7 +4754,7 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
         var $list_item_1st = $list_item.first();
         $list_item_1st.css("width", "");
         PF.obj.listing.columns = new Array();
-        PF.obj.listing.columns_number = device_to_columns[PF.fn.getDeviceName()];
+        PF.obj.listing.columns_number = device_columns;
         for (i = 0; i < PF.obj.listing.columns_number; i++) {
             PF.obj.listing.columns[i + 1] = 0;
         }
@@ -4647,6 +4777,13 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
             $list_item_src = $(".list-item-image img", this),
             $list_item_thumbs = $(".list-item-thumbs", this),
             isJslyLoaded = $list_item_src.hasClass("jsly-loaded");
+
+        // Albums and users are always fixed
+        if (image_sizing && $(this).is("[data-type=image]")) {
+            $list_item_img
+                .removeClass("fluid-size fixed-size")
+                .addClass(image_sizing + "-size");
+        }
 
         var isFixed = $list_item_img.hasClass("fixed-size");
         $list_item_src.show();
@@ -4704,6 +4841,8 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
                     h: isFixed ? this.getBoundingClientRect().width : null
                 },
                 magicWidth = Math.min(image.w, image.w < col.w ? image.w : col.w);
+            // Clears the placeholder min-height from CSS
+            $list_item_img.css("min-height", 0);
             if (isFixed) {
                 $list_item_img.css({ height: col.w });
                 if (image.ratio <= 3 && (image.ratio > 1 || image.ratio == 1)) {
@@ -4715,28 +4854,19 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
                     image.w = magicWidth;
                     image.h = image.w / image.ratio;
                 }
-                $list_item_img.css("min-height", 0);
             } else {
-                // Fluid height
-                image.w = magicWidth;
-                if (image.ratio >= 3 || image.ratio < 1 || image.ratio == 1) {
-                    // Portrait or square
-                    image.h = image.w / image.ratio;
-                } else {
-                    // Landscape
-                    image.h = Math.min(image.h, image.w);
-                    image.w = image.h * image.ratio;
-                }
-                if (empty) {
-                    image.h = col.w;
-                }
+                // Fluid height, follows the column width
+                image.w = col.w;
+                image.h = empty
+                    ? col.w
+                    : Math.min(col.w / image.ratio, col.w * PF.obj.config.listing.fluid_max_ratio);
                 $list_item_img.css({ height: image.h }); // Fill some gaps
             }
 
             if ($list_item_src.width() == 0) {
                 $list_item_src.css({
                     width: magicWidth,
-                    height: magicWidth / image.ratio
+                    height: isFixed ? magicWidth / image.ratio : "100%"
                 });
             }
 

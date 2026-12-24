@@ -663,6 +663,7 @@ $settings_updates = [
     ],
     '5.0.1' => null,
     '5.0.2' => null,
+    '5.0.3' => null,
 ];
 /**
  * The following settings are for enabling backwards compatibility

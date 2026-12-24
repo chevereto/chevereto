@@ -80,7 +80,9 @@ function get_static_url($filepath, $options = [])
         'versionize' => true,
     ], $options);
     $url = getLocalUrl();
-    if (str_starts_with($filepath, PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB)) {
+    if (defined('PATH_PUBLIC_LEGACY_THEME')
+        && str_starts_with($filepath, PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB)
+    ) {
         $relative = substr($filepath, strlen(PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB));
         $override = PATH_PUBLIC_LEGACY_THEME . 'overrides/lib/' . $relative;
         if (file_exists($override)) {
@@ -602,6 +604,18 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
         $template['tpl_list_item/item_duration_time'] = null;
     }
     $stock_tpl_lower = strtolower($stock_tpl);
+    // Guest tools only when the item template renders no other tools
+    foreach ([
+        'public' => $show_item_public_tools,
+        'edit' => $show_item_edit_tools,
+        'admin' => $show_admin_tools,
+    ] as $tools_type => $show_tools) {
+        if ($show_tools
+            && str_contains($filled_template, "%tpl_list_item/item_{$stock_tpl_lower}_{$tools_type}_tools%")
+        ) {
+            $conditional_replaces['tpl_list_item/item_image_guest_tools'] = null;
+        }
+    }
     if (! $show_item_public_tools) {
         $template['tpl_list_item/item_' . $stock_tpl_lower . '_public_tools'] = null;
     }
@@ -806,21 +820,26 @@ function getFriendlyExif($Exif)
             $Exposure = $Exif->ExposureTime . 's';
             $exif_one_line[] = $Exposure;
         }
-        if ($Exif->FNumber ?? false or $Exif->COMPUTED->ApertureFNumber ?? false) {
-            $Aperture = 'ƒ/' .
-                (
-                    isset($Exif->FNumber)
-                    ? strval($Exif->FNumber)
-                    : explode('/', $Exif->COMPUTED->ApertureFNumber)[1]
-                );
+        $fNumber = isset($Exif->FNumber)
+            ? exifRationalToString($Exif->FNumber)
+            : (
+                isset($Exif->COMPUTED->ApertureFNumber)
+                ? (explode('/', $Exif->COMPUTED->ApertureFNumber)[1] ?? null)
+                : null
+            );
+        if ($fNumber !== null) {
+            $Aperture = 'ƒ/' . $fNumber;
             $exif_one_line[] = $Aperture;
         }
         if ($Exif->ISOSpeedRatings ?? false) {
             $ISO = 'ISO' . (is_array($Exif->ISOSpeedRatings) ? $Exif->ISOSpeedRatings[0] : $Exif->ISOSpeedRatings);
             $exif_one_line[] = $ISO;
         }
-        if ($Exif->FocalLength ?? false) {
-            $FocalLength = $Exif->FocalLength . ' mm';
+        $focalLength = isset($Exif->FocalLength)
+            ? exifRationalToString($Exif->FocalLength)
+            : null;
+        if ($focalLength !== null) {
+            $FocalLength = $focalLength . ' mm';
             $exif_one_line[] = $FocalLength;
         }
         $exif_relevant = [
@@ -892,6 +911,69 @@ function getFriendlyExif($Exif)
     }
 
     return null;
+}
+function exifRationalToString(mixed $value): ?string
+{
+    if (is_array($value)) {
+        $value = $value[0] ?? null;
+    }
+    if (is_string($value)
+        && preg_match('#^\s*(-?\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s*$#', $value, $m)
+    ) {
+        if ((float) $m[2] === 0.0) {
+            return null;
+        }
+        $value = (float) $m[1] / (float) $m[2];
+    }
+    if (! is_numeric($value)) {
+        return null;
+    }
+
+    return rtrim(rtrim(number_format((float) $value, 1, '.', ''), '0'), '.');
+}
+function exifLabel(string $key): string
+{
+    $labels = [
+        'CameraMake' => _s('Camera make'),
+        'CameraModel' => _s('Camera model'),
+        'ExposureTime' => _s('Exposure time'),
+        'Aperture' => _s('Aperture'),
+        'ISO' => _s('ISO'),
+        'FocalLength' => _s('Focal length'),
+        'BrightnessValue' => _s('Brightness value'),
+        'ColorSpace' => _s('Color space'),
+        'Contrast' => _s('Contrast'),
+        'DateTimeDigitized' => _s('Date time digitized'),
+        'DateTimeModified' => _s('Date time modified'),
+        'DateTimeOriginal' => _s('Date time original'),
+        'DigitalZoomRatio' => _s('Digital zoom ratio'),
+        'ExifVersion' => _s('Exif version'),
+        'ExposureBiasValue' => _s('Exposure bias value'),
+        'ExposureCompensation' => _s('Exposure compensation'),
+        'ExposureMode' => _s('Exposure mode'),
+        'ExposureProgram' => _s('Exposure program'),
+        'Flash' => _s('Flash'),
+        'GainControl' => _s('Gain control'),
+        'LightSource' => _s('Light source'),
+        'MaxApertureValue' => _s('Max aperture value'),
+        'MeteringMode' => _s('Metering mode'),
+        'Orientation' => _s('Orientation'),
+        'ResolutionUnit' => _s('Resolution unit'),
+        'Saturation' => _s('Saturation'),
+        'SceneCaptureType' => _s('Scene capture type'),
+        'SensingMethod' => _s('Sensing method'),
+        'Sharpness' => _s('Sharpness'),
+        'Software' => _s('Software'),
+        'WhiteBalance' => _s('White balance'),
+        'XResolution' => _s('X resolution'),
+        'YResolution' => _s('Y resolution'),
+    ];
+    if (isset($labels[$key])) {
+        return $labels[$key];
+    }
+    $label = preg_replace('/(?<=\w)(?=[A-Z])/', ' ', $key);
+
+    return ctype_upper(preg_replace('/\s+/', '', $label)) ? $key : $label;
 }
 function exifReadableValue($Exif, $key)
 {

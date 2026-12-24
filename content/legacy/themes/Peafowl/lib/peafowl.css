@@ -4040,7 +4040,6 @@ html:not(.--idle) .list-item:hover .hover-display {
     min-height: 260px;
     text-align: center;
     background: var(--bodyEmpty);
-    content-visibility: auto;
     contain: layout style paint;
 }
 

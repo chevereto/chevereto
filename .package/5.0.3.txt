@@ -1,0 +1,14 @@
+Chevereto 5.0.3 (2026-12-24)
+
+- Added EXIF labels translation
+- Added listing settings menu (image size, columns)
+- Added listing slideshow direction setting (forward, backward, shuffle)
+- Added listing slideshow parallax, slide, soft wipe and cube transitions
+- Added listing slideshow time and transition settings
+- Added listing viewer open and close transition
+- Added listing viewer swipe slide transition
+- Fixed error page crash when system checks fail
+- Fixed listing viewer bug hiding the item under the top bar on close
+- Improved EXIF aperture and focal length display
+- Removed listing "All" button in favor of actions menu "Select all"
+- Removed listing slideshow button in favor of individual item menu action

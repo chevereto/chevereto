@@ -21,6 +21,7 @@ use Chevereto\Legacy\G\Handler;
 					<?php
                         }
                     ?>
+					<li class="with-icon"><a data-action="slideshow"><span class="btn-icon fas fa-play-circle"></span><?php echo _s('Start slideshow'); ?></a></li>
 					<li class="with-icon"><a data-action="delete"><span class="btn-icon fas fa-trash-alt"></span><?php echo _s('Delete'); ?></a></li>
 				</ul>
 			</div>

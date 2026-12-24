@@ -210,12 +210,12 @@ require_theme_file("snippets/tabs");
                 }
             ?>
             <div class="header-content-right header--centering">
-                <?php require_theme_file("snippets/listing_slideshow"); ?>
                 <?php
                     if (Handler::cond('show_user_items_editor') || (Handler::cond('owner') || Handler::cond('content_manager'))) {
                         require_theme_file("snippets/listing_tools_editor");
                     }
                 ?>
+                <?php require_theme_file('snippets/listing_settings'); ?>
             </div>
         </div>
     </div>

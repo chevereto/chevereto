@@ -22,8 +22,8 @@ Handler::setVar('tabs', Handler::var('sub_tabs'));
         require_theme_file('snippets/user_items_editor');
     ?>
     <div class="header-content-right header--centering">
-        <?php require_theme_file('snippets/listing_slideshow'); ?>
         <?php require_theme_file('snippets/listing_tools_editor'); ?>
+        <?php require_theme_file('snippets/listing_settings'); ?>
     </div>
 <?php if (Handler::var('dashboard') == 'users') { ?>
 <script>

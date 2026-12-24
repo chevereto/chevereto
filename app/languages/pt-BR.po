@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: VERSION\n"
-"POT-Creation-Date: 2026-12-15 14:17-0300\n"
+"POT-Creation-Date: 2026-12-24 10:37-0300\n"
 "PO-Revision-Date: 2024-11-18 12:14+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE TEAM <EMAIL@ADDRESS>\n"
@@ -39,77 +39,77 @@ msgstr "Ilimitado"
 msgid "used"
 msgstr "usado"
 
-#: app/legacy/install/installer.php:2805 app/legacy/routes/account.php:498
-#: app/legacy/routes/json.php:932 app/legacy/routes/settings.php:258
+#: app/legacy/install/installer.php:2811 app/legacy/routes/account.php:498
+#: app/legacy/routes/json.php:930 app/legacy/routes/settings.php:258
 #: app/legacy/routes/signup.php:93 app/legacy/routes/signup.php:102
 #: content/pages/default/contact.php:45
 msgid "Invalid email"
 msgstr "E-mail inválido"
 
-#: app/legacy/install/installer.php:2808 app/legacy/routes/json.php:929
+#: app/legacy/install/installer.php:2814 app/legacy/routes/json.php:927
 #: app/legacy/routes/settings.php:252 app/legacy/routes/signup.php:96
 msgid "Invalid username"
 msgstr "Nome de usuário inválido"
 
-#: app/legacy/install/installer.php:2811 app/legacy/routes/account.php:422
-#: app/legacy/routes/album.php:161 app/legacy/routes/json.php:935
+#: app/legacy/install/installer.php:2817 app/legacy/routes/account.php:422
+#: app/legacy/routes/album.php:161 app/legacy/routes/json.php:933
 #: app/legacy/routes/settings.php:366 app/legacy/routes/signup.php:99
 msgid "Invalid password"
 msgstr "Senha inválida"
 
-#: app/legacy/load/web.php:180 app/legacy/load/web.php:340
+#: app/legacy/load/web.php:181 app/legacy/load/web.php:341
 msgid "You have been forbidden to use this website."
 msgstr "Você foi proibido de usar este site."
 
-#: app/legacy/load/web.php:445 app/legacy/routes/moderate.php:32
+#: app/legacy/load/web.php:446 app/legacy/routes/moderate.php:32
 #: app/legacy/routes/moderate.php:68
 msgid "Moderate"
 msgstr "Moderado"
 
-#: app/legacy/load/web.php:675
+#: app/legacy/load/web.php:676
 #: content/legacy/themes/Peafowl/views/settings/homepage.php:22
 msgid "View all my images"
 msgstr "Ver todas minhas imagens"
 
-#: app/legacy/load/web.php:681
+#: app/legacy/load/web.php:682
 #: content/legacy/themes/Peafowl/views/settings/homepage.php:17
 msgid "Feel free to browse and discover all my shared images and albums."
 msgstr ""
 "Sinta-se livre para navegar e descobrir todas minhas imagens e álbuns "
 "compartilhados."
 
-#: app/legacy/load/web.php:786 app/src/Legacy/Classes/Listing.php:1330
+#: app/legacy/load/web.php:787 app/src/Legacy/Classes/Listing.php:1330
 msgid "Recent"
 msgstr "Recentes"
 
-#: app/legacy/load/web.php:790 app/src/Legacy/Classes/Listing.php:1336
+#: app/legacy/load/web.php:791 app/src/Legacy/Classes/Listing.php:1336
 msgid "Trending"
 msgstr "Tendências"
 
-#: app/legacy/load/web.php:794 app/src/Legacy/Classes/Listing.php:1374
+#: app/legacy/load/web.php:795 app/src/Legacy/Classes/Listing.php:1374
 msgid "Popular"
 msgstr "Populares"
 
-#: app/legacy/load/web.php:800 app/legacy/routes/settings.php:582
+#: app/legacy/load/web.php:801 app/legacy/routes/settings.php:582
 #: app/legacy/routes/user.php:321
 msgid "Images"
 msgstr "Imagens"
 
-#: app/legacy/load/web.php:804 app/src/Legacy/Classes/Listing.php:1436
+#: app/legacy/load/web.php:805 app/src/Legacy/Classes/Listing.php:1436
 msgid "Videos"
 msgstr "Vídeos"
 
-#: app/legacy/load/web.php:808 app/src/Legacy/Classes/Listing.php:1414
+#: app/legacy/load/web.php:809 app/src/Legacy/Classes/Listing.php:1414
 msgid "Animated"
 msgstr "Animadas"
 
-#: app/legacy/load/web.php:812 app/legacy/routes/dashboard.php:191
+#: app/legacy/load/web.php:813 app/legacy/routes/dashboard.php:191
 #: app/src/Legacy/Classes/Listing.php:1446
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:330
 msgid "Tags"
 msgstr "Tags"
 
-#: app/legacy/load/web.php:816 app/legacy/routes/dashboard.php:192
+#: app/legacy/load/web.php:817 app/legacy/routes/dashboard.php:192
 #: app/legacy/routes/settings.php:586 app/legacy/routes/user.php:146
 #: app/legacy/routes/user.php:148 app/legacy/routes/user.php:276
 #: app/legacy/routes/user.php:328 app/src/Legacy/Classes/AlbumService.php:374
@@ -123,10 +123,10 @@ msgstr "Tags"
 msgid "Albums"
 msgstr "Álbuns"
 
-#: app/legacy/load/web.php:820 app/legacy/routes/dashboard.php:193
+#: app/legacy/load/web.php:821 app/legacy/routes/dashboard.php:193
 #: app/legacy/routes/dashboard.php:249 app/src/Legacy/Classes/Listing.php:1481
 #: app/src/Legacy/Classes/UserService.php:461
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4036
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4613
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:30
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:74
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:22
@@ -135,7 +135,7 @@ msgstr "Álbuns"
 msgid "Users"
 msgstr "Usuários"
 
-#: app/legacy/load/web.php:826 app/legacy/routes/following.php:59
+#: app/legacy/load/web.php:827 app/legacy/routes/following.php:59
 #: app/legacy/routes/user.php:171 app/legacy/routes/user.php:172
 #: content/legacy/themes/Peafowl/views/following.php:16
 #: content/legacy/themes/Peafowl/views/user.php:100
@@ -143,30 +143,31 @@ msgstr "Usuários"
 msgid "Following"
 msgstr "Seguindo"
 
-#: app/legacy/load/web.php:843 content/legacy/themes/Peafowl/header.php:187
+#: app/legacy/load/web.php:844 content/legacy/themes/Peafowl/header.php:187
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:51
 #: content/legacy/themes/Peafowl/views/dashboard/settings/file-uploads.php:341
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:123
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:135
 msgid "Random"
 msgstr "Aleatório"
 
-#: app/legacy/load/web.php:873
+#: app/legacy/load/web.php:874
 msgid "Plugin"
 msgstr "Plugin"
 
-#: app/legacy/load/web.php:890 app/legacy/routes/dashboard.php:480
+#: app/legacy/load/web.php:891 app/legacy/routes/dashboard.php:480
 #: app/legacy/routes/dashboard.php:523
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:169
 msgid "User manual"
 msgstr "Manual do usuário"
 
-#: app/legacy/load/web.php:896 app/legacy/routes/dashboard.php:484
+#: app/legacy/load/web.php:897 app/legacy/routes/dashboard.php:484
 #: app/legacy/routes/dashboard.php:527
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:175
 msgid "Admin manual"
 msgstr "Manual do administrador"
 
-#: app/legacy/load/web.php:967 app/legacy/routes/dashboard.php:995
+#: app/legacy/load/web.php:968 app/legacy/routes/dashboard.php:995
 #: app/legacy/routes/tag-autocomplete.php:22
 #: app/legacy/routes/user-albums.php:27
 #: content/legacy/themes/Peafowl/views/403.php:14
@@ -174,23 +175,23 @@ msgstr "Manual do administrador"
 msgid "Request denied"
 msgstr "Pedido negado"
 
-#: app/legacy/load/web.php:971
+#: app/legacy/load/web.php:972
 msgid "terms"
 msgstr "termos"
 
-#: app/legacy/load/web.php:972
+#: app/legacy/load/web.php:973
 msgid "privacy policy"
 msgstr "política de privacidade"
 
-#: app/legacy/load/web.php:970
+#: app/legacy/load/web.php:971
 msgid "I agree to the %terms_link and %privacy_link"
 msgstr "Eu concordo com %terms_link e %privacy_link"
 
-#: app/legacy/load/web.php:993 content/legacy/themes/Peafowl/views/404.php:14
+#: app/legacy/load/web.php:994 content/legacy/themes/Peafowl/views/404.php:14
 msgid "That page doesn't exist"
 msgstr "Esta página não existe"
 
-#: app/legacy/load/web.php:999
+#: app/legacy/load/web.php:1000
 #, php-format
 msgid "Page %s"
 msgstr "Página %s"
@@ -284,7 +285,7 @@ msgid "Welcome to %s"
 msgstr "Bem-vindo a %s"
 
 #: app/legacy/routes/account.php:425 app/legacy/routes/settings.php:369
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7447
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8037
 #: content/legacy/themes/Peafowl/views/account/password-reset.php:37
 #: content/legacy/themes/Peafowl/views/settings/password.php:42
 #: content/legacy/themes/Peafowl/views/settings/password.php:43
@@ -292,7 +293,7 @@ msgstr "Bem-vindo a %s"
 msgid "Passwords don't match"
 msgstr "As senhas não coincidem"
 
-#: app/legacy/routes/account.php:504 app/legacy/routes/json.php:948
+#: app/legacy/routes/account.php:504 app/legacy/routes/json.php:946
 #: app/legacy/routes/signup.php:157
 msgid "Email already being used"
 msgstr "Esse e-mail já está sendo utilizado"
@@ -313,7 +314,7 @@ msgstr "É necessário uma senha"
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:267
 #: content/legacy/themes/Peafowl/snippets/embed_tpl.php:25
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:26
-#: content/legacy/themes/Peafowl/views/album.php:154
+#: content/legacy/themes/Peafowl/views/album.php:153
 #: content/legacy/themes/Peafowl/views/dashboard/settings/theme.php:122
 #: content/legacy/themes/Peafowl/views/plugin.php:50
 msgid "Embed codes"
@@ -339,13 +340,13 @@ msgid "%a album hosted in %w"
 msgstr "Álbum %a salvo em %w"
 
 #: app/legacy/routes/album.php:393 app/src/Legacy/Classes/Listing.php:1213
-#: app/src/Legacy/Classes/Upload.php:421
+#: app/src/Legacy/Classes/Upload.php:426
 #: app/src/Legacy/Classes/UserService.php:187
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:326
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:404
 #: content/legacy/themes/Peafowl/snippets/form_image.php:18
 #: content/legacy/themes/Peafowl/snippets/form_image.php:53
-#: content/legacy/themes/Peafowl/views/image.php:396
+#: content/legacy/themes/Peafowl/views/image.php:393
 msgid "image"
 msgid_plural "images"
 msgstr[0] "imagem"
@@ -380,6 +381,8 @@ msgstr "Importação em massa"
 #: app/legacy/routes/dashboard.php:195 app/legacy/routes/settings.php:547
 #: content/legacy/themes/Peafowl/header.php:306
 #: content/legacy/themes/Peafowl/header.php:338
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:25
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:26
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:74
 #: content/legacy/themes/Peafowl/views/settings.php:26
 #: content/legacy/themes/Peafowl/views/settings.php:65
@@ -404,7 +407,7 @@ msgstr "Executar %s"
 msgid "Website"
 msgstr "Site"
 
-#: app/legacy/routes/dashboard.php:232 app/legacy/routes/json.php:850
+#: app/legacy/routes/dashboard.php:232 app/legacy/routes/json.php:848
 #: content/legacy/themes/Peafowl/header.php:128
 #: content/legacy/themes/Peafowl/views/dashboard/settings/content.php:14
 msgid "Content"
@@ -427,7 +430,7 @@ msgstr "Semântico"
 
 #: app/legacy/routes/dashboard.php:236
 #: content/legacy/themes/Peafowl/header.php:140
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3316
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3893
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:15
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:17
 msgid "Categories"
@@ -453,7 +456,7 @@ msgstr "Idiomas"
 #: app/legacy/routes/dashboard.php:240
 #: app/src/Legacy/Classes/UserService.php:516 app/src/Legacy/functions.php:442
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:14
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:58
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:57
 msgid "Email"
 msgstr "E-mail"
 
@@ -788,6 +791,7 @@ msgid "Max. execution time"
 msgstr "Tempo máximo de execução"
 
 #: app/legacy/routes/dashboard.php:788
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:31
 #, php-format
 msgid "%d second"
 msgid_plural "%d seconds"
@@ -871,7 +875,7 @@ msgstr "Todas"
 #: app/legacy/routes/dashboard.php:1058 app/legacy/routes/search.php:101
 #: app/legacy/routes/user.php:151 app/legacy/routes/user.php:152
 #: app/src/Legacy/Classes/Listing.php:1420
-#: app/src/Legacy/functions-render.php:1259
+#: app/src/Legacy/functions-render.php:1341
 #: content/legacy/themes/Peafowl/header.php:195
 #: content/legacy/themes/Peafowl/header.php:200
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:629
@@ -909,11 +913,11 @@ msgid "page"
 msgstr "página"
 
 #: app/legacy/routes/dashboard.php:1154
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3304
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3445
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3881
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4022
 #: content/legacy/themes/Peafowl/views/404.php:22
-#: content/legacy/themes/Peafowl/views/album.php:216
-#: content/legacy/themes/Peafowl/views/user.php:239
+#: content/legacy/themes/Peafowl/views/album.php:215
+#: content/legacy/themes/Peafowl/views/user.php:238
 #, javascript-format, php-format
 msgid "The %s has been deleted."
 msgstr "O(a) %s foi excluído(a)."
@@ -1248,7 +1252,7 @@ msgstr "Não foi possível mapear %m para %r (colisão de usuário)"
 #: app/legacy/routes/dashboard.php:1819 app/legacy/routes/dashboard.php:1826
 #: app/legacy/routes/dashboard.php:1833 app/legacy/routes/dashboard.php:1848
 #: app/legacy/routes/dashboard.php:1860 app/legacy/routes/dashboard.php:1871
-#: app/src/Legacy/functions-render.php:1240
+#: app/src/Legacy/functions-render.php:1322
 #, php-format
 msgid "This is a paid feature (%s edition)"
 msgstr "Este é um recurso pago (edição %s)"
@@ -1349,86 +1353,86 @@ msgstr "%s %i na categoria %c"
 msgid "%s %i hosted in %w"
 msgstr "%s %i hospedado em %w"
 
-#: app/legacy/routes/index.php:256
+#: app/legacy/routes/index.php:259
 msgid "Start uploading"
 msgstr "Começar a enviar"
 
-#: app/legacy/routes/json.php:146 app/src/Legacy/Classes/ImageService.php:1254
-#: app/src/Legacy/Classes/ImageService.php:1425
+#: app/legacy/routes/json.php:146 app/src/Legacy/Classes/ImageService.php:1119
+#: app/src/Legacy/Classes/ImageService.php:1290
 msgid "Duplicated upload"
 msgstr "Envio duplicado"
 
-#: app/legacy/routes/json.php:269 app/legacy/routes/json.php:659
-#: app/legacy/routes/json.php:1031 app/legacy/routes/json.php:1219
-#: app/legacy/routes/json.php:1419
+#: app/legacy/routes/json.php:269 app/legacy/routes/json.php:657
+#: app/legacy/routes/json.php:1029 app/legacy/routes/json.php:1217
+#: app/legacy/routes/json.php:1417
 msgid "Login needed"
 msgstr "É necessário iniciar sessão"
 
-#: app/legacy/routes/json.php:614
+#: app/legacy/routes/json.php:612
 msgid "Invalid content owner request"
 msgstr "Solicitação de proprietário de conteúdo inválida"
 
-#: app/legacy/routes/json.php:850
+#: app/legacy/routes/json.php:848
 #, php-format
 msgid "%s edited"
 msgstr "%s editado"
 
-#: app/legacy/routes/json.php:925
+#: app/legacy/routes/json.php:923
 msgid "Missing values"
 msgstr "Valores em falta"
 
-#: app/legacy/routes/json.php:938
+#: app/legacy/routes/json.php:936
 msgid "Invalid role"
 msgstr "Papel inválido"
 
-#: app/legacy/routes/json.php:943
+#: app/legacy/routes/json.php:941
 msgid "Username already being used"
 msgstr "Nome de usuário já está sendo utilizado"
 
-#: app/legacy/routes/json.php:993
+#: app/legacy/routes/json.php:991
 msgid "IP address already banned"
 msgstr "Endereço de IP já está banido"
 
-#: app/legacy/routes/json.php:1441
+#: app/legacy/routes/json.php:1439
 #, php-format
 msgid "Add a password or another social connection before deleting %s"
 msgstr "Adicione uma senha ou outra conexão social antes de apagar %s"
 
-#: app/legacy/routes/json.php:1453
+#: app/legacy/routes/json.php:1451
 #, php-format
 msgid "Add an email or another social connection before deleting %s"
 msgstr "Adicione um e-mail ou outra conexão social antes de apagar %s"
 
-#: app/legacy/routes/json.php:1471
+#: app/legacy/routes/json.php:1469
 #, php-format
 msgid "%s has been disconnected."
 msgstr "%s foi desconectado."
 
-#: app/legacy/routes/json.php:1626
+#: app/legacy/routes/json.php:1624
 msgid "%u liked your %t %c"
 msgstr "%u curtiu sua %t %c"
 
-#: app/legacy/routes/json.php:1635
+#: app/legacy/routes/json.php:1633
 #, php-format
 msgid "%u is now following you"
 msgstr "%u agora está seguindo você"
 
-#: app/legacy/routes/json.php:1644
+#: app/legacy/routes/json.php:1642
 msgid "A private user"
 msgstr "Um usuário privado"
 
-#: app/legacy/routes/json.php:1791
+#: app/legacy/routes/json.php:1789
 msgid ""
 "Chevereto V%s license key detected. A Chevereto V%r license key is required."
 msgstr ""
 "Chave de licença do Chevereto V%s detectada. É necessária uma chave de "
 "licença do Chevereto V%r."
 
-#: app/legacy/routes/json.php:1806
+#: app/legacy/routes/json.php:1804
 msgid "License key removed"
 msgstr "Chave de licença removida"
 
-#: app/legacy/routes/json.php:1807
+#: app/legacy/routes/json.php:1805
 msgid "License key updated"
 msgstr "Chave de licença atualizada"
 
@@ -1469,8 +1473,8 @@ msgstr "Perfil"
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:177
 #: content/legacy/themes/Peafowl/snippets/form_sub_album.php:49
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:80
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:62
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:63
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:64
 #: content/legacy/themes/Peafowl/views/login.php:39
 #: content/legacy/themes/Peafowl/views/password-gate.php:22
 #: content/legacy/themes/Peafowl/views/settings/password.php:55
@@ -1551,8 +1555,8 @@ msgstr "Configurações para %s"
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:117
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:75
 #: content/legacy/themes/Peafowl/views/dashboard/settings/tools.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:52
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:53
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:54
 #: content/legacy/themes/Peafowl/views/settings/account.php:77
 #: content/legacy/themes/Peafowl/views/settings/account.php:78
 #: content/legacy/themes/Peafowl/views/signup.php:52
@@ -1564,10 +1568,10 @@ msgstr "Nome de usuário"
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:17
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:223
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:226
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:38
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:42
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:41
 #: content/legacy/themes/Peafowl/views/user.php:151
-#: content/legacy/themes/Peafowl/views/user.php:239
+#: content/legacy/themes/Peafowl/views/user.php:238
 msgid "user"
 msgid_plural "users"
 msgstr[0] "usuário"
@@ -1575,7 +1579,7 @@ msgstr[1] "usuários"
 
 #: app/legacy/routes/settings.php:572
 #: content/legacy/themes/Peafowl/views/category.php:29
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/tag.php:40
 #: content/legacy/themes/Peafowl/views/user.php:151
 #, php-format
@@ -1594,7 +1598,7 @@ msgstr "Você realmente deseja excluir este %s?"
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:34
 #: content/legacy/themes/Peafowl/views/dashboard/settings/pages.php:258
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:69
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/tag.php:40
 #: content/legacy/themes/Peafowl/views/user.php:50
 #: content/legacy/themes/Peafowl/views/user.php:151
@@ -1624,7 +1628,7 @@ msgid "You must be at least %s years old to use this website."
 msgstr "Você deve ter ao menos %s anos para usar o site."
 
 #: app/legacy/routes/signup.php:254
-#: content/legacy/themes/Peafowl/views/index.php:94
+#: content/legacy/themes/Peafowl/views/index.php:93
 #: content/legacy/themes/Peafowl/views/signup.php:29
 #: content/legacy/themes/Peafowl/views/signup.php:83
 msgid "Create account"
@@ -1706,7 +1710,7 @@ msgstr "Erro do cliente"
 #: content/legacy/themes/Peafowl/views/album.php:46
 #: content/legacy/themes/Peafowl/views/album.php:53
 #: content/legacy/themes/Peafowl/views/album.php:59
-#: content/legacy/themes/Peafowl/views/album.php:216
+#: content/legacy/themes/Peafowl/views/album.php:215
 #: content/legacy/themes/Peafowl/views/user.php:160
 msgid "album"
 msgid_plural "albums"
@@ -1714,7 +1718,7 @@ msgstr[0] "álbum"
 msgstr[1] "álbuns"
 
 #: app/src/Legacy/Classes/AlbumService.php:249
-#: app/src/Legacy/Classes/Upload.php:419
+#: app/src/Legacy/Classes/Upload.php:424
 msgid "Flooding detected. You can only upload %limit% %content% per %time%"
 msgstr ""
 "Inundação detectada. Você só pode fazer upload de %limit% %content% por "
@@ -1729,7 +1733,7 @@ msgid "The %s %i can't be moved into one of its sub %t."
 msgstr "O(a) %s %i não pode ser movido(a) para um(a) de seus(suas) sub%t."
 
 #: app/src/Legacy/Classes/AlbumService.php:759
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6342
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6919
 msgid ""
 "Note: This content is private but anyone with the link will be able to see "
 "this."
@@ -1737,7 +1741,7 @@ msgstr ""
 "Aviso: Esse conteúdo é privado, mas qualquer pessoa com o link pode ver."
 
 #: app/src/Legacy/Classes/AlbumService.php:763
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6345
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6922
 msgid ""
 "Note: This content is password protected. Remember to pass the content "
 "password to share."
@@ -1746,7 +1750,7 @@ msgstr ""
 "compartilhar o conteúdo."
 
 #: app/src/Legacy/Classes/AlbumService.php:767
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6348
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6925
 msgid "Note: This content is private. Change privacy to \"public\" to share."
 msgstr ""
 "Aviso: Este conteúdo é privado. Mude a privacidade para \"público\" para o "
@@ -1771,79 +1775,79 @@ msgid "Me"
 msgstr "Eu"
 
 #: app/src/Legacy/Classes/AlbumService.php:807
-#: app/src/Legacy/Classes/ImageService.php:416
-#: app/src/Legacy/Classes/ImageService.php:2245
+#: app/src/Legacy/Classes/ImageService.php:388
+#: app/src/Legacy/Classes/ImageService.php:2110
 msgid "view"
 msgid_plural "views"
 msgstr[0] "visualização"
 msgstr[1] "visualizações"
 
-#: app/src/Legacy/Classes/ImageService.php:867
+#: app/src/Legacy/Classes/ImageService.php:732
 msgid "After %n %t"
 msgstr "Depois de %n %t"
 
-#: app/src/Legacy/Classes/ImageService.php:868 app/src/Legacy/functions.php:145
+#: app/src/Legacy/Classes/ImageService.php:733 app/src/Legacy/functions.php:145
 #: app/src/Legacy/functions.php:159
 msgid "minute"
 msgid_plural "minutes"
 msgstr[0] "minuto"
 msgstr[1] "minutos"
 
-#: app/src/Legacy/Classes/ImageService.php:869 app/src/Legacy/functions.php:144
+#: app/src/Legacy/Classes/ImageService.php:734 app/src/Legacy/functions.php:144
 #: app/src/Legacy/functions.php:158
 msgid "hour"
 msgid_plural "hours"
 msgstr[0] "hora"
 msgstr[1] "horas"
 
-#: app/src/Legacy/Classes/ImageService.php:870 app/src/Legacy/functions.php:143
+#: app/src/Legacy/Classes/ImageService.php:735 app/src/Legacy/functions.php:143
 #: app/src/Legacy/functions.php:157
 msgid "day"
 msgid_plural "days"
 msgstr[0] "dia"
 msgstr[1] "dias"
 
-#: app/src/Legacy/Classes/ImageService.php:871 app/src/Legacy/functions.php:142
+#: app/src/Legacy/Classes/ImageService.php:736 app/src/Legacy/functions.php:142
 #: app/src/Legacy/functions.php:156
 msgid "week"
 msgid_plural "weeks"
 msgstr[0] "semana"
 msgstr[1] "semanas"
 
-#: app/src/Legacy/Classes/ImageService.php:872 app/src/Legacy/functions.php:141
+#: app/src/Legacy/Classes/ImageService.php:737 app/src/Legacy/functions.php:141
 #: app/src/Legacy/functions.php:155
 msgid "month"
 msgid_plural "months"
 msgstr[0] "mês"
 msgstr[1] "meses"
 
-#: app/src/Legacy/Classes/ImageService.php:873 app/src/Legacy/functions.php:140
+#: app/src/Legacy/Classes/ImageService.php:738 app/src/Legacy/functions.php:140
 #: app/src/Legacy/functions.php:154
 msgid "year"
 msgid_plural "years"
 msgstr[0] "ano"
 msgstr[1] "anos"
 
-#: app/src/Legacy/Classes/ImageService.php:875
+#: app/src/Legacy/Classes/ImageService.php:740
 msgid "Don't auto delete"
 msgstr "Não excluir automaticamente"
 
-#: app/src/Legacy/Classes/ImageService.php:921
+#: app/src/Legacy/Classes/ImageService.php:786
 #: app/src/Legacy/Classes/Page.php:152
 #, php-format
 msgid "Can't open %s for writing"
 msgstr "Não foi possível abrir %s para escrita"
 
-#: app/src/Legacy/Classes/ImageService.php:1547
+#: app/src/Legacy/Classes/ImageService.php:1412
 msgid "No space left on storage"
 msgstr "Sem espaço disponível no armazenamento"
 
-#: app/src/Legacy/Classes/ImageService.php:1721
+#: app/src/Legacy/Classes/ImageService.php:1586
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:242
 msgid "Private upload"
 msgstr "Envio privado"
 
-#: app/src/Legacy/Classes/ImageService.php:2246
+#: app/src/Legacy/Classes/ImageService.php:2111
 msgid "like"
 msgid_plural "likes"
 msgstr[0] "curtir"
@@ -1884,16 +1888,16 @@ msgid "People"
 msgstr "Pessoas"
 
 #: app/src/Legacy/Classes/Listing.php:1836
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:258
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:261
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:21
-#: content/legacy/themes/Peafowl/views/image.php:83
+#: content/legacy/themes/Peafowl/views/image.php:84
 msgid "Previous"
 msgstr "Anterior"
 
 #: app/src/Legacy/Classes/Listing.php:1844
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:257
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:260
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:23
-#: content/legacy/themes/Peafowl/views/image.php:88
+#: content/legacy/themes/Peafowl/views/image.php:89
 msgid "Next"
 msgstr "Próximo"
 
@@ -1918,14 +1922,14 @@ msgstr "Convidado"
 
 #: app/src/Legacy/Classes/UserService.php:433
 #: content/legacy/themes/Peafowl/header.php:329
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:49
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:48
 #: content/legacy/themes/Peafowl/views/settings/account.php:61
 msgid "Administrator"
 msgstr "Administrador"
 
 #: app/src/Legacy/Classes/UserService.php:437
 #: content/legacy/themes/Peafowl/header.php:329
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:48
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:47
 #: content/legacy/themes/Peafowl/views/settings/account.php:60
 msgid "Manager"
 msgstr "Gerente"
@@ -1942,26 +1946,26 @@ msgstr "%s já está em uso"
 msgid "Powered by %s"
 msgstr "Desenvolvido com %s"
 
-#: app/src/Legacy/functions-render.php:237
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:260
+#: app/src/Legacy/functions-render.php:239
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:263
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:12
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:46
 #: content/legacy/themes/Peafowl/tpl_list_item/item_share.php:1
 #: content/legacy/themes/Peafowl/views/album.php:56
-#: content/legacy/themes/Peafowl/views/image.php:135
+#: content/legacy/themes/Peafowl/views/image.php:136
 msgid "Share"
 msgstr "Compartilhar"
 
-#: app/src/Legacy/functions-render.php:254
+#: app/src/Legacy/functions-render.php:256
 #, php-format
 msgid "view on %s"
 msgstr "ver no %s"
 
-#: app/src/Legacy/functions-render.php:380
+#: app/src/Legacy/functions-render.php:382
 msgid "cookie policy"
 msgstr "política de cookies"
 
-#: app/src/Legacy/functions-render.php:379
+#: app/src/Legacy/functions-render.php:381
 #, php-format
 msgid ""
 "We use our own and third party cookies to improve your browsing experience "
@@ -1972,22 +1976,154 @@ msgstr ""
 "de navegação e os nossos serviços. Se continuar a utilizar o nosso site, "
 "entende-se que aceita este %cookie_policy_link."
 
-#: app/src/Legacy/functions-render.php:381
+#: app/src/Legacy/functions-render.php:383
 msgid "I understand"
 msgstr "Eu entendi"
 
-#: app/src/Legacy/functions-render.php:1263
+#: app/src/Legacy/functions-render.php:937
+msgid "Camera make"
+msgstr "Marca da câmera"
+
+#: app/src/Legacy/functions-render.php:938
+msgid "Camera model"
+msgstr "Modelo da câmera"
+
+#: app/src/Legacy/functions-render.php:939
+msgid "Exposure time"
+msgstr "Tempo de exposição"
+
+#: app/src/Legacy/functions-render.php:940
+msgid "Aperture"
+msgstr "Abertura"
+
+#: app/src/Legacy/functions-render.php:941
+msgid "ISO"
+msgstr "ISO"
+
+#: app/src/Legacy/functions-render.php:942
+msgid "Focal length"
+msgstr "Distância focal"
+
+#: app/src/Legacy/functions-render.php:943
+msgid "Brightness value"
+msgstr "Valor de brilho"
+
+#: app/src/Legacy/functions-render.php:944
+msgid "Color space"
+msgstr "Espaço de cor"
+
+#: app/src/Legacy/functions-render.php:945
+msgid "Contrast"
+msgstr "Contraste"
+
+#: app/src/Legacy/functions-render.php:946
+msgid "Date time digitized"
+msgstr "Data/hora de digitalização"
+
+#: app/src/Legacy/functions-render.php:947
+msgid "Date time modified"
+msgstr "Data/hora de modificação"
+
+#: app/src/Legacy/functions-render.php:948
+msgid "Date time original"
+msgstr "Data/hora original"
+
+#: app/src/Legacy/functions-render.php:949
+msgid "Digital zoom ratio"
+msgstr "Taxa de zoom digital"
+
+#: app/src/Legacy/functions-render.php:950
+msgid "Exif version"
+msgstr "Versão Exif"
+
+#: app/src/Legacy/functions-render.php:951
+msgid "Exposure bias value"
+msgstr "Valor de viés de exposição"
+
+#: app/src/Legacy/functions-render.php:952
+msgid "Exposure compensation"
+msgstr "Compensação de exposição"
+
+#: app/src/Legacy/functions-render.php:953
+msgid "Exposure mode"
+msgstr "Modo de exposição"
+
+#: app/src/Legacy/functions-render.php:954
+msgid "Exposure program"
+msgstr "Programa de exposição"
+
+#: app/src/Legacy/functions-render.php:955
+msgid "Flash"
+msgstr "Flash"
+
+#: app/src/Legacy/functions-render.php:956
+msgid "Gain control"
+msgstr "Controle de ganho"
+
+#: app/src/Legacy/functions-render.php:957
+msgid "Light source"
+msgstr "Fonte de luz"
+
+#: app/src/Legacy/functions-render.php:958
+msgid "Max aperture value"
+msgstr "Abertura máxima"
+
+#: app/src/Legacy/functions-render.php:959
+msgid "Metering mode"
+msgstr "Modo de medição"
+
+#: app/src/Legacy/functions-render.php:960
+msgid "Orientation"
+msgstr "Orientação"
+
+#: app/src/Legacy/functions-render.php:961
+msgid "Resolution unit"
+msgstr "Unidade de resolução"
+
+#: app/src/Legacy/functions-render.php:962
+msgid "Saturation"
+msgstr "Saturação"
+
+#: app/src/Legacy/functions-render.php:963
+msgid "Scene capture type"
+msgstr "Tipo de captura de cena"
+
+#: app/src/Legacy/functions-render.php:964
+msgid "Sensing method"
+msgstr "Método de detecção"
+
+#: app/src/Legacy/functions-render.php:965
+msgid "Sharpness"
+msgstr "Nitidez"
+
+#: app/src/Legacy/functions-render.php:966
+msgid "Software"
+msgstr "Software"
+
+#: app/src/Legacy/functions-render.php:967
+msgid "White balance"
+msgstr "Balanço de branco"
+
+#: app/src/Legacy/functions-render.php:968
+msgid "X resolution"
+msgstr "Resolução X"
+
+#: app/src/Legacy/functions-render.php:969
+msgid "Y resolution"
+msgstr "Resolução Y"
+
+#: app/src/Legacy/functions-render.php:1345
 #: content/legacy/themes/Peafowl/views/user.php:148
 msgid "Ban"
 msgstr "Banir"
 
-#: app/src/Legacy/functions-render.php:1264
+#: app/src/Legacy/functions-render.php:1346
 #: content/legacy/themes/Peafowl/views/settings/account.php:42
 #: content/legacy/themes/Peafowl/views/user.php:149
 msgid "Banned"
 msgstr "Banido"
 
-#: app/src/Legacy/functions-render.php:1286
+#: app/src/Legacy/functions-render.php:1368
 msgid "IP Address"
 msgstr "Endereço IP"
 
@@ -2076,15 +2212,15 @@ msgstr "Você precisa ativar %s para enviar arquivos."
 msgid "You need to configure %s to upload website assets."
 msgstr "Você precisa configurar %s para enviar os recursos do site."
 
-#: app/src/Legacy/functions.php:2165
+#: app/src/Legacy/functions.php:2188
 msgid "operator"
 msgstr "operador"
 
-#: app/src/Legacy/functions.php:2166
+#: app/src/Legacy/functions.php:2189
 msgid "owner"
 msgstr "proprietário"
 
-#: app/src/Legacy/functions.php:2193
+#: app/src/Legacy/functions.php:2216
 msgid ""
 "This service is based on Chevereto %edition edition software licensed under "
 "the %license."
@@ -2092,7 +2228,7 @@ msgstr ""
 "Este serviço é baseado no software Chevereto edição %edition, licenciado sob "
 "a %license."
 
-#: app/src/Legacy/functions.php:2197
+#: app/src/Legacy/functions.php:2220
 msgid ""
 "This website is hosted in a service layer not provided by Chevereto "
 "Software, which hereby declare to do not have any control nor access to the "
@@ -2104,7 +2240,7 @@ msgstr ""
 "de gerenciamento deste site e não será responsável por este serviço nem "
 "pelos danos que este serviço possa causar."
 
-#: app/src/Legacy/functions.php:2198
+#: app/src/Legacy/functions.php:2221
 #, php-format
 msgid ""
 "File uploads are stored and served from storage facilities provided and "
@@ -2113,7 +2249,7 @@ msgstr ""
 "Os arquivos enviados são armazenados e servidos a partir de instalações de "
 "armazenamento fornecidas e gerenciadas pelo %s deste site."
 
-#: app/src/Legacy/functions.php:2200
+#: app/src/Legacy/functions.php:2223
 msgid ""
 "This service operates using Chevereto %edition edition software licensed "
 "under the %license."
@@ -2121,7 +2257,7 @@ msgstr ""
 "Este serviço opera usando o software Chevereto edição %edition, licenciado "
 "sob a %license."
 
-#: app/src/Legacy/functions.php:2206
+#: app/src/Legacy/functions.php:2229
 msgid ""
 "Use of this service must comply with (1) The %providerLink provider "
 "policies, and (2) The terms indicated at the %termsLink page for this "
@@ -2131,7 +2267,7 @@ msgstr ""
 "provedor %providerLink e (2) os termos indicados na página %termsLink desta "
 "instância."
 
-#: app/src/Legacy/functions.php:2212
+#: app/src/Legacy/functions.php:2235
 #, php-format
 msgid ""
 "This website is hosted on a service layer provided by %s. Chevereto Software "
@@ -2142,7 +2278,7 @@ msgstr ""
 "Chevereto Software não é responsável pela operação deste serviço, nem por "
 "quaisquer danos que possam resultar de seu uso."
 
-#: app/src/Legacy/functions.php:2215
+#: app/src/Legacy/functions.php:2238
 #, php-format
 msgid ""
 "File uploads are stored and served using external storage providers "
@@ -2151,12 +2287,12 @@ msgstr ""
 "Os arquivos enviados são armazenados e servidos usando provedores de "
 "armazenamento externos configurados pelo %s deste site."
 
-#: app/src/Legacy/functions.php:2217
+#: app/src/Legacy/functions.php:2240
 #, php-format
 msgid "%s only hosts the database and application service layer."
 msgstr "%s hospeda apenas o banco de dados e a camada de serviço da aplicação."
 
-#: app/src/Legacy/functions.php:2219
+#: app/src/Legacy/functions.php:2242
 #, php-format
 msgid ""
 "Neither Chevereto Software nor %s has any control over, or access to, the "
@@ -2186,7 +2322,7 @@ msgid "Top %s"
 msgstr "Top %s"
 
 #: content/legacy/themes/Peafowl/header.php:202
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:251
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:254
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:12
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:19
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:630
@@ -2212,7 +2348,7 @@ msgid "Notifications"
 msgstr "Notificações"
 
 #: content/legacy/themes/Peafowl/header.php:265
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7838
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8428
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:4986
 #: content/legacy/themes/Peafowl/views/settings/profile.php:19
 msgid "loading"
@@ -2247,24 +2383,24 @@ msgstr ""
 "Para parar de exibir avisos do sistema automaticamente, vá para %go e ative "
 "%s."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:249
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:252
 msgid "Create album"
 msgstr "Criar álbum"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:250
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:253
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:65
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:15
-#: content/legacy/themes/Peafowl/views/image.php:120
+#: content/legacy/themes/Peafowl/views/image.php:121
 msgid "Approve"
 msgstr "Aprovar"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:252
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:255
 #: content/legacy/themes/Peafowl/snippets/embed.php:48
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:81
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_admin_tools.php:8
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:18
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:24
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:27
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:25
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:28
 #: content/legacy/themes/Peafowl/views/album.php:59
 #: content/legacy/themes/Peafowl/views/category.php:29
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:45
@@ -2272,7 +2408,7 @@ msgstr "Aprovar"
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:35
 #: content/legacy/themes/Peafowl/views/dashboard/settings/pages.php:258
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:71
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/settings/connections.php:45
 #: content/legacy/themes/Peafowl/views/settings/profile.php:25
 #: content/legacy/themes/Peafowl/views/tag.php:40
@@ -2280,58 +2416,58 @@ msgstr "Aprovar"
 msgid "Delete"
 msgstr "Apagar"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:253
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:256
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:313
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:12
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:12
 #: content/legacy/themes/Peafowl/views/album.php:45
 #: content/legacy/themes/Peafowl/views/category.php:28
-#: content/legacy/themes/Peafowl/views/image.php:118
+#: content/legacy/themes/Peafowl/views/image.php:119
 #: content/legacy/themes/Peafowl/views/tag.php:39
 msgid "Edit"
 msgstr "Editar"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:254
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:257
 msgid "Toggle flag"
 msgstr "Alternar flag"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:255
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:258
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:54
 #: content/legacy/themes/Peafowl/tpl_list_item/item_like.php:1
 #: content/legacy/themes/Peafowl/views/album.php:64
-#: content/legacy/themes/Peafowl/views/image.php:143
+#: content/legacy/themes/Peafowl/views/image.php:144
 msgid "Like"
 msgstr "Curtir"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:256
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:259
 msgid "Move"
 msgstr "Mover"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:259
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:262
 msgid "Toggle select"
 msgstr "Alternar seleção"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:261
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:264
 msgid "Zoom"
 msgstr "Zoom"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1683
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2260
 msgid "File too big."
 msgstr "Arquivo muito grande."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1697
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2274
 msgid "Invalid or unsupported file format."
 msgstr "Formato de arquivo inválido ou não suportado."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1716
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2293
 msgid "Some files couldn't be added"
 msgstr "Alguns arquivos não puderam ser adicionados"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2017
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2594
 msgid "Some files couldn't be loaded"
 msgstr "Alguns arquivos não puderam ser carregados"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2149
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2726
 #: content/legacy/themes/Peafowl/views/album.php:111
 #: content/legacy/themes/Peafowl/views/user.php:115
 msgctxt "count"
@@ -2340,178 +2476,178 @@ msgid_plural "files"
 msgstr[0] "arquivo"
 msgstr[1] "arquivos"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2722
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3299
 #, javascript-format
 msgid "%s's Albums"
 msgstr "Álbuns de %s"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2895
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2936
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3007
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3157
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3472
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3513
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3584
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3734
 msgid "You must enter the album name."
 msgstr "Você deve indicar o nome do álbum."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3092
-#: content/legacy/themes/Peafowl/views/image.php:262
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3669
+#: content/legacy/themes/Peafowl/views/image.php:263
 msgid "No description provided."
 msgstr "Nenhuma descrição fornecida."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3196
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3773
 msgid "private"
 msgstr "Privado"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3225
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3802
 msgid "Category URL key already being used."
 msgstr "Chave de URL da categoria já está em uso."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3304
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3881
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:197
 #: content/legacy/themes/Peafowl/snippets/form_category.php:19
 #: content/legacy/themes/Peafowl/snippets/form_category_edit.php:19
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:54
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:73
 #: content/legacy/themes/Peafowl/views/category.php:29
-#: content/legacy/themes/Peafowl/views/category.php:83
+#: content/legacy/themes/Peafowl/views/category.php:82
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:58
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:86
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:90
-#: content/legacy/themes/Peafowl/views/image.php:221
+#: content/legacy/themes/Peafowl/views/image.php:222
 msgid "category"
 msgstr "categoria"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3359
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3936
 #, javascript-format
 msgid "Category %s added."
 msgstr "Categoria %s adicionada."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3445
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4022
 #: content/legacy/themes/Peafowl/snippets/form_tag_edit.php:15
 #: content/legacy/themes/Peafowl/views/tag.php:40
-#: content/legacy/themes/Peafowl/views/tag.php:94
+#: content/legacy/themes/Peafowl/views/tag.php:93
 msgid "tag"
 msgid_plural "tags"
 msgstr[0] "tag"
 msgstr[1] "tags"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3469
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4046
 msgid "Invalid expiration date."
 msgstr "Data de validade inválida."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3484
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4061
 #, javascript-format
 msgid "IP %s already banned."
 msgstr "O IP %s já foi banido."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3541
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4118
 #, javascript-format
 msgid "IP %s banned."
 msgstr "IP %s banido."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3689
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4266
 msgid "Invalid storage capacity value. Make sure to use a valid format."
 msgstr ""
 "Valor para a capacidade de armazenamento inválido. Verifique se está a usar "
 "o formato correto."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3830
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4407
 msgid "External storage"
 msgstr "Armazenamento externo "
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4346
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4923
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_admin_tools.php:13
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:26
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:29
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:35
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:30
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:36
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_public_tools.php:2
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:76
 msgid "Select"
 msgstr "Selecionar"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4354
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4931
 msgid "Unselect"
 msgstr "Remover seleção"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4667
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5244
 #, javascript-format
 msgid "Import ID %s removed"
 msgstr "ID de importação %s removido"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5340
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5917
 msgid "Error deleting profile background image."
 msgstr "Erro ao apagar imagem de fundo do perfil"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6700
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6729
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6974
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7006
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7105
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7277
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7306
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7564
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7596
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7695
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:3511
 msgid "Confirm"
 msgstr "Confirmar"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6707
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6981
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7284
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7571
 msgid "The content has been approved."
 msgstr "O conteúdo foi aprovado."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6877
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7467
 msgid "Select existing album"
 msgstr "Selecione um álbum existente"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7217
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7297
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7389
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7462
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7652
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7691
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7743
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7851
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7807
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7887
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7979
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8052
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8242
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8281
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8333
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8441
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:3797
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:4531
 msgid "An error occurred. Please try again later."
 msgstr "Ocorreu um erro. Por favor, tente novamente mais tarde."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7238
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7325
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7828
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7915
 msgid "Please select a valid image file type."
 msgstr "Por favor, selecione um tipo de imagem válido."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7246
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7334
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7836
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7924
 #, javascript-format
 msgid "Please select a picture of at most %s size."
 msgstr "Por favor selecione uma imagem com o máximo %s tamanho.."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7478
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8068
 msgid "Upgrade"
 msgstr "Atualizar"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7483
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8253
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8073
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8848
 msgid "Instructions"
 msgstr "Instruções"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7487
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8077
 #, javascript-format
 msgid "Chevereto v%s available"
 msgstr "Chevereto v%s disponível"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7489
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8079
 msgid ""
 "There is a new Chevereto version available with the following release notes."
 msgstr ""
 "Há uma nova versão do Chevereto disponível com as seguintes notas de "
 "lançamento."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7491
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8081
 #, javascript-format
 msgid "Check %s for a complete changelog since you last upgrade."
 msgstr ""
 "Confira %s para ver o registro completo de alterações desde a sua última "
 "atualização."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7497
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8087
 #: content/legacy/themes/Peafowl/views/dashboard.php:17
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:110
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:117
@@ -2521,22 +2657,22 @@ msgstr ""
 msgid "documentation"
 msgstr "documentação"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7497
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8087
 #, javascript-format
 msgid "Check the %s for alternative update methods."
 msgstr "Confira a %s para métodos alternativos de atualização."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7518
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8108
 #, javascript-format
 msgid "This website is running latest %s version"
 msgstr "O seu site está rodando a última versão do %s"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7543
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8133
 #, javascript-format
 msgid "Chevereto v%s installed"
 msgstr "Chevereto v%s instalado"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7545
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8135
 msgid ""
 "Usage of Chevereto Software must be in compliance with the software license "
 "terms known as \"The Chevereto License\"."
@@ -2544,30 +2680,30 @@ msgstr ""
 "O uso do Software Chevereto deve estar em conformidade com os termos de "
 "licença de software conhecidos como \"A Licença Chevereto\"."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7551
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8141
 msgid "License agreement"
 msgstr "Contrato de licença"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7561
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8151
 msgid "Please review the system requirements before proceeding"
 msgstr "Reveja os requisitos do sistema antes de continuar"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8242
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8837
 #: content/legacy/themes/Peafowl/views/dashboard/stats.php:41
 #, javascript-format, php-format
 msgid "Get a license at %s to unlock all features and support."
 msgstr ""
 "Obtenha uma licença em %s para desbloquear todos os recursos e suporte."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8243
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8838
 msgid "You can enter your license key in the dashboard panel."
 msgstr "Você pode inserir sua chave de licença no painel de administração."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8247
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8842
 msgid "Enter license"
 msgstr "Inserir licença"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8249
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8844
 msgid "You can upgrade by following the instructions in the documentation."
 msgstr "Você pode atualizar seguindo as instruções da documentação."
 
@@ -2865,7 +3001,7 @@ msgstr "entrar"
 
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:140
 #: content/legacy/themes/Peafowl/views/album.php:111
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/user.php:115
 msgid "file"
 msgstr "arquivo"
@@ -2916,8 +3052,8 @@ msgstr "Várias tags podem ser separadas por vírgulas"
 #: content/legacy/themes/Peafowl/snippets/form_move_existing_album.php:11
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:48
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:62
-#: content/legacy/themes/Peafowl/views/image.php:273
-#: content/legacy/themes/Peafowl/views/image.php:279
+#: content/legacy/themes/Peafowl/views/image.php:274
+#: content/legacy/themes/Peafowl/views/image.php:280
 #: content/legacy/themes/Peafowl/views/user.php:116
 msgid "Album"
 msgstr "Álbum"
@@ -3005,12 +3141,12 @@ msgstr ""
 #: content/legacy/themes/Peafowl/snippets/embed_tpl.php:51
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:22
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:50
-#: content/legacy/themes/Peafowl/views/album.php:174
+#: content/legacy/themes/Peafowl/views/album.php:173
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:723
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:731
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:735
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:55
-#: content/legacy/themes/Peafowl/views/image.php:344
+#: content/legacy/themes/Peafowl/views/image.php:345
 #: content/legacy/themes/Peafowl/views/plugin.php:91
 #: content/legacy/themes/Peafowl/views/settings/api.php:48
 msgid "copy"
@@ -3033,12 +3169,12 @@ msgstr "carregar"
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:321
 #: content/legacy/themes/Peafowl/snippets/modal_edit_album.php:11
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:25
-#: content/legacy/themes/Peafowl/views/category.php:83
+#: content/legacy/themes/Peafowl/views/category.php:82
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:58
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:50
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:88
-#: content/legacy/themes/Peafowl/views/image.php:396
-#: content/legacy/themes/Peafowl/views/tag.php:94
+#: content/legacy/themes/Peafowl/views/image.php:393
+#: content/legacy/themes/Peafowl/views/tag.php:93
 #, php-format
 msgid "Edit %s"
 msgstr "Editar %s"
@@ -3119,8 +3255,8 @@ msgstr "Adicione URLs de arquivos aqui"
 #: content/legacy/themes/Peafowl/snippets/modal_create_sub_album.php:10
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:38
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:14
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:38
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:42
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:41
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:86
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:90
 #: content/legacy/themes/Peafowl/views/user.php:160
@@ -3601,7 +3737,7 @@ msgstr ""
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:173
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:24
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:61
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:47
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:46
 #: content/legacy/themes/Peafowl/views/settings/account.php:59
 msgid "User"
 msgstr "Usuário"
@@ -3751,6 +3887,55 @@ msgstr "Reproduzir"
 msgid "Pause"
 msgstr "Pausar"
 
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:28
+msgid "Time"
+msgstr "Tempo"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:36
+msgid "Direction"
+msgstr "Direção"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:38
+msgid "Forward"
+msgstr "Para frente"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:39
+msgid "Backward"
+msgstr "Para trás"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:40
+msgid "Shuffle"
+msgstr "Embaralhar"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:44
+msgid "Transition"
+msgstr "Transição"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:46
+msgid "Fade"
+msgstr "Esmaecer"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:47
+msgid "Slide"
+msgstr "Deslizar"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:48
+msgid "Parallax"
+msgstr "Paralaxe"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:49
+msgid "Soft wipe"
+msgstr "Varredura suave"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:50
+msgid "Cube"
+msgstr "Cubo"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:52
+#: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
+msgid "None"
+msgstr "Nenhum"
+
 #: content/legacy/themes/Peafowl/snippets/tag_filter.php:23
 #, php-format
 msgid "Add %s to filter"
@@ -3841,21 +4026,29 @@ msgstr "Enviado por %u"
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:8
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:7
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:8
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:3
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:4
 #: content/legacy/themes/Peafowl/views/album.php:73
 #: content/legacy/themes/Peafowl/views/album.php:74
-#: content/legacy/themes/Peafowl/views/image.php:152
 #: content/legacy/themes/Peafowl/views/image.php:153
+#: content/legacy/themes/Peafowl/views/image.php:154
 msgid "Options"
 msgstr "Opções"
 
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:24
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:23
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:8
+msgid "Start slideshow"
+msgstr "Iniciar apresentação de slides"
+
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:15
 #: content/legacy/themes/Peafowl/views/dashboard/settings/homepage.php:53
-#: content/legacy/themes/Peafowl/views/image.php:130
+#: content/legacy/themes/Peafowl/views/image.php:131
 msgid "Cover"
 msgstr "Capa"
 
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:15
-#: content/legacy/themes/Peafowl/views/image.php:130
+#: content/legacy/themes/Peafowl/views/image.php:131
 msgid "Set as cover"
 msgstr "Definir como capa"
 
@@ -4030,7 +4223,7 @@ msgid "Enter your new password"
 msgstr "Introduza sua nova senha"
 
 #: content/legacy/themes/Peafowl/views/account/password-reset.php:41
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:64
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:63
 #: content/legacy/themes/Peafowl/views/settings/password.php:36
 #: content/legacy/themes/Peafowl/views/settings/password.php:56
 #: content/legacy/themes/Peafowl/views/signup.php:56
@@ -4100,12 +4293,12 @@ msgid "Do you really want to delete this %a and all of its %i?"
 msgstr "Você realmente deseja excluir este %a e todos os seus %i?"
 
 #: content/legacy/themes/Peafowl/views/album.php:65
-#: content/legacy/themes/Peafowl/views/image.php:144
+#: content/legacy/themes/Peafowl/views/image.php:145
 msgid "You like this"
 msgstr "Você curtiu isso"
 
 #: content/legacy/themes/Peafowl/views/album.php:110
-#: content/legacy/themes/Peafowl/views/image.php:194
+#: content/legacy/themes/Peafowl/views/image.php:195
 msgid "This content is private"
 msgstr "Este conteúdo é privado"
 
@@ -5204,7 +5397,7 @@ msgstr ""
 "exibir imagens de tendências."
 
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:23
-#: content/legacy/themes/Peafowl/views/image.php:235
+#: content/legacy/themes/Peafowl/views/image.php:236
 msgid "Expires"
 msgstr "Expira"
 
@@ -5715,10 +5908,6 @@ msgstr "Ative esta opção se quiser depurar erros."
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:110
 msgid "Debug level"
 msgstr "Nível de depuração"
-
-#: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
-msgid "None"
-msgstr "Nenhum"
 
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
 msgid "Error log"
@@ -6521,12 +6710,12 @@ msgstr "%s Notícias"
 msgid "%s edition"
 msgstr "Edição %s"
 
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:45
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:44
 #: content/legacy/themes/Peafowl/views/settings/account.php:55
 msgid "Role"
 msgstr "Papel"
 
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:59
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:58
 #: content/legacy/themes/Peafowl/views/settings/account.php:91
 #: content/legacy/themes/Peafowl/views/signup.php:48
 #: content/pages/default/contact.php:109
@@ -6554,7 +6743,7 @@ msgid "Add"
 msgstr "Adicionar"
 
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:109
-#: content/legacy/themes/Peafowl/views/image.php:292
+#: content/legacy/themes/Peafowl/views/image.php:293
 #: content/legacy/themes/Peafowl/views/settings.php:57
 msgid "Add IP ban"
 msgstr "Adicionar banimento de IP"
@@ -6568,27 +6757,27 @@ msgstr "Adicionar %s"
 msgid "Return to pages"
 msgstr "Voltar para as páginas"
 
-#: content/legacy/themes/Peafowl/views/image.php:46
-#: content/legacy/themes/Peafowl/views/image.php:50
+#: content/legacy/themes/Peafowl/views/image.php:47
+#: content/legacy/themes/Peafowl/views/image.php:51
 #, php-format
 msgid "Play %s"
 msgstr "Reproduzir %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:54
+#: content/legacy/themes/Peafowl/views/image.php:55
 msgid "Load 360° view"
 msgstr "Carregar visualização 360°"
 
-#: content/legacy/themes/Peafowl/views/image.php:71
+#: content/legacy/themes/Peafowl/views/image.php:72
 msgid "Drag to resize"
 msgstr "Arraste para redimensionar"
 
-#: content/legacy/themes/Peafowl/views/image.php:83
-#: content/legacy/themes/Peafowl/views/image.php:88
+#: content/legacy/themes/Peafowl/views/image.php:84
+#: content/legacy/themes/Peafowl/views/image.php:89
 #, php-format
 msgid "%s image"
 msgstr "imagem %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:120
+#: content/legacy/themes/Peafowl/views/image.php:121
 msgid ""
 "Do you really want to approve this image? The image will go public if you "
 "approve it."
@@ -6596,36 +6785,36 @@ msgstr ""
 "Você realmente deseja aprovar esta imagem? A imagem se tornará pública se "
 "você aprová-la."
 
-#: content/legacy/themes/Peafowl/views/image.php:124
+#: content/legacy/themes/Peafowl/views/image.php:125
 msgid "Download"
 msgstr "Baixar"
 
-#: content/legacy/themes/Peafowl/views/image.php:221
+#: content/legacy/themes/Peafowl/views/image.php:222
 msgid "Added to %a under %s %t"
 msgstr "Adicionado a %a em %s %t"
 
-#: content/legacy/themes/Peafowl/views/image.php:223
+#: content/legacy/themes/Peafowl/views/image.php:224
 #, php-format
 msgid "Added to %s"
 msgstr "Adicionado a %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:228
+#: content/legacy/themes/Peafowl/views/image.php:229
 #, php-format
 msgid "Uploaded to %s"
 msgstr "Enviado para %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:230
+#: content/legacy/themes/Peafowl/views/image.php:231
 #, php-format
 msgid "Uploaded %s"
 msgstr "Enviado %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:235
+#: content/legacy/themes/Peafowl/views/image.php:236
 #, php-format
 msgid "This content will be removed on %s"
 msgstr "Este conteúdo será removido em %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:273
-#: content/legacy/themes/Peafowl/views/image.php:279
+#: content/legacy/themes/Peafowl/views/image.php:274
+#: content/legacy/themes/Peafowl/views/image.php:280
 #, php-format
 msgid "%s ID"
 msgstr "%s ID"
@@ -6642,11 +6831,11 @@ msgstr "Arraste e solte em qualquer lugar para começar a enviar."
 msgid "Get direct links, Markdown, BBCode and HTML thumbnails."
 msgstr "Obtenha links diretos, Markdown, BBCode e miniaturas HTML."
 
-#: content/legacy/themes/Peafowl/views/index.php:92
+#: content/legacy/themes/Peafowl/views/index.php:91
 msgid "Sign up to unlock all the features"
 msgstr "Registre-se para desbloquear todas as funcionalidades do site"
 
-#: content/legacy/themes/Peafowl/views/index.php:93
+#: content/legacy/themes/Peafowl/views/index.php:92
 msgid ""
 "Manage your content, create private albums, customize your profile and more."
 msgstr ""

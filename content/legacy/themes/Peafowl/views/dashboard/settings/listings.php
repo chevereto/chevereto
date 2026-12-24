@@ -62,25 +62,32 @@ echo read_the_docs_settings('listings', _s('Listings')); ?>
 <div class="input-label">
     <label><?php echo _s('Listing columns number'); ?></label>
     <div class="input-below"><?php echo _s('Here you can set how many columns are used based on each target device.'); ?></div>
-    <div class="overflow-auto margin-bottom-10 margin-top-10">
-        <label for="listing_columns_phone" class="c2 float-left input-line-height"><?php echo _s('Phone'); ?></label>
-        <input type="number" name="listing_columns_phone" id="listing_columns_phone" class="text-input c2" value="<?php echo Settings::get('listing_columns_phone'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_phone'); ?>" pattern="\d*" min="1" max="7" required>
-    </div>
-    <div class="overflow-auto margin-bottom-10">
-        <label for="listing_columns_phablet" class="c2 float-left input-line-height"><?php echo _s('Phablet'); ?></label>
-        <input type="number" name="listing_columns_phablet" id="listing_columns_phablet" class="text-input c2" value="<?php echo Settings::get('listing_columns_phablet'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_phablet'); ?>" pattern="\d*" min="1" max="8" required>
-    </div>
-    <div class="overflow-auto margin-bottom-10">
-        <label for="listing_columns_tablet" class="c2 float-left input-line-height"><?php echo _s('Tablet'); ?></label>
-        <input type="number" name="listing_columns_tablet" id="listing_columns_tablet" class="text-input c2" value="<?php echo Settings::get('listing_columns_tablet'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_tablet'); ?>" pattern="\d*" min="1" max="8" required>
-    </div>
-    <div class="overflow-auto margin-bottom-10">
-        <label for="listing_columns_laptop" class="c2 float-left input-line-height"><?php echo _s('Laptop'); ?></label>
-        <input type="number" name="listing_columns_laptop" id="listing_columns_laptop" class="text-input c2" value="<?php echo Settings::get('listing_columns_laptop'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_laptop'); ?>" pattern="\d*" min="1" max="8" required>
-    </div>
-    <div class="overflow-auto margin-bottom-10">
-        <label for="listing_columns_desktop" class="c2 float-left input-line-height"><?php echo _s('Desktop'); ?></label>
-        <input type="number" name="listing_columns_desktop" id="listing_columns_desktop" class="text-input c2" value="<?php echo Settings::get('listing_columns_desktop'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_desktop'); ?>" pattern="\d*" min="1" max="8" required>
+    <div class="device-columns" oninput="if (event.target.value && event.target.validity.valid) event.target.closest('.device-columns-item').style.setProperty('--columns', event.target.value)">
+        <div class="device-columns-item" style="--columns: <?php echo (int) Settings::get('listing_columns_phone'); ?>">
+            <span class="device-columns-screen device-columns-screen--phone" aria-hidden="true"></span>
+            <label for="listing_columns_phone"><?php echo _s('Phone'); ?></label>
+            <input type="number" name="listing_columns_phone" id="listing_columns_phone" class="text-input" value="<?php echo Settings::get('listing_columns_phone'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_phone'); ?>" pattern="\d*" min="1" max="7" required>
+        </div>
+        <div class="device-columns-item" style="--columns: <?php echo (int) Settings::get('listing_columns_phablet'); ?>">
+            <span class="device-columns-screen device-columns-screen--phablet" aria-hidden="true"></span>
+            <label for="listing_columns_phablet"><?php echo _s('Phablet'); ?></label>
+            <input type="number" name="listing_columns_phablet" id="listing_columns_phablet" class="text-input" value="<?php echo Settings::get('listing_columns_phablet'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_phablet'); ?>" pattern="\d*" min="1" max="8" required>
+        </div>
+        <div class="device-columns-item" style="--columns: <?php echo (int) Settings::get('listing_columns_tablet'); ?>">
+            <span class="device-columns-screen device-columns-screen--tablet" aria-hidden="true"></span>
+            <label for="listing_columns_tablet"><?php echo _s('Tablet'); ?></label>
+            <input type="number" name="listing_columns_tablet" id="listing_columns_tablet" class="text-input" value="<?php echo Settings::get('listing_columns_tablet'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_tablet'); ?>" pattern="\d*" min="1" max="8" required>
+        </div>
+        <div class="device-columns-item" style="--columns: <?php echo (int) Settings::get('listing_columns_laptop'); ?>">
+            <span class="device-columns-screen device-columns-screen--laptop" aria-hidden="true"></span>
+            <label for="listing_columns_laptop"><?php echo _s('Laptop'); ?></label>
+            <input type="number" name="listing_columns_laptop" id="listing_columns_laptop" class="text-input" value="<?php echo Settings::get('listing_columns_laptop'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_laptop'); ?>" pattern="\d*" min="1" max="8" required>
+        </div>
+        <div class="device-columns-item" style="--columns: <?php echo (int) Settings::get('listing_columns_desktop'); ?>">
+            <span class="device-columns-screen device-columns-screen--desktop" aria-hidden="true"></span>
+            <label for="listing_columns_desktop"><?php echo _s('Desktop'); ?></label>
+            <input type="number" name="listing_columns_desktop" id="listing_columns_desktop" class="text-input" value="<?php echo Settings::get('listing_columns_desktop'); ?>" placeholder="<?php echo Settings::getDefault('listing_columns_desktop'); ?>" pattern="\d*" min="1" max="8" required>
+        </div>
     </div>
     <div class="input-below input-warning red-warning"><?php echo Handler::var('input_errors')['listing_columns'] ?? ''; ?></div>
 </div>

@@ -49,6 +49,7 @@ document.getElementById("chevereto-js").addEventListener("load", function() {
 	PF.obj.config.json_api = "<?php echo get_base_url('json'); ?>";
 	PF.obj.config.listing.items_per_page = "<?php echo getSetting('listing_items_per_page'); ?>";
 	PF.obj.config.listing.device_to_columns = <?php echo json_encode(getSetting('listing_device_to_columns')); ?>;
+	PF.obj.config.listing.image_sizing = <?php echo json_encode(getSetting('theme_image_listing_sizing')); ?>;
 	PF.obj.config.csrf_token = "<?php echo Handler::var('csrf_token'); ?>";
 	if (typeof CHV == "undefined") {
 		CHV = {

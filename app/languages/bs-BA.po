@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: VERSION\n"
-"POT-Creation-Date: 2026-12-15 14:17-0300\n"
+"POT-Creation-Date: 2026-12-24 10:37-0300\n"
 "PO-Revision-Date: 2023-05-22 15:49+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE TEAM <EMAIL@ADDRESS>\n"
@@ -41,75 +41,75 @@ msgstr "Neograničeno"
 msgid "used"
 msgstr "iskorišteno"
 
-#: app/legacy/install/installer.php:2805 app/legacy/routes/account.php:498
-#: app/legacy/routes/json.php:932 app/legacy/routes/settings.php:258
+#: app/legacy/install/installer.php:2811 app/legacy/routes/account.php:498
+#: app/legacy/routes/json.php:930 app/legacy/routes/settings.php:258
 #: app/legacy/routes/signup.php:93 app/legacy/routes/signup.php:102
 #: content/pages/default/contact.php:45
 msgid "Invalid email"
 msgstr "Netačan email"
 
-#: app/legacy/install/installer.php:2808 app/legacy/routes/json.php:929
+#: app/legacy/install/installer.php:2814 app/legacy/routes/json.php:927
 #: app/legacy/routes/settings.php:252 app/legacy/routes/signup.php:96
 msgid "Invalid username"
 msgstr "Netačno korisničko ime"
 
-#: app/legacy/install/installer.php:2811 app/legacy/routes/account.php:422
-#: app/legacy/routes/album.php:161 app/legacy/routes/json.php:935
+#: app/legacy/install/installer.php:2817 app/legacy/routes/account.php:422
+#: app/legacy/routes/album.php:161 app/legacy/routes/json.php:933
 #: app/legacy/routes/settings.php:366 app/legacy/routes/signup.php:99
 msgid "Invalid password"
 msgstr "Netačna šifra"
 
-#: app/legacy/load/web.php:180 app/legacy/load/web.php:340
+#: app/legacy/load/web.php:181 app/legacy/load/web.php:341
 msgid "You have been forbidden to use this website."
 msgstr "Zabranjeno vam je korištenje ove web stranice."
 
-#: app/legacy/load/web.php:445 app/legacy/routes/moderate.php:32
+#: app/legacy/load/web.php:446 app/legacy/routes/moderate.php:32
 #: app/legacy/routes/moderate.php:68
 msgid "Moderate"
 msgstr "Moderiraj"
 
-#: app/legacy/load/web.php:675
+#: app/legacy/load/web.php:676
 #: content/legacy/themes/Peafowl/views/settings/homepage.php:22
 msgid "View all my images"
 msgstr "Pogledaj sve moje slike"
 
-#: app/legacy/load/web.php:681
+#: app/legacy/load/web.php:682
 #: content/legacy/themes/Peafowl/views/settings/homepage.php:17
 msgid "Feel free to browse and discover all my shared images and albums."
 msgstr "Slobodno pregledajte i otkrijte sve moje dijeljene slike i albume."
 
-#: app/legacy/load/web.php:786 app/src/Legacy/Classes/Listing.php:1330
+#: app/legacy/load/web.php:787 app/src/Legacy/Classes/Listing.php:1330
 msgid "Recent"
 msgstr "Nedavno"
 
-#: app/legacy/load/web.php:790 app/src/Legacy/Classes/Listing.php:1336
+#: app/legacy/load/web.php:791 app/src/Legacy/Classes/Listing.php:1336
 msgid "Trending"
 msgstr "U trendu"
 
-#: app/legacy/load/web.php:794 app/src/Legacy/Classes/Listing.php:1374
+#: app/legacy/load/web.php:795 app/src/Legacy/Classes/Listing.php:1374
 msgid "Popular"
 msgstr "Popularno"
 
-#: app/legacy/load/web.php:800 app/legacy/routes/settings.php:582
+#: app/legacy/load/web.php:801 app/legacy/routes/settings.php:582
 #: app/legacy/routes/user.php:321
 msgid "Images"
 msgstr "Slike"
 
-#: app/legacy/load/web.php:804 app/src/Legacy/Classes/Listing.php:1436
+#: app/legacy/load/web.php:805 app/src/Legacy/Classes/Listing.php:1436
 msgid "Videos"
 msgstr "Videozapisi"
 
-#: app/legacy/load/web.php:808 app/src/Legacy/Classes/Listing.php:1414
+#: app/legacy/load/web.php:809 app/src/Legacy/Classes/Listing.php:1414
 msgid "Animated"
 msgstr "Animirano"
 
-#: app/legacy/load/web.php:812 app/legacy/routes/dashboard.php:191
+#: app/legacy/load/web.php:813 app/legacy/routes/dashboard.php:191
 #: app/src/Legacy/Classes/Listing.php:1446
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:330
 msgid "Tags"
 msgstr "Oznake"
 
-#: app/legacy/load/web.php:816 app/legacy/routes/dashboard.php:192
+#: app/legacy/load/web.php:817 app/legacy/routes/dashboard.php:192
 #: app/legacy/routes/settings.php:586 app/legacy/routes/user.php:146
 #: app/legacy/routes/user.php:148 app/legacy/routes/user.php:276
 #: app/legacy/routes/user.php:328 app/src/Legacy/Classes/AlbumService.php:374
@@ -123,10 +123,10 @@ msgstr "Oznake"
 msgid "Albums"
 msgstr "Albumi"
 
-#: app/legacy/load/web.php:820 app/legacy/routes/dashboard.php:193
+#: app/legacy/load/web.php:821 app/legacy/routes/dashboard.php:193
 #: app/legacy/routes/dashboard.php:249 app/src/Legacy/Classes/Listing.php:1481
 #: app/src/Legacy/Classes/UserService.php:461
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4036
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4613
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:30
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:74
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:22
@@ -135,7 +135,7 @@ msgstr "Albumi"
 msgid "Users"
 msgstr "Korisnici"
 
-#: app/legacy/load/web.php:826 app/legacy/routes/following.php:59
+#: app/legacy/load/web.php:827 app/legacy/routes/following.php:59
 #: app/legacy/routes/user.php:171 app/legacy/routes/user.php:172
 #: content/legacy/themes/Peafowl/views/following.php:16
 #: content/legacy/themes/Peafowl/views/user.php:100
@@ -143,30 +143,31 @@ msgstr "Korisnici"
 msgid "Following"
 msgstr "Pratim"
 
-#: app/legacy/load/web.php:843 content/legacy/themes/Peafowl/header.php:187
+#: app/legacy/load/web.php:844 content/legacy/themes/Peafowl/header.php:187
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:51
 #: content/legacy/themes/Peafowl/views/dashboard/settings/file-uploads.php:341
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:123
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:135
 msgid "Random"
 msgstr "Slučajno"
 
-#: app/legacy/load/web.php:873
+#: app/legacy/load/web.php:874
 msgid "Plugin"
 msgstr "Dodatak"
 
-#: app/legacy/load/web.php:890 app/legacy/routes/dashboard.php:480
+#: app/legacy/load/web.php:891 app/legacy/routes/dashboard.php:480
 #: app/legacy/routes/dashboard.php:523
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:169
 msgid "User manual"
 msgstr "Korisnički priručnik"
 
-#: app/legacy/load/web.php:896 app/legacy/routes/dashboard.php:484
+#: app/legacy/load/web.php:897 app/legacy/routes/dashboard.php:484
 #: app/legacy/routes/dashboard.php:527
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:175
 msgid "Admin manual"
 msgstr "Administratorski priručnik"
 
-#: app/legacy/load/web.php:967 app/legacy/routes/dashboard.php:995
+#: app/legacy/load/web.php:968 app/legacy/routes/dashboard.php:995
 #: app/legacy/routes/tag-autocomplete.php:22
 #: app/legacy/routes/user-albums.php:27
 #: content/legacy/themes/Peafowl/views/403.php:14
@@ -174,23 +175,23 @@ msgstr "Administratorski priručnik"
 msgid "Request denied"
 msgstr "Zahtjev odbijen"
 
-#: app/legacy/load/web.php:971
+#: app/legacy/load/web.php:972
 msgid "terms"
 msgstr "uslovima korištenja"
 
-#: app/legacy/load/web.php:972
+#: app/legacy/load/web.php:973
 msgid "privacy policy"
 msgstr "pravilima privatnosti"
 
-#: app/legacy/load/web.php:970
+#: app/legacy/load/web.php:971
 msgid "I agree to the %terms_link and %privacy_link"
 msgstr "Slažem se sa %terms_link i %privacy_link"
 
-#: app/legacy/load/web.php:993 content/legacy/themes/Peafowl/views/404.php:14
+#: app/legacy/load/web.php:994 content/legacy/themes/Peafowl/views/404.php:14
 msgid "That page doesn't exist"
 msgstr "Ova stranica ne postoji"
 
-#: app/legacy/load/web.php:999
+#: app/legacy/load/web.php:1000
 #, php-format
 msgid "Page %s"
 msgstr "Stranica %s"
@@ -282,7 +283,7 @@ msgid "Welcome to %s"
 msgstr "Dobrodošli na %s"
 
 #: app/legacy/routes/account.php:425 app/legacy/routes/settings.php:369
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7447
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8037
 #: content/legacy/themes/Peafowl/views/account/password-reset.php:37
 #: content/legacy/themes/Peafowl/views/settings/password.php:42
 #: content/legacy/themes/Peafowl/views/settings/password.php:43
@@ -290,7 +291,7 @@ msgstr "Dobrodošli na %s"
 msgid "Passwords don't match"
 msgstr "Šifre se ne podudaraju"
 
-#: app/legacy/routes/account.php:504 app/legacy/routes/json.php:948
+#: app/legacy/routes/account.php:504 app/legacy/routes/json.php:946
 #: app/legacy/routes/signup.php:157
 msgid "Email already being used"
 msgstr "Email se već koristi"
@@ -311,7 +312,7 @@ msgstr "Potrebna je lozinka"
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:267
 #: content/legacy/themes/Peafowl/snippets/embed_tpl.php:25
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:26
-#: content/legacy/themes/Peafowl/views/album.php:154
+#: content/legacy/themes/Peafowl/views/album.php:153
 #: content/legacy/themes/Peafowl/views/dashboard/settings/theme.php:122
 #: content/legacy/themes/Peafowl/views/plugin.php:50
 msgid "Embed codes"
@@ -337,13 +338,13 @@ msgid "%a album hosted in %w"
 msgstr "%a album hostovan na %w"
 
 #: app/legacy/routes/album.php:393 app/src/Legacy/Classes/Listing.php:1213
-#: app/src/Legacy/Classes/Upload.php:421
+#: app/src/Legacy/Classes/Upload.php:426
 #: app/src/Legacy/Classes/UserService.php:187
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:326
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:404
 #: content/legacy/themes/Peafowl/snippets/form_image.php:18
 #: content/legacy/themes/Peafowl/snippets/form_image.php:53
-#: content/legacy/themes/Peafowl/views/image.php:396
+#: content/legacy/themes/Peafowl/views/image.php:393
 msgid "image"
 msgid_plural "images"
 msgstr[0] "slika"
@@ -379,6 +380,8 @@ msgstr "Masovni uvoznik"
 #: app/legacy/routes/dashboard.php:195 app/legacy/routes/settings.php:547
 #: content/legacy/themes/Peafowl/header.php:306
 #: content/legacy/themes/Peafowl/header.php:338
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:25
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:26
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:74
 #: content/legacy/themes/Peafowl/views/settings.php:26
 #: content/legacy/themes/Peafowl/views/settings.php:65
@@ -403,7 +406,7 @@ msgstr "Pokreni %s"
 msgid "Website"
 msgstr "Web stranica"
 
-#: app/legacy/routes/dashboard.php:232 app/legacy/routes/json.php:850
+#: app/legacy/routes/dashboard.php:232 app/legacy/routes/json.php:848
 #: content/legacy/themes/Peafowl/header.php:128
 #: content/legacy/themes/Peafowl/views/dashboard/settings/content.php:14
 msgid "Content"
@@ -426,7 +429,7 @@ msgstr "Semantika"
 
 #: app/legacy/routes/dashboard.php:236
 #: content/legacy/themes/Peafowl/header.php:140
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3316
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3893
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:15
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:17
 msgid "Categories"
@@ -452,7 +455,7 @@ msgstr "Jezici"
 #: app/legacy/routes/dashboard.php:240
 #: app/src/Legacy/Classes/UserService.php:516 app/src/Legacy/functions.php:442
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:14
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:58
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:57
 msgid "Email"
 msgstr "E-mail"
 
@@ -787,6 +790,7 @@ msgid "Max. execution time"
 msgstr "Max. vrijeme izvršenja"
 
 #: app/legacy/routes/dashboard.php:788
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:31
 #, php-format
 msgid "%d second"
 msgid_plural "%d seconds"
@@ -872,7 +876,7 @@ msgstr "Sve"
 #: app/legacy/routes/dashboard.php:1058 app/legacy/routes/search.php:101
 #: app/legacy/routes/user.php:151 app/legacy/routes/user.php:152
 #: app/src/Legacy/Classes/Listing.php:1420
-#: app/src/Legacy/functions-render.php:1259
+#: app/src/Legacy/functions-render.php:1341
 #: content/legacy/themes/Peafowl/header.php:195
 #: content/legacy/themes/Peafowl/header.php:200
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:629
@@ -910,11 +914,11 @@ msgid "page"
 msgstr "stranica"
 
 #: app/legacy/routes/dashboard.php:1154
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3304
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3445
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3881
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4022
 #: content/legacy/themes/Peafowl/views/404.php:22
-#: content/legacy/themes/Peafowl/views/album.php:216
-#: content/legacy/themes/Peafowl/views/user.php:239
+#: content/legacy/themes/Peafowl/views/album.php:215
+#: content/legacy/themes/Peafowl/views/user.php:238
 #, javascript-format, php-format
 msgid "The %s has been deleted."
 msgstr "Stavka %s je izbrisana."
@@ -1249,7 +1253,7 @@ msgstr "Nije moguće mapirati %m na %r (sukob korisničkih imena)"
 #: app/legacy/routes/dashboard.php:1819 app/legacy/routes/dashboard.php:1826
 #: app/legacy/routes/dashboard.php:1833 app/legacy/routes/dashboard.php:1848
 #: app/legacy/routes/dashboard.php:1860 app/legacy/routes/dashboard.php:1871
-#: app/src/Legacy/functions-render.php:1240
+#: app/src/Legacy/functions-render.php:1322
 #, php-format
 msgid "This is a paid feature (%s edition)"
 msgstr "Ovo je plaćena funkcija (izdanje %s)"
@@ -1350,86 +1354,86 @@ msgstr "%s %i u kategoriji %c"
 msgid "%s %i hosted in %w"
 msgstr "%s %i hostovano na %w"
 
-#: app/legacy/routes/index.php:256
+#: app/legacy/routes/index.php:259
 msgid "Start uploading"
 msgstr "Započni postavljanje"
 
-#: app/legacy/routes/json.php:146 app/src/Legacy/Classes/ImageService.php:1254
-#: app/src/Legacy/Classes/ImageService.php:1425
+#: app/legacy/routes/json.php:146 app/src/Legacy/Classes/ImageService.php:1119
+#: app/src/Legacy/Classes/ImageService.php:1290
 msgid "Duplicated upload"
 msgstr "Duplicirano postavljanje"
 
-#: app/legacy/routes/json.php:269 app/legacy/routes/json.php:659
-#: app/legacy/routes/json.php:1031 app/legacy/routes/json.php:1219
-#: app/legacy/routes/json.php:1419
+#: app/legacy/routes/json.php:269 app/legacy/routes/json.php:657
+#: app/legacy/routes/json.php:1029 app/legacy/routes/json.php:1217
+#: app/legacy/routes/json.php:1417
 msgid "Login needed"
 msgstr "Prijava potrebna"
 
-#: app/legacy/routes/json.php:614
+#: app/legacy/routes/json.php:612
 msgid "Invalid content owner request"
 msgstr "Nevažeći zahtjev vlasnika sadržaja"
 
-#: app/legacy/routes/json.php:850
+#: app/legacy/routes/json.php:848
 #, php-format
 msgid "%s edited"
 msgstr "%s uređeno"
 
-#: app/legacy/routes/json.php:925
+#: app/legacy/routes/json.php:923
 msgid "Missing values"
 msgstr "Nedostaju vrijednosti"
 
-#: app/legacy/routes/json.php:938
+#: app/legacy/routes/json.php:936
 msgid "Invalid role"
 msgstr "Nevažeća uloga"
 
-#: app/legacy/routes/json.php:943
+#: app/legacy/routes/json.php:941
 msgid "Username already being used"
 msgstr "Korisničko ime se već koristi"
 
-#: app/legacy/routes/json.php:993
+#: app/legacy/routes/json.php:991
 msgid "IP address already banned"
 msgstr "IP adresa je već zabranjena"
 
-#: app/legacy/routes/json.php:1441
+#: app/legacy/routes/json.php:1439
 #, php-format
 msgid "Add a password or another social connection before deleting %s"
 msgstr "Dodajte lozinku ili drugu društvenu vezu prije brisanja %s"
 
-#: app/legacy/routes/json.php:1453
+#: app/legacy/routes/json.php:1451
 #, php-format
 msgid "Add an email or another social connection before deleting %s"
 msgstr "Dodajte e-mail ili drugu društvenu vezu prije brisanja %s"
 
-#: app/legacy/routes/json.php:1471
+#: app/legacy/routes/json.php:1469
 #, php-format
 msgid "%s has been disconnected."
 msgstr "%s je odspojen."
 
-#: app/legacy/routes/json.php:1626
+#: app/legacy/routes/json.php:1624
 msgid "%u liked your %t %c"
 msgstr "%u je označio da mu se sviđa vaš %t %c"
 
-#: app/legacy/routes/json.php:1635
+#: app/legacy/routes/json.php:1633
 #, php-format
 msgid "%u is now following you"
 msgstr "%u vas sada prati"
 
-#: app/legacy/routes/json.php:1644
+#: app/legacy/routes/json.php:1642
 msgid "A private user"
 msgstr "Privatni korisnik"
 
-#: app/legacy/routes/json.php:1791
+#: app/legacy/routes/json.php:1789
 msgid ""
 "Chevereto V%s license key detected. A Chevereto V%r license key is required."
 msgstr ""
 "Otkriven je licencni ključ za Chevereto V%s. Potreban je licencni ključ za "
 "Chevereto V%r."
 
-#: app/legacy/routes/json.php:1806
+#: app/legacy/routes/json.php:1804
 msgid "License key removed"
 msgstr "Licencni ključ je uklonjen"
 
-#: app/legacy/routes/json.php:1807
+#: app/legacy/routes/json.php:1805
 msgid "License key updated"
 msgstr "Licencni ključ je ažuriran"
 
@@ -1470,8 +1474,8 @@ msgstr "Profil"
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:177
 #: content/legacy/themes/Peafowl/snippets/form_sub_album.php:49
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:80
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:62
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:63
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:64
 #: content/legacy/themes/Peafowl/views/login.php:39
 #: content/legacy/themes/Peafowl/views/password-gate.php:22
 #: content/legacy/themes/Peafowl/views/settings/password.php:55
@@ -1554,8 +1558,8 @@ msgstr "Postavke za %s"
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:117
 #: content/legacy/themes/Peafowl/views/dashboard/settings/email.php:75
 #: content/legacy/themes/Peafowl/views/dashboard/settings/tools.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:52
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:53
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:54
 #: content/legacy/themes/Peafowl/views/settings/account.php:77
 #: content/legacy/themes/Peafowl/views/settings/account.php:78
 #: content/legacy/themes/Peafowl/views/signup.php:52
@@ -1567,10 +1571,10 @@ msgstr "Korisnički naziv"
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:17
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:223
 #: content/legacy/themes/Peafowl/views/dashboard/settings/website.php:226
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:38
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:42
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:41
 #: content/legacy/themes/Peafowl/views/user.php:151
-#: content/legacy/themes/Peafowl/views/user.php:239
+#: content/legacy/themes/Peafowl/views/user.php:238
 msgid "user"
 msgid_plural "users"
 msgstr[0] "korisnik"
@@ -1579,7 +1583,7 @@ msgstr[2] "korisnika"
 
 #: app/legacy/routes/settings.php:572
 #: content/legacy/themes/Peafowl/views/category.php:29
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/tag.php:40
 #: content/legacy/themes/Peafowl/views/user.php:151
 #, php-format
@@ -1598,7 +1602,7 @@ msgstr "Želite li zaista izbrisati ovo (%s)?"
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:34
 #: content/legacy/themes/Peafowl/views/dashboard/settings/pages.php:258
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:69
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/tag.php:40
 #: content/legacy/themes/Peafowl/views/user.php:50
 #: content/legacy/themes/Peafowl/views/user.php:151
@@ -1628,7 +1632,7 @@ msgid "You must be at least %s years old to use this website."
 msgstr "Morate imati najmanje %s godina za korištenje ove web stranice."
 
 #: app/legacy/routes/signup.php:254
-#: content/legacy/themes/Peafowl/views/index.php:94
+#: content/legacy/themes/Peafowl/views/index.php:93
 #: content/legacy/themes/Peafowl/views/signup.php:29
 #: content/legacy/themes/Peafowl/views/signup.php:83
 msgid "Create account"
@@ -1710,7 +1714,7 @@ msgstr "Greška klijenta"
 #: content/legacy/themes/Peafowl/views/album.php:46
 #: content/legacy/themes/Peafowl/views/album.php:53
 #: content/legacy/themes/Peafowl/views/album.php:59
-#: content/legacy/themes/Peafowl/views/album.php:216
+#: content/legacy/themes/Peafowl/views/album.php:215
 #: content/legacy/themes/Peafowl/views/user.php:160
 msgid "album"
 msgid_plural "albums"
@@ -1719,7 +1723,7 @@ msgstr[1] "albuma"
 msgstr[2] "albuma"
 
 #: app/src/Legacy/Classes/AlbumService.php:249
-#: app/src/Legacy/Classes/Upload.php:419
+#: app/src/Legacy/Classes/Upload.php:424
 msgid "Flooding detected. You can only upload %limit% %content% per %time%"
 msgstr ""
 "Otkriveno preplavljivanje. Možete postaviti samo %limit% %content% po %time%"
@@ -1733,7 +1737,7 @@ msgid "The %s %i can't be moved into one of its sub %t."
 msgstr "%s %i se ne može premjestiti u jedan od svojih pod%t."
 
 #: app/src/Legacy/Classes/AlbumService.php:759
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6342
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6919
 msgid ""
 "Note: This content is private but anyone with the link will be able to see "
 "this."
@@ -1741,7 +1745,7 @@ msgstr ""
 "Napomena: Ovaj sadržaj je privatan, ali svako ko ima link moći će ga vidjeti."
 
 #: app/src/Legacy/Classes/AlbumService.php:763
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6345
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6922
 msgid ""
 "Note: This content is password protected. Remember to pass the content "
 "password to share."
@@ -1750,7 +1754,7 @@ msgstr ""
 "lozinku sadržaja kada ga dijelite."
 
 #: app/src/Legacy/Classes/AlbumService.php:767
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6348
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6925
 msgid "Note: This content is private. Change privacy to \"public\" to share."
 msgstr ""
 "Napomena: Ovaj sadržaj je privatan, promijeni privatnost albuma na javno "
@@ -1775,19 +1779,19 @@ msgid "Me"
 msgstr "Ja"
 
 #: app/src/Legacy/Classes/AlbumService.php:807
-#: app/src/Legacy/Classes/ImageService.php:416
-#: app/src/Legacy/Classes/ImageService.php:2245
+#: app/src/Legacy/Classes/ImageService.php:388
+#: app/src/Legacy/Classes/ImageService.php:2110
 msgid "view"
 msgid_plural "views"
 msgstr[0] "pregled"
 msgstr[1] "pregleda"
 msgstr[2] "pregleda"
 
-#: app/src/Legacy/Classes/ImageService.php:867
+#: app/src/Legacy/Classes/ImageService.php:732
 msgid "After %n %t"
 msgstr "Nakon %n %t"
 
-#: app/src/Legacy/Classes/ImageService.php:868 app/src/Legacy/functions.php:145
+#: app/src/Legacy/Classes/ImageService.php:733 app/src/Legacy/functions.php:145
 #: app/src/Legacy/functions.php:159
 msgid "minute"
 msgid_plural "minutes"
@@ -1795,7 +1799,7 @@ msgstr[0] "minuta"
 msgstr[1] "minute"
 msgstr[2] "minuta"
 
-#: app/src/Legacy/Classes/ImageService.php:869 app/src/Legacy/functions.php:144
+#: app/src/Legacy/Classes/ImageService.php:734 app/src/Legacy/functions.php:144
 #: app/src/Legacy/functions.php:158
 msgid "hour"
 msgid_plural "hours"
@@ -1803,7 +1807,7 @@ msgstr[0] "sat"
 msgstr[1] "sata"
 msgstr[2] "sati"
 
-#: app/src/Legacy/Classes/ImageService.php:870 app/src/Legacy/functions.php:143
+#: app/src/Legacy/Classes/ImageService.php:735 app/src/Legacy/functions.php:143
 #: app/src/Legacy/functions.php:157
 msgid "day"
 msgid_plural "days"
@@ -1811,7 +1815,7 @@ msgstr[0] "dan"
 msgstr[1] "dana"
 msgstr[2] "dana"
 
-#: app/src/Legacy/Classes/ImageService.php:871 app/src/Legacy/functions.php:142
+#: app/src/Legacy/Classes/ImageService.php:736 app/src/Legacy/functions.php:142
 #: app/src/Legacy/functions.php:156
 msgid "week"
 msgid_plural "weeks"
@@ -1819,7 +1823,7 @@ msgstr[0] "sedmica"
 msgstr[1] "sedmice"
 msgstr[2] "sedmica"
 
-#: app/src/Legacy/Classes/ImageService.php:872 app/src/Legacy/functions.php:141
+#: app/src/Legacy/Classes/ImageService.php:737 app/src/Legacy/functions.php:141
 #: app/src/Legacy/functions.php:155
 msgid "month"
 msgid_plural "months"
@@ -1827,7 +1831,7 @@ msgstr[0] "mjesec"
 msgstr[1] "mjeseca"
 msgstr[2] "mjeseci"
 
-#: app/src/Legacy/Classes/ImageService.php:873 app/src/Legacy/functions.php:140
+#: app/src/Legacy/Classes/ImageService.php:738 app/src/Legacy/functions.php:140
 #: app/src/Legacy/functions.php:154
 msgid "year"
 msgid_plural "years"
@@ -1835,26 +1839,26 @@ msgstr[0] "godina"
 msgstr[1] "godine"
 msgstr[2] "godina"
 
-#: app/src/Legacy/Classes/ImageService.php:875
+#: app/src/Legacy/Classes/ImageService.php:740
 msgid "Don't auto delete"
 msgstr "Ne briši automatski"
 
-#: app/src/Legacy/Classes/ImageService.php:921
+#: app/src/Legacy/Classes/ImageService.php:786
 #: app/src/Legacy/Classes/Page.php:152
 #, php-format
 msgid "Can't open %s for writing"
 msgstr "Nije moguće otvoriti %s za pisanje"
 
-#: app/src/Legacy/Classes/ImageService.php:1547
+#: app/src/Legacy/Classes/ImageService.php:1412
 msgid "No space left on storage"
 msgstr "Nema slobodnog prostora u pohrani"
 
-#: app/src/Legacy/Classes/ImageService.php:1721
+#: app/src/Legacy/Classes/ImageService.php:1586
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:242
 msgid "Private upload"
 msgstr "Privatno postavljanje"
 
-#: app/src/Legacy/Classes/ImageService.php:2246
+#: app/src/Legacy/Classes/ImageService.php:2111
 msgid "like"
 msgid_plural "likes"
 msgstr[0] "sviđanje"
@@ -1896,16 +1900,16 @@ msgid "People"
 msgstr "Ljudi"
 
 #: app/src/Legacy/Classes/Listing.php:1836
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:258
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:261
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:21
-#: content/legacy/themes/Peafowl/views/image.php:83
+#: content/legacy/themes/Peafowl/views/image.php:84
 msgid "Previous"
 msgstr "Prethodno"
 
 #: app/src/Legacy/Classes/Listing.php:1844
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:257
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:260
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:23
-#: content/legacy/themes/Peafowl/views/image.php:88
+#: content/legacy/themes/Peafowl/views/image.php:89
 msgid "Next"
 msgstr "Sljedeće"
 
@@ -1930,14 +1934,14 @@ msgstr "Gost"
 
 #: app/src/Legacy/Classes/UserService.php:433
 #: content/legacy/themes/Peafowl/header.php:329
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:49
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:48
 #: content/legacy/themes/Peafowl/views/settings/account.php:61
 msgid "Administrator"
 msgstr "Administrator"
 
 #: app/src/Legacy/Classes/UserService.php:437
 #: content/legacy/themes/Peafowl/header.php:329
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:48
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:47
 #: content/legacy/themes/Peafowl/views/settings/account.php:60
 msgid "Manager"
 msgstr "Menadžer"
@@ -1954,26 +1958,26 @@ msgstr "%s se već koristi"
 msgid "Powered by %s"
 msgstr "Pokreće %s"
 
-#: app/src/Legacy/functions-render.php:237
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:260
+#: app/src/Legacy/functions-render.php:239
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:263
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:12
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:46
 #: content/legacy/themes/Peafowl/tpl_list_item/item_share.php:1
 #: content/legacy/themes/Peafowl/views/album.php:56
-#: content/legacy/themes/Peafowl/views/image.php:135
+#: content/legacy/themes/Peafowl/views/image.php:136
 msgid "Share"
 msgstr "Podijeli"
 
-#: app/src/Legacy/functions-render.php:254
+#: app/src/Legacy/functions-render.php:256
 #, php-format
 msgid "view on %s"
 msgstr "pregled na %s"
 
-#: app/src/Legacy/functions-render.php:380
+#: app/src/Legacy/functions-render.php:382
 msgid "cookie policy"
 msgstr "politika kolačića"
 
-#: app/src/Legacy/functions-render.php:379
+#: app/src/Legacy/functions-render.php:381
 #, php-format
 msgid ""
 "We use our own and third party cookies to improve your browsing experience "
@@ -1984,22 +1988,154 @@ msgstr ""
 "vaše iskustvo pregledanja i naše usluge. Ako nastavite koristiti našu web "
 "stranicu, smatra se da prihvatate ovu %cookie_policy_link."
 
-#: app/src/Legacy/functions-render.php:381
+#: app/src/Legacy/functions-render.php:383
 msgid "I understand"
 msgstr "Razumijem"
 
-#: app/src/Legacy/functions-render.php:1263
+#: app/src/Legacy/functions-render.php:937
+msgid "Camera make"
+msgstr "Proizvođač kamere"
+
+#: app/src/Legacy/functions-render.php:938
+msgid "Camera model"
+msgstr "Model kamere"
+
+#: app/src/Legacy/functions-render.php:939
+msgid "Exposure time"
+msgstr "Vrijeme ekspozicije"
+
+#: app/src/Legacy/functions-render.php:940
+msgid "Aperture"
+msgstr "Otvor blende"
+
+#: app/src/Legacy/functions-render.php:941
+msgid "ISO"
+msgstr "ISO"
+
+#: app/src/Legacy/functions-render.php:942
+msgid "Focal length"
+msgstr "Žarišna dužina"
+
+#: app/src/Legacy/functions-render.php:943
+msgid "Brightness value"
+msgstr "Vrijednost svjetline"
+
+#: app/src/Legacy/functions-render.php:944
+msgid "Color space"
+msgstr "Prostor boja"
+
+#: app/src/Legacy/functions-render.php:945
+msgid "Contrast"
+msgstr "Kontrast"
+
+#: app/src/Legacy/functions-render.php:946
+msgid "Date time digitized"
+msgstr "Datum i vrijeme digitalizacije"
+
+#: app/src/Legacy/functions-render.php:947
+msgid "Date time modified"
+msgstr "Datum i vrijeme izmjene"
+
+#: app/src/Legacy/functions-render.php:948
+msgid "Date time original"
+msgstr "Originalni datum i vrijeme"
+
+#: app/src/Legacy/functions-render.php:949
+msgid "Digital zoom ratio"
+msgstr "Omjer digitalnog zuma"
+
+#: app/src/Legacy/functions-render.php:950
+msgid "Exif version"
+msgstr "Exif verzija"
+
+#: app/src/Legacy/functions-render.php:951
+msgid "Exposure bias value"
+msgstr "Vrijednost pomaka ekspozicije"
+
+#: app/src/Legacy/functions-render.php:952
+msgid "Exposure compensation"
+msgstr "Kompenzacija ekspozicije"
+
+#: app/src/Legacy/functions-render.php:953
+msgid "Exposure mode"
+msgstr "Način ekspozicije"
+
+#: app/src/Legacy/functions-render.php:954
+msgid "Exposure program"
+msgstr "Program ekspozicije"
+
+#: app/src/Legacy/functions-render.php:955
+msgid "Flash"
+msgstr "Blic"
+
+#: app/src/Legacy/functions-render.php:956
+msgid "Gain control"
+msgstr "Kontrola pojačanja"
+
+#: app/src/Legacy/functions-render.php:957
+msgid "Light source"
+msgstr "Izvor svjetlosti"
+
+#: app/src/Legacy/functions-render.php:958
+msgid "Max aperture value"
+msgstr "Maksimalni otvor blende"
+
+#: app/src/Legacy/functions-render.php:959
+msgid "Metering mode"
+msgstr "Način mjerenja"
+
+#: app/src/Legacy/functions-render.php:960
+msgid "Orientation"
+msgstr "Orijentacija"
+
+#: app/src/Legacy/functions-render.php:961
+msgid "Resolution unit"
+msgstr "Jedinica rezolucije"
+
+#: app/src/Legacy/functions-render.php:962
+msgid "Saturation"
+msgstr "Zasićenost"
+
+#: app/src/Legacy/functions-render.php:963
+msgid "Scene capture type"
+msgstr "Tip snimanja scene"
+
+#: app/src/Legacy/functions-render.php:964
+msgid "Sensing method"
+msgstr "Metoda detekcije"
+
+#: app/src/Legacy/functions-render.php:965
+msgid "Sharpness"
+msgstr "Oštrina"
+
+#: app/src/Legacy/functions-render.php:966
+msgid "Software"
+msgstr "Softver"
+
+#: app/src/Legacy/functions-render.php:967
+msgid "White balance"
+msgstr "Balans bijele"
+
+#: app/src/Legacy/functions-render.php:968
+msgid "X resolution"
+msgstr "X rezolucija"
+
+#: app/src/Legacy/functions-render.php:969
+msgid "Y resolution"
+msgstr "Y rezolucija"
+
+#: app/src/Legacy/functions-render.php:1345
 #: content/legacy/themes/Peafowl/views/user.php:148
 msgid "Ban"
 msgstr "Zabrani"
 
-#: app/src/Legacy/functions-render.php:1264
+#: app/src/Legacy/functions-render.php:1346
 #: content/legacy/themes/Peafowl/views/settings/account.php:42
 #: content/legacy/themes/Peafowl/views/user.php:149
 msgid "Banned"
 msgstr "Zabranjen/Banovan"
 
-#: app/src/Legacy/functions-render.php:1286
+#: app/src/Legacy/functions-render.php:1368
 msgid "IP Address"
 msgstr "IP adresa"
 
@@ -2089,15 +2225,15 @@ msgstr "Morate aktivirati %s da biste postavljali datoteke."
 msgid "You need to configure %s to upload website assets."
 msgstr "Morate konfigurisati %s da biste postavljali resurse web stranice."
 
-#: app/src/Legacy/functions.php:2165
+#: app/src/Legacy/functions.php:2188
 msgid "operator"
 msgstr "operater"
 
-#: app/src/Legacy/functions.php:2166
+#: app/src/Legacy/functions.php:2189
 msgid "owner"
 msgstr "vlasnik"
 
-#: app/src/Legacy/functions.php:2193
+#: app/src/Legacy/functions.php:2216
 msgid ""
 "This service is based on Chevereto %edition edition software licensed under "
 "the %license."
@@ -2105,7 +2241,7 @@ msgstr ""
 "Ova usluga je zasnovana na softveru Chevereto, izdanje %edition, "
 "licenciranom pod %license."
 
-#: app/src/Legacy/functions.php:2197
+#: app/src/Legacy/functions.php:2220
 msgid ""
 "This website is hosted in a service layer not provided by Chevereto "
 "Software, which hereby declare to do not have any control nor access to the "
@@ -2117,7 +2253,7 @@ msgstr ""
 "upravljačkom sloju ove web stranice i da neće biti odgovoran za ovu uslugu "
 "niti za štetu koju ova usluga može prouzrokovati."
 
-#: app/src/Legacy/functions.php:2198
+#: app/src/Legacy/functions.php:2221
 #, php-format
 msgid ""
 "File uploads are stored and served from storage facilities provided and "
@@ -2126,7 +2262,7 @@ msgstr ""
 "Postavljene datoteke se pohranjuju i poslužuju iz skladišnih kapaciteta koje "
 "obezbjeđuje i kojima upravlja %s ove web stranice."
 
-#: app/src/Legacy/functions.php:2200
+#: app/src/Legacy/functions.php:2223
 msgid ""
 "This service operates using Chevereto %edition edition software licensed "
 "under the %license."
@@ -2134,7 +2270,7 @@ msgstr ""
 "Ova usluga radi na softveru Chevereto, izdanje %edition, licenciranom pod "
 "%license."
 
-#: app/src/Legacy/functions.php:2206
+#: app/src/Legacy/functions.php:2229
 msgid ""
 "Use of this service must comply with (1) The %providerLink provider "
 "policies, and (2) The terms indicated at the %termsLink page for this "
@@ -2144,7 +2280,7 @@ msgstr ""
 "%providerLink i (2) uslovima navedenim na stranici %termsLink za ovu "
 "instancu."
 
-#: app/src/Legacy/functions.php:2212
+#: app/src/Legacy/functions.php:2235
 #, php-format
 msgid ""
 "This website is hosted on a service layer provided by %s. Chevereto Software "
@@ -2155,7 +2291,7 @@ msgstr ""
 "Software nije odgovoran za rad ove usluge niti za bilo kakvu štetu koja može "
 "proizaći iz njenog korištenja."
 
-#: app/src/Legacy/functions.php:2215
+#: app/src/Legacy/functions.php:2238
 #, php-format
 msgid ""
 "File uploads are stored and served using external storage providers "
@@ -2164,12 +2300,12 @@ msgstr ""
 "Postavljene datoteke se pohranjuju i poslužuju putem eksternih pružalaca "
 "pohrane koje je konfigurisao %s ove web stranice."
 
-#: app/src/Legacy/functions.php:2217
+#: app/src/Legacy/functions.php:2240
 #, php-format
 msgid "%s only hosts the database and application service layer."
 msgstr "%s hostuje samo bazu podataka i aplikacijski sloj usluge."
 
-#: app/src/Legacy/functions.php:2219
+#: app/src/Legacy/functions.php:2242
 #, php-format
 msgid ""
 "Neither Chevereto Software nor %s has any control over, or access to, the "
@@ -2200,7 +2336,7 @@ msgid "Top %s"
 msgstr "Top %s"
 
 #: content/legacy/themes/Peafowl/header.php:202
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:251
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:254
 #: content/legacy/themes/Peafowl/snippets/slideshow_template.php:12
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:19
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:630
@@ -2226,7 +2362,7 @@ msgid "Notifications"
 msgstr "Obavještenja"
 
 #: content/legacy/themes/Peafowl/header.php:265
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7838
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8428
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:4986
 #: content/legacy/themes/Peafowl/views/settings/profile.php:19
 msgid "loading"
@@ -2261,24 +2397,24 @@ msgstr ""
 "Da biste prestali automatski prikazivati sistemska obavještenja, idite na "
 "%go i omogućite %s."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:249
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:252
 msgid "Create album"
 msgstr "Kreirajte album"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:250
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:253
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:65
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:15
-#: content/legacy/themes/Peafowl/views/image.php:120
+#: content/legacy/themes/Peafowl/views/image.php:121
 msgid "Approve"
 msgstr "Odobri"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:252
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:255
 #: content/legacy/themes/Peafowl/snippets/embed.php:48
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:81
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_admin_tools.php:8
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:18
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:24
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:27
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:25
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:28
 #: content/legacy/themes/Peafowl/views/album.php:59
 #: content/legacy/themes/Peafowl/views/category.php:29
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:45
@@ -2286,7 +2422,7 @@ msgstr "Odobri"
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:35
 #: content/legacy/themes/Peafowl/views/dashboard/settings/pages.php:258
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:71
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/settings/connections.php:45
 #: content/legacy/themes/Peafowl/views/settings/profile.php:25
 #: content/legacy/themes/Peafowl/views/tag.php:40
@@ -2294,58 +2430,58 @@ msgstr "Odobri"
 msgid "Delete"
 msgstr "Izbrišite"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:253
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:256
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:313
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:12
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:12
 #: content/legacy/themes/Peafowl/views/album.php:45
 #: content/legacy/themes/Peafowl/views/category.php:28
-#: content/legacy/themes/Peafowl/views/image.php:118
+#: content/legacy/themes/Peafowl/views/image.php:119
 #: content/legacy/themes/Peafowl/views/tag.php:39
 msgid "Edit"
 msgstr "Izmjenite"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:254
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:257
 msgid "Toggle flag"
 msgstr "Uključi/isključi oznaku"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:255
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:258
 #: content/legacy/themes/Peafowl/snippets/viewer_template.php:54
 #: content/legacy/themes/Peafowl/tpl_list_item/item_like.php:1
 #: content/legacy/themes/Peafowl/views/album.php:64
-#: content/legacy/themes/Peafowl/views/image.php:143
+#: content/legacy/themes/Peafowl/views/image.php:144
 msgid "Like"
 msgstr "Sviđa mi se"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:256
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:259
 msgid "Move"
 msgstr "Premjesti"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:259
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:262
 msgid "Toggle select"
 msgstr "Uključi/isključi odabir"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:261
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:264
 msgid "Zoom"
 msgstr "Zumiranje"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1683
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2260
 msgid "File too big."
 msgstr "Datoteka je prevelika."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1697
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2274
 msgid "Invalid or unsupported file format."
 msgstr "Nevažeći ili nepodržani format datoteke."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:1716
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2293
 msgid "Some files couldn't be added"
 msgstr "Neke datoteke nije moguće dodati"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2017
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2594
 msgid "Some files couldn't be loaded"
 msgstr "Neke datoteke nije moguće učitati"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2149
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2726
 #: content/legacy/themes/Peafowl/views/album.php:111
 #: content/legacy/themes/Peafowl/views/user.php:115
 msgctxt "count"
@@ -2355,175 +2491,175 @@ msgstr[0] "datoteka"
 msgstr[1] "datoteke"
 msgstr[2] "datoteka"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2722
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3299
 #, javascript-format
 msgid "%s's Albums"
 msgstr "%s albumi"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2895
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:2936
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3007
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3157
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3472
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3513
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3584
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3734
 msgid "You must enter the album name."
 msgstr "Ime albuma morate unijeti ovdje"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3092
-#: content/legacy/themes/Peafowl/views/image.php:262
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3669
+#: content/legacy/themes/Peafowl/views/image.php:263
 msgid "No description provided."
 msgstr "Opis nije naveden."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3196
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3773
 msgid "private"
 msgstr "Privatno"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3225
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3802
 msgid "Category URL key already being used."
 msgstr "Ključ URL-a kategorije se već koristi."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3304
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3881
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:197
 #: content/legacy/themes/Peafowl/snippets/form_category.php:19
 #: content/legacy/themes/Peafowl/snippets/form_category_edit.php:19
 #: content/legacy/themes/Peafowl/snippets/listing_tools_editor.php:54
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:73
 #: content/legacy/themes/Peafowl/views/category.php:29
-#: content/legacy/themes/Peafowl/views/category.php:83
+#: content/legacy/themes/Peafowl/views/category.php:82
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:58
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:86
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:90
-#: content/legacy/themes/Peafowl/views/image.php:221
+#: content/legacy/themes/Peafowl/views/image.php:222
 msgid "category"
 msgstr "kategorija"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3359
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3936
 #, javascript-format
 msgid "Category %s added."
 msgstr "Dodana je kategorija %s."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3445
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4022
 #: content/legacy/themes/Peafowl/snippets/form_tag_edit.php:15
 #: content/legacy/themes/Peafowl/views/tag.php:40
-#: content/legacy/themes/Peafowl/views/tag.php:94
+#: content/legacy/themes/Peafowl/views/tag.php:93
 msgid "tag"
 msgid_plural "tags"
 msgstr[0] "oznaka"
 msgstr[1] "oznake"
 msgstr[2] "oznaka"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3469
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4046
 msgid "Invalid expiration date."
 msgstr "Nevažeći datum isteka."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3484
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4061
 #, javascript-format
 msgid "IP %s already banned."
 msgstr "IP %s je već zabranjen."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3541
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4118
 #, javascript-format
 msgid "IP %s banned."
 msgstr "IP %s je zabranjen."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3689
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4266
 msgid "Invalid storage capacity value. Make sure to use a valid format."
 msgstr ""
 "Nevažeća vrijednost kapaciteta pohrane. Obavezno koristite važeći format."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:3830
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4407
 msgid "External storage"
 msgstr "Eksterna pohrana"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4346
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4923
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_admin_tools.php:13
 #: content/legacy/themes/Peafowl/tpl_list_item/item_album_edit_tools.php:26
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:29
-#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:35
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:30
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:36
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_public_tools.php:2
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:76
 msgid "Select"
 msgstr "Odaberi"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4354
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4931
 msgid "Unselect"
 msgstr "Poništi"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:4667
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5244
 #, javascript-format
 msgid "Import ID %s removed"
 msgstr "Uklonjen je ID uvoza %s"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5340
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:5917
 msgid "Error deleting profile background image."
 msgstr "Greška pri brisanju pozadinske slike profila."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6700
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6729
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6974
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7006
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7105
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7277
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7306
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7564
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7596
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7695
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:3511
 msgid "Confirm"
 msgstr "Potvrdi"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6707
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6981
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7284
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7571
 msgid "The content has been approved."
 msgstr "Sadržaj je odobren."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:6877
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7467
 msgid "Select existing album"
 msgstr "Odaberite postojeći album"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7217
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7297
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7389
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7462
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7652
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7691
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7743
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7851
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7807
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7887
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7979
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8052
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8242
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8281
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8333
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8441
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:3797
 #: content/legacy/themes/Peafowl/lib/js/peafowl.js:4531
 msgid "An error occurred. Please try again later."
 msgstr "Došlo je do greške. Molim vas pokušajte kasnije"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7238
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7325
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7828
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7915
 msgid "Please select a valid image file type."
 msgstr "Selektirajte važeći tip fajl slike"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7246
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7334
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7836
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7924
 #, javascript-format
 msgid "Please select a picture of at most %s size."
 msgstr "Selektirajte sliku na najvećoj %s veličini"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7478
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8068
 msgid "Upgrade"
 msgstr "Nadogradnja"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7483
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8253
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8073
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8848
 msgid "Instructions"
 msgstr "Uputstva"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7487
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8077
 #, javascript-format
 msgid "Chevereto v%s available"
 msgstr "Dostupan je Chevereto v%s"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7489
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8079
 msgid ""
 "There is a new Chevereto version available with the following release notes."
 msgstr "Dostupna je nova verzija Chevereta sa sljedećim bilješkama o izdanju."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7491
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8081
 #, javascript-format
 msgid "Check %s for a complete changelog since you last upgrade."
 msgstr ""
 "Pogledajte %s za potpuni spisak promjena od vaše posljednje nadogradnje."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7497
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8087
 #: content/legacy/themes/Peafowl/views/dashboard.php:17
 #: content/legacy/themes/Peafowl/views/dashboard/bulk-importer.php:110
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:117
@@ -2533,22 +2669,22 @@ msgstr ""
 msgid "documentation"
 msgstr "dokumentaciju"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7497
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8087
 #, javascript-format
 msgid "Check the %s for alternative update methods."
 msgstr "Pogledajte %s za alternativne načine ažuriranja."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7518
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8108
 #, javascript-format
 msgid "This website is running latest %s version"
 msgstr "Ova web stranica koristi najnoviju %s verziju"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7543
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8133
 #, javascript-format
 msgid "Chevereto v%s installed"
 msgstr "Chevereto v%s instaliran"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7545
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8135
 msgid ""
 "Usage of Chevereto Software must be in compliance with the software license "
 "terms known as \"The Chevereto License\"."
@@ -2556,29 +2692,29 @@ msgstr ""
 "Korištenje softvera Chevereto mora biti u skladu s uslovima licence softvera "
 "poznatim kao \"The Chevereto License\"."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7551
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8141
 msgid "License agreement"
 msgstr "Ugovor o licenci"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:7561
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8151
 msgid "Please review the system requirements before proceeding"
 msgstr "Prije nastavka pregledajte sistemske zahtjeve"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8242
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8837
 #: content/legacy/themes/Peafowl/views/dashboard/stats.php:41
 #, javascript-format, php-format
 msgid "Get a license at %s to unlock all features and support."
 msgstr "Nabavite licencu na %s kako biste otključali sve funkcije i podršku."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8243
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8838
 msgid "You can enter your license key in the dashboard panel."
 msgstr "Licencni ključ možete unijeti na kontrolnoj ploči."
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8247
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8842
 msgid "Enter license"
 msgstr "Unesi licencu"
 
-#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8249
+#: content/legacy/themes/Peafowl/lib/js/chevereto.js:8844
 msgid "You can upgrade by following the instructions in the documentation."
 msgstr "Nadogradnju možete izvršiti prema uputstvima u dokumentaciji."
 
@@ -2873,7 +3009,7 @@ msgstr "se prijaviti"
 
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:140
 #: content/legacy/themes/Peafowl/views/album.php:111
-#: content/legacy/themes/Peafowl/views/image.php:138
+#: content/legacy/themes/Peafowl/views/image.php:139
 #: content/legacy/themes/Peafowl/views/user.php:115
 msgid "file"
 msgstr "datoteka"
@@ -2924,8 +3060,8 @@ msgstr "Više oznaka može se odvojiti zarezima"
 #: content/legacy/themes/Peafowl/snippets/form_move_existing_album.php:11
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:48
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:62
-#: content/legacy/themes/Peafowl/views/image.php:273
-#: content/legacy/themes/Peafowl/views/image.php:279
+#: content/legacy/themes/Peafowl/views/image.php:274
+#: content/legacy/themes/Peafowl/views/image.php:280
 #: content/legacy/themes/Peafowl/views/user.php:116
 msgid "Album"
 msgstr "Album"
@@ -3012,12 +3148,12 @@ msgstr "Postavljeni sadržaj moramo odobriti prije nego što se može dijeliti."
 #: content/legacy/themes/Peafowl/snippets/embed_tpl.php:51
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:22
 #: content/legacy/themes/Peafowl/snippets/modal_share.php:50
-#: content/legacy/themes/Peafowl/views/album.php:174
+#: content/legacy/themes/Peafowl/views/album.php:173
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:723
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:731
 #: content/legacy/themes/Peafowl/views/dashboard/palette-preview.php:735
 #: content/legacy/themes/Peafowl/views/dashboard/settings/api.php:55
-#: content/legacy/themes/Peafowl/views/image.php:344
+#: content/legacy/themes/Peafowl/views/image.php:345
 #: content/legacy/themes/Peafowl/views/plugin.php:91
 #: content/legacy/themes/Peafowl/views/settings/api.php:48
 msgid "copy"
@@ -3040,12 +3176,12 @@ msgstr "postavljanje"
 #: content/legacy/themes/Peafowl/snippets/anywhere_upload.php:321
 #: content/legacy/themes/Peafowl/snippets/modal_edit_album.php:11
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:25
-#: content/legacy/themes/Peafowl/views/category.php:83
+#: content/legacy/themes/Peafowl/views/category.php:82
 #: content/legacy/themes/Peafowl/views/dashboard/settings/categories.php:58
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:50
 #: content/legacy/themes/Peafowl/views/dashboard/settings/upload-storage.php:88
-#: content/legacy/themes/Peafowl/views/image.php:396
-#: content/legacy/themes/Peafowl/views/tag.php:94
+#: content/legacy/themes/Peafowl/views/image.php:393
+#: content/legacy/themes/Peafowl/views/tag.php:93
 #, php-format
 msgid "Edit %s"
 msgstr "Uredi %s"
@@ -3126,8 +3262,8 @@ msgstr "Ovdje dodajte URL-ove datoteka"
 #: content/legacy/themes/Peafowl/snippets/modal_create_sub_album.php:10
 #: content/legacy/themes/Peafowl/snippets/user_items_editor.php:38
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:14
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:38
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:42
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:37
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:41
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:86
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:90
 #: content/legacy/themes/Peafowl/views/user.php:160
@@ -3609,7 +3745,7 @@ msgstr ""
 #: content/legacy/themes/Peafowl/snippets/form_storage_edit.php:173
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:24
 #: content/legacy/themes/Peafowl/views/dashboard/settings/routing.php:61
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:47
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:46
 #: content/legacy/themes/Peafowl/views/settings/account.php:59
 msgid "User"
 msgstr "Korisnik"
@@ -3759,6 +3895,55 @@ msgstr "Reprodukuj"
 msgid "Pause"
 msgstr "Pauziraj"
 
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:28
+msgid "Time"
+msgstr "Vrijeme"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:36
+msgid "Direction"
+msgstr "Smjer"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:38
+msgid "Forward"
+msgstr "Naprijed"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:39
+msgid "Backward"
+msgstr "Nazad"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:40
+msgid "Shuffle"
+msgstr "Izmiješano"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:44
+msgid "Transition"
+msgstr "Prijelaz"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:46
+msgid "Fade"
+msgstr "Blijeđenje"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:47
+msgid "Slide"
+msgstr "Klizanje"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:48
+msgid "Parallax"
+msgstr "Paralaksa"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:49
+msgid "Soft wipe"
+msgstr "Meko brisanje"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:50
+msgid "Cube"
+msgstr "Kocka"
+
+#: content/legacy/themes/Peafowl/snippets/slideshow_template.php:52
+#: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
+msgid "None"
+msgstr "Ništa"
+
 #: content/legacy/themes/Peafowl/snippets/tag_filter.php:23
 #, php-format
 msgid "Add %s to filter"
@@ -3849,21 +4034,29 @@ msgstr "od %u"
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:8
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:7
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:8
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:3
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:4
 #: content/legacy/themes/Peafowl/views/album.php:73
 #: content/legacy/themes/Peafowl/views/album.php:74
-#: content/legacy/themes/Peafowl/views/image.php:152
 #: content/legacy/themes/Peafowl/views/image.php:153
+#: content/legacy/themes/Peafowl/views/image.php:154
 msgid "Options"
 msgstr "Opcije"
 
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_admin_tools.php:24
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:23
+#: content/legacy/themes/Peafowl/tpl_list_item/item_image_guest_tools.php:8
+msgid "Start slideshow"
+msgstr "Pokreni slajdšou"
+
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:15
 #: content/legacy/themes/Peafowl/views/dashboard/settings/homepage.php:53
-#: content/legacy/themes/Peafowl/views/image.php:130
+#: content/legacy/themes/Peafowl/views/image.php:131
 msgid "Cover"
 msgstr "Naslovnica"
 
 #: content/legacy/themes/Peafowl/tpl_list_item/item_image_edit_tools.php:15
-#: content/legacy/themes/Peafowl/views/image.php:130
+#: content/legacy/themes/Peafowl/views/image.php:131
 msgid "Set as cover"
 msgstr "Postavi kao naslovnicu"
 
@@ -4035,7 +4228,7 @@ msgid "Enter your new password"
 msgstr "Upiši novu lozinku"
 
 #: content/legacy/themes/Peafowl/views/account/password-reset.php:41
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:64
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:63
 #: content/legacy/themes/Peafowl/views/settings/password.php:36
 #: content/legacy/themes/Peafowl/views/settings/password.php:56
 #: content/legacy/themes/Peafowl/views/signup.php:56
@@ -4104,12 +4297,12 @@ msgid "Do you really want to delete this %a and all of its %i?"
 msgstr "Želite li zaista izbrisati ovaj %a i sve njegove %i?"
 
 #: content/legacy/themes/Peafowl/views/album.php:65
-#: content/legacy/themes/Peafowl/views/image.php:144
+#: content/legacy/themes/Peafowl/views/image.php:145
 msgid "You like this"
 msgstr "Sviđa vam se ovo"
 
 #: content/legacy/themes/Peafowl/views/album.php:110
-#: content/legacy/themes/Peafowl/views/image.php:194
+#: content/legacy/themes/Peafowl/views/image.php:195
 msgid "This content is private"
 msgstr "Ovaj sadržaj je privatan"
 
@@ -5211,7 +5404,7 @@ msgstr ""
 "trendu."
 
 #: content/legacy/themes/Peafowl/views/dashboard/settings/ip-bans.php:23
-#: content/legacy/themes/Peafowl/views/image.php:235
+#: content/legacy/themes/Peafowl/views/image.php:236
 msgid "Expires"
 msgstr "Ističe"
 
@@ -5717,10 +5910,6 @@ msgstr "Omogućite ovo ako želite otklanjati greške."
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:110
 msgid "Debug level"
 msgstr "Nivo otklanjanja grešaka"
-
-#: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
-msgid "None"
-msgstr "Ništa"
 
 #: content/legacy/themes/Peafowl/views/dashboard/settings/system.php:113
 msgid "Error log"
@@ -6519,12 +6708,12 @@ msgstr "%s vijesti"
 msgid "%s edition"
 msgstr "%s izdanje"
 
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:45
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:44
 #: content/legacy/themes/Peafowl/views/settings/account.php:55
 msgid "Role"
 msgstr "Uloga"
 
-#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:59
+#: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/images-albums-users.php:58
 #: content/legacy/themes/Peafowl/views/settings/account.php:91
 #: content/legacy/themes/Peafowl/views/signup.php:48
 #: content/pages/default/contact.php:109
@@ -6552,7 +6741,7 @@ msgid "Add"
 msgstr "Dodaj"
 
 #: content/legacy/themes/Peafowl/views/dashboard/top-sub-bar/settings.php:109
-#: content/legacy/themes/Peafowl/views/image.php:292
+#: content/legacy/themes/Peafowl/views/image.php:293
 #: content/legacy/themes/Peafowl/views/settings.php:57
 msgid "Add IP ban"
 msgstr "Dodaj IP zabranu"
@@ -6566,63 +6755,63 @@ msgstr "Dodaj %s"
 msgid "Return to pages"
 msgstr "Povratak na stranice"
 
-#: content/legacy/themes/Peafowl/views/image.php:46
-#: content/legacy/themes/Peafowl/views/image.php:50
+#: content/legacy/themes/Peafowl/views/image.php:47
+#: content/legacy/themes/Peafowl/views/image.php:51
 #, php-format
 msgid "Play %s"
 msgstr "Reprodukuj %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:54
+#: content/legacy/themes/Peafowl/views/image.php:55
 msgid "Load 360° view"
 msgstr "Učitaj prikaz od 360°"
 
-#: content/legacy/themes/Peafowl/views/image.php:71
+#: content/legacy/themes/Peafowl/views/image.php:72
 msgid "Drag to resize"
 msgstr "Povucite za promjenu veličine"
 
-#: content/legacy/themes/Peafowl/views/image.php:83
-#: content/legacy/themes/Peafowl/views/image.php:88
+#: content/legacy/themes/Peafowl/views/image.php:84
+#: content/legacy/themes/Peafowl/views/image.php:89
 #, php-format
 msgid "%s image"
 msgstr "%s slika"
 
-#: content/legacy/themes/Peafowl/views/image.php:120
+#: content/legacy/themes/Peafowl/views/image.php:121
 msgid ""
 "Do you really want to approve this image? The image will go public if you "
 "approve it."
 msgstr ""
 "Želite li zaista odobriti ovu sliku? Slika će postati javna ako je odobrite."
 
-#: content/legacy/themes/Peafowl/views/image.php:124
+#: content/legacy/themes/Peafowl/views/image.php:125
 msgid "Download"
 msgstr "Preuzmi"
 
-#: content/legacy/themes/Peafowl/views/image.php:221
+#: content/legacy/themes/Peafowl/views/image.php:222
 msgid "Added to %a under %s %t"
 msgstr "Dodano u %a pod %s %t"
 
-#: content/legacy/themes/Peafowl/views/image.php:223
+#: content/legacy/themes/Peafowl/views/image.php:224
 #, php-format
 msgid "Added to %s"
 msgstr "Dodato do %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:228
+#: content/legacy/themes/Peafowl/views/image.php:229
 #, php-format
 msgid "Uploaded to %s"
 msgstr "Postavljeno u %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:230
+#: content/legacy/themes/Peafowl/views/image.php:231
 #, php-format
 msgid "Uploaded %s"
 msgstr "Postaviti %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:235
+#: content/legacy/themes/Peafowl/views/image.php:236
 #, php-format
 msgid "This content will be removed on %s"
 msgstr "Ovaj sadržaj bit će uklonjen %s"
 
-#: content/legacy/themes/Peafowl/views/image.php:273
-#: content/legacy/themes/Peafowl/views/image.php:279
+#: content/legacy/themes/Peafowl/views/image.php:274
+#: content/legacy/themes/Peafowl/views/image.php:280
 #, php-format
 msgid "%s ID"
 msgstr "%s ID"
@@ -6639,11 +6828,11 @@ msgstr "Povucite i ispustite bilo gdje za početak postavljanja."
 msgid "Get direct links, Markdown, BBCode and HTML thumbnails."
 msgstr "Dobijte direktne linkove, Markdown, BBCode i HTML sličice."
 
-#: content/legacy/themes/Peafowl/views/index.php:92
+#: content/legacy/themes/Peafowl/views/index.php:91
 msgid "Sign up to unlock all the features"
 msgstr "Registrujte se za otključavanje svih funkcija"
 
-#: content/legacy/themes/Peafowl/views/index.php:93
+#: content/legacy/themes/Peafowl/views/index.php:92
 msgid ""
 "Manage your content, create private albums, customize your profile and more."
 msgstr ""
