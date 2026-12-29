@@ -170,7 +170,7 @@ echo $tags(Handler::var('tags_display'), Handler::var('tags_active'));
                 foreach (get_global('embed_share_tpl') as $key => $value) {
                     foreach ($value['options'] as $k => $v) {
                         echo '<div data-combo-value="' . $k . '" class="switch-combo' . ($i > 0 ? " soft-hidden" : "") . '">
-										<textarea id="album-embed-code-' . $i . '" class="r8 resize-vertical" name="' . $k . '" data-size="' . $v["size"] . '" data-focus="select-all"></textarea>
+										<textarea id="album-embed-code-' . $i . '" class="r8 resize-vertical" name="' . $k . '" data-size="' . $v["size"] . '" data-focus="select-all" readonly></textarea>
 										<button type="button" class="input-action" data-action="copy" data-action-target="#album-embed-code-' . $i . '"><i class="far fa-copy"></i> ' . _s('copy') . '</button>
 									</div>' . "\n";
                         $i++;

@@ -38,7 +38,6 @@ use FFMpeg\FFMpeg;
 use FFMpeg\FFProbe;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\Drivers\Vips\Driver as VipsDriver;
-use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
 use function Chevere\Standard\randomString;
 use function Chevereto\Encryption\hasEncryption;
@@ -1942,45 +1941,7 @@ return function (Handler $handler) {
                     }
                     if ($emailFieldsValid) {
                         try {
-                            $dsn = match ($emailMode) {
-                                'smtp' => (function () use ($POST): string {
-                                    $username = urlencode($POST['email_smtp_server_username'] ?? '');
-                                    $password = urlencode($POST['email_smtp_server_password'] ?? '');
-                                    $host = (string) $POST['email_smtp_server'];
-                                    $port = (int) $POST['email_smtp_server_port'];
-                                    $security = $POST['email_smtp_server_security'];
-                                    $scheme = $security === 'ssl' ? 'smtps' : 'smtp';
-                                    $auth = ($username !== '' || $password !== '') ? "{$username}:{$password}@" : '';
-                                    $dsn = "{$scheme}://{$auth}{$host}:{$port}";
-                                    if ($security === 'tls') {
-                                        $dsn .= '?encryption=tls';
-                                    } elseif (! in_array($security, ['ssl', 'tls'], true)) {
-                                        $dsn .= '?verify_peer=false';
-                                    }
-
-                                    return $dsn;
-                                })(),
-                                'ahasend' => 'ahasend+api://' . urlencode($POST['email_ahasend_api_key']) . '@default',
-                                'ses' => 'ses+api://' . urlencode($POST['email_ses_access_key']) . ':' . urlencode($POST['email_ses_secret_key']) . '@default',
-                                'azure' => 'azure+api://' . urlencode($POST['email_azure_resource_name']) . ':' . urlencode($POST['email_azure_key']) . '@default',
-                                'brevo' => 'brevo+api://' . urlencode($POST['email_brevo_api_key']) . '@default',
-                                'infobip' => 'infobip+api://' . urlencode($POST['email_infobip_api_key']) . '@' . urlencode($POST['email_infobip_base_url']),
-                                'mailersend' => 'mailersend+api://' . urlencode($POST['email_mailersend_api_key']) . '@default',
-                                'mailgun' => 'mailgun+api://' . urlencode($POST['email_mailgun_api_key']) . ':' . urlencode($POST['email_mailgun_domain']) . '@default',
-                                'mailjet' => 'mailjet+api://' . urlencode($POST['email_mailjet_access_key']) . ':' . urlencode($POST['email_mailjet_secret_key']) . '@default',
-                                'mailomat' => 'mailomat+api://' . urlencode($POST['email_mailomat_api_key']) . '@default',
-                                'mailpace' => 'mailpace+api://' . urlencode($POST['email_mailpace_api_token']) . '@default',
-                                'mailtrap' => 'mailtrap+api://' . urlencode($POST['email_mailtrap_api_token']) . '@default',
-                                'mandrill' => 'mandrill+api://' . urlencode($POST['email_mandrill_api_key']) . '@default',
-                                'microsoftgraph' => 'microsoftgraph+api://' . urlencode($POST['email_microsoftgraph_client_id']) . ':' . urlencode($POST['email_microsoftgraph_client_secret']) . '@default?tenantId=' . urlencode($POST['email_microsoftgraph_tenant_id']),
-                                'postal' => 'postal+api://' . urlencode($POST['email_postal_api_key']) . '@' . urlencode($POST['email_postal_base_url']),
-                                'postmark' => 'postmark+api://' . urlencode($POST['email_postmark_api_token']) . '@default',
-                                'resend' => 'resend+api://' . urlencode($POST['email_resend_api_key']) . '@default',
-                                'scaleway' => 'scaleway+api://' . urlencode($POST['email_scaleway_project_id']) . ':' . urlencode($POST['email_scaleway_api_key']) . '@default',
-                                'sendgrid' => 'sendgrid+api://' . urlencode($POST['email_sendgrid_api_key']) . '@default',
-                                'sweego' => 'sweego+api://' . urlencode($POST['email_sweego_api_key']) . '@default',
-                            };
-                            $transport = Transport::fromDsn($dsn);
+                            $transport = EmailApis::getTransport($emailMode, $POST);
                             if ($transport instanceof SmtpTransport) {
                                 $GLOBALS['SMTPDebug'] = '';
                                 $transport->start();

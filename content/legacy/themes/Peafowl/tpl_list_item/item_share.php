@@ -1,3 +1,1 @@
-<div class="list-item-share" data-action="share" title="<?php echo _s('Share'); ?>">
-	<span class="btn-icon btn-share fa-solid fa-share"></span>
-</div>
+<li class="with-icon"><a data-action="share"><span class="btn-icon fa-solid fa-share"></span><?php echo _s('Share'); ?></a></li>

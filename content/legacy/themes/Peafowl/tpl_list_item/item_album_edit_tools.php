@@ -11,6 +11,7 @@ use Chevereto\Legacy\G\Handler;
 				<ul>
 					<li class="with-icon"><a data-action="edit"><span class="btn-icon fas fa-edit"></span><?php echo _s('Edit'); ?></a></li>
 					<li class="with-icon"><a data-action="move"><span class="btn-icon fas fa-exchange-alt"></span><?php echo _s('Move to %s', _n('album', 'albums', 1)); ?></a></li>
+					%tpl_list_item/item_share%
 				</ul>
 				<?php if (Handler::cond('allowed_to_delete_content')) { ?>
 				<div class="or-separator margin-top-5 margin-bottom-5"></div>

@@ -5,6 +5,7 @@
 			%tpl_list_item/album_cover_image%
 		</a>
 		%tpl_list_item/item_album_edit_tools%
+		%tpl_list_item/item_album_guest_tools%
 		%tpl_list_item/item_privacy%
 		%tpl_list_item/item_image_play_gif%
 	</div>
@@ -15,7 +16,6 @@
 		</div>
 	</div>
     <div class="list-item-image-tools --bottom --right">
-        %tpl_list_item/item_share%
 		%tpl_list_item/item_like%
     </div>
 </div>

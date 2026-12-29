@@ -209,18 +209,6 @@ $(function () {
     };
     window.addEventListener('beforeunload', beforeUnloadListener);
 
-    if(("standalone" in window.navigator) && window.navigator.standalone) {
-        $(document).on("click", "a", function(e) {
-            var new_location = $(this).attr('href');
-            if (new_location != undefined && new_location.substr(0, 1) != '#' && $(this).attr('data-method') == undefined) {
-                e.preventDefault();
-                new_location = new_location.replace(PF.obj.config.public_url, PF.obj.config.base_url);
-                window.location = new_location;
-                return false;
-            }
-        });
-    }
-
     var previousScrollPosition = 0;
     const supportPageOffset = window.pageXOffset !== undefined;
     const isCSS1Compat = (document.compatMode || "") === "CSS1Compat";
@@ -1461,7 +1449,10 @@ $(function () {
         var $target = $(e.trigger.getAttribute("data-action-target"));
         e.clearSelection();
         $target.highlight();
-        if ($target.is(":input")) {
+        // On touch devices focus/select scrolls the page and may open the virtual keyboard
+        if (window.matchMedia("(pointer: coarse)").matches) {
+            // Highlight is enough feedback
+        } else if ($target.is(":input")) {
             $target.trigger("focus");
             $target[0].select();
         } else if ($target.exists()) {
@@ -2249,6 +2240,10 @@ Array.prototype.array_unique = function () {
 
 PF.fn.setMediaSessionMetadata = function(object) {
     if (!('mediaSession' in navigator) || !object) return;
+    if (object.type === "image") {
+        navigator.mediaSession.metadata = null;
+        return;
+    }
     navigator.mediaSession.metadata = new MediaMetadata({
         title: object.display.title,
         artwork: [
@@ -5019,9 +5014,14 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
             } else {
                 // Fluid height, follows the column width
                 image.w = col.w;
+                // Min height fits three stacked tool buttons (2.2em each)
+                var fluid_min_height = 6.6 * parseFloat($list_item_img.css("font-size"));
                 image.h = empty
                     ? col.w
-                    : Math.min(col.w / image.ratio, col.w * PF.obj.config.listing.fluid_max_ratio);
+                    : Math.max(
+                        fluid_min_height,
+                        Math.min(col.w / image.ratio, col.w * PF.obj.config.listing.fluid_max_ratio)
+                    );
                 $list_item_img.css({ height: image.h }); // Fill some gaps
             }
 
@@ -10640,13 +10640,24 @@ CHV.fn.modal = {
         var template = $(selector).html();
         var div = $("<div/>");
         var html = '';
-        var src = $target.find('.image-container img').attr('src');
+        var $playing = $target.find('.list-item-gif-playing img:not(.list-item-gif-poster)');
+        var $image = $playing.exists() ? $playing : $target.find('.image-container img');
+        var src = $image.attr('src');
+        var playButton = $target.find('[data-action=load-image]').exists()
+            ? '<div class="list-item-play-gif" data-action="load-image" data-list-item="[data-type=\''
+                + $target.attr('data-type')
+                + '\'][data-id=\''
+                + $target.attr('data-id')
+                + '\']"><div></div><span></span><i></i></div>'
+            : '';
         if (typeof src !== typeof undefined) {
-            html += '<a href="'
+            html += '<a class="position-relative display-inline-block" href="'
                 + $target.attr('data-url-short')
-                + '" target="_blank"><img class="canvas checkered-background" src='
+                + '" target="_blank"><img class="canvas checkered-background" src="'
                 + src
-                + ' /></a>';
+                + '" />'
+                + playButton
+                + '</a>';
         }
         div.html(template).find('.image-preview').html(html);
 
@@ -10678,6 +10689,89 @@ CHV.fn.modal = {
     }
 }
 
+CHV.fn.syncThemeColor = function () {
+    var id = "viewer-theme-color";
+    var isShown = $("body").hasClass("--viewer-shown")
+        || $("html").hasClass("--slideshow-shown");
+    if (!isShown) {
+        $("#" + id).remove();
+        return;
+    }
+    if (!$("#" + id).exists()) {
+        $("head").prepend('<meta id="' + id + '" name="theme-color" content="#000000">');
+    }
+};
+
+CHV.fn.media = {
+    load: function (src, ready) {
+        var img = new Image();
+        img.src = src;
+        img.decode().then(function () {
+            ready(src);
+        }, function () {});
+        return img;
+    },
+    cancel: function (el) {
+        if (!el) {
+            return;
+        }
+        if (el.tagName === "VIDEO") {
+            el.pause();
+            el.removeAttribute("src");
+            el.load();
+            return;
+        }
+        el.src = "";
+    },
+    // Keeps the display image (poster on videos) of the given objects at hand
+    preloader: function () {
+        var images = {};
+        var token = 0;
+        var keep = function (urls) {
+            $.each(Object.keys(images), function (i, url) {
+                if (urls.indexOf(url) === -1) {
+                    CHV.fn.media.cancel(images[url]);
+                    delete images[url];
+                }
+            });
+        };
+        return {
+            // Call it once el is in place, so it takes over its own ongoing preload
+            preload: function (el, objects) {
+                var current = ++token;
+                var urls = [];
+                $.each(objects, function (i, object) {
+                    if (object && object.display && object.display.url) {
+                        urls.push(object.display.url);
+                    }
+                });
+                keep(urls);
+                var fetch = function () {
+                    if (current !== token) {
+                        return;
+                    }
+                    $.each(urls, function (i, url) {
+                        if (!(url in images)) {
+                            images[url] = CHV.fn.media.load(url, function () {});
+                        }
+                    });
+                };
+                // Don't compete with the media being shown
+                if (!el || el.tagName !== "IMG" || el.complete) {
+                    fetch();
+                    return;
+                }
+                el.addEventListener("load", fetch, { once: true });
+                el.addEventListener("error", fetch, { once: true });
+            },
+            clear: function () {
+                token++;
+                keep([]);
+            },
+        };
+    },
+};
+
 CHV.fn.listingViewer = {
     selectors: {
         bodyShown: ".--viewer-shown",
@@ -10691,6 +10785,7 @@ CHV.fn.listingViewer = {
         rootNavNext: ".viewer--nav-next",
         rootSwiping: ".viewer--swiping",
         rootSwipeSettle: ".viewer--swipe-settle",
+        rootDragging: ".viewer--dragging",
         src: ".viewer-src:not(.viewer-src--peek)",
         peek: ".viewer-content--peek",
         tools: ".viewer-tools",
@@ -10735,6 +10830,8 @@ CHV.fn.listingViewer = {
     transition: null,
     swipe: null,
     swipeDuration: 250,
+    pendingImage: null,
+    preloader: CHV.fn.media.preloader(),
     $item: null,
     show: function () {
         var _this = this;
@@ -10743,9 +10840,10 @@ CHV.fn.listingViewer = {
             .removeClass(this.selectors.rootHide.substring(1))
             .addClass(this.selectors.rootShow.substring(1));
         $("body").addClass(this.selectors.bodyShown.substring(1));
+        CHV.fn.syncThemeColor();
         var hammertime = new Hammer.Manager(this.getEl("root").get(0), {
             recognizers: [
-                [Hammer.Pan, { direction: Hammer.DIRECTION_HORIZONTAL, threshold: 10 }],
+                [Hammer.Pan, { direction: Hammer.DIRECTION_ALL, threshold: 10 }],
             ],
         });
         hammertime.on("panstart", function (e) {
@@ -10803,6 +10901,7 @@ CHV.fn.listingViewer = {
         var _this = this;
         var $viewer = this.getEl("root");
         if (isOpened) {
+            this.cancelLoad();
             var $parsed = this.getParsedTemplate();
             $viewer.html($parsed.html());
         }
@@ -10844,7 +10943,25 @@ CHV.fn.listingViewer = {
         this.getEl("root").attr("data-cover", this.getEl("root").attr("data-cover") == "1" ? "0" : "1");
     },
     remove: function () {
+        this.cancelLoad();
+        this.preloader.clear();
+        this.swipeReset();
         this.getEl("root").remove();
+    },
+    preload: function (direction) {
+        var $item = this.getItem();
+        var getObject = CHV.fn.slideshow.getObject;
+        this.preloader.preload(this.getEl("src").last().get(0), [
+            getObject($item[direction]()),
+            getObject($item[direction === "next" ? "prev" : "next"]()),
+        ]);
+    },
+    cancelLoad: function () {
+        CHV.fn.media.cancel(this.pendingImage);
+        this.pendingImage = null;
+        this.getEl("src").each(function () {
+            CHV.fn.media.cancel(this);
+        });
     },
     getParsedTemplate: function () {
         var object = this.getObject(true);
@@ -10905,6 +11022,7 @@ CHV.fn.listingViewer = {
             _this.setItem($item);
             _this.insertEl();
             _this.filler(false, deferLoad);
+            _this.preload("next");
             _this.show();
             _this.toggleIdle(false); // init idler
             _this.getEl("root").on("mousemove mouseout", function () {
@@ -10956,15 +11074,14 @@ CHV.fn.listingViewer = {
         if ($display.attr("data-media") != "video") {
             // Swap in the original once decoded, a cached big original
             // inserted right away holds the frame until its decode ends
-            var img = new Image();
-            img.src = this.object.file.url;
-            img.decode().then(function () {
+            CHV.fn.media.cancel(this.pendingImage);
+            this.pendingImage = CHV.fn.media.load(this.object.file.url, function (src) {
                 if (!$.contains(document, $display.get(0))) {
                     return; // Browsed away
                 }
-                $display.clone().attr("src", img.src).insertBefore($display);
+                $display.clone().attr("src", src).insertBefore($display);
                 $display.remove();
-            }, function () {});
+            });
             return;
         }
         var srcHtml = $display.parent().html();
@@ -11039,12 +11156,13 @@ CHV.fn.listingViewer = {
         w = w || parseFloat(object.width);
         h = h || parseFloat(object.height);
         var rect = el.getBoundingClientRect();
+        var zoom = this.swipe !== null ? this.swipe.zoom : 1;
         var style = window.getComputedStyle(el);
         var padTop = parseFloat(style.paddingTop) || 0;
         var padBottom = parseFloat(style.paddingBottom) || 0;
         var padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-        var boxW = rect.width - padX;
-        var boxH = rect.height - padTop - padBottom;
+        var boxW = rect.width / zoom - padX;
+        var boxH = rect.height / zoom - padTop - padBottom;
         if (padTop || padBottom || padX) {
             // Snapshot only the media, keeping it where the padded box renders it
             el.style.padding = "0";
@@ -11111,6 +11229,9 @@ CHV.fn.listingViewer = {
         return $('<div class="viewer-content viewer-content--peek no-select" aria-hidden="true"></div>').append($src);
     },
     swipeStart: function (e) {
+        if (this.swipe !== null && this.swipe.closing) {
+            return;
+        }
         if (this.swipe !== null && this.swipe.commit) {
             // Chained swipe: land the pending one now
             this.browse(this.swipe.commit);
@@ -11128,17 +11249,25 @@ CHV.fn.listingViewer = {
         if ($content.find("video[controls]").exists() && startY > window.innerHeight - 80) {
             return; // Video controls bar
         }
+        var isVertical = Math.abs(e.deltaY) > Math.abs(e.deltaX);
+        if (isVertical && e.deltaY < 0) {
+            return;
+        }
         var _this = this;
         var width = this.getEl("root").width();
         var swipe = {
+            isVertical: isVertical,
             width: width,
+            height: this.getEl("root").height(),
             offset: 0,
+            zoom: 1,
+            closing: false,
             commit: null,
             timer: 0,
             $content: $content,
             peeks: {},
         };
-        $.each({ prev: -1, next: 1 }, function (direction, side) {
+        $.each(isVertical ? {} : { prev: -1, next: 1 }, function (direction, side) {
             var $peek = _this.getSwipePeek(direction);
             if ($peek !== null) {
                 $peek
@@ -11148,12 +11277,19 @@ CHV.fn.listingViewer = {
             }
         });
         this.swipe = swipe;
-        this.getEl("root").addClass(this.selectors.rootSwiping.substring(1));
+        this.getEl("root")
+            .addClass(this.selectors.rootSwiping.substring(1))
+            .toggleClass(this.selectors.rootDragging.substring(1), isVertical);
         this.swipeMove(e);
     },
     swipeMove: function (e) {
         var swipe = this.swipe;
-        if (swipe === null || swipe.timer) {
+        if (swipe === null || swipe.timer || swipe.closing) {
+            return;
+        }
+        if (swipe.isVertical) {
+            swipe.offset = Math.max(0, e.deltaY);
+            this.dragRender(e.deltaX, swipe.offset);
             return;
         }
         var direction = e.deltaX < 0 ? "next" : "prev";
@@ -11169,9 +11305,44 @@ CHV.fn.listingViewer = {
             $peek.css("transform", "translateX(" + (side * swipe.width + offset) + "px)");
         });
     },
+    dragRender: function (x, y) {
+        var swipe = this.swipe;
+        swipe.zoom = 1 - Math.min(1, y / swipe.height) * 0.4;
+        swipe.$content.css("transform", "translate(" + x + "px, " + y + "px) scale(" + swipe.zoom + ")");
+    },
+    dragEnd: function (e) {
+        var _this = this;
+        var swipe = this.swipe;
+        var velocity = e.velocityY;
+        swipe.closing = e.type === "panend"
+            && swipe.offset > 0
+            && velocity > -0.3
+            && (swipe.offset > swipe.height * 0.15 || velocity > 0.3);
+        if (swipe.closing) {
+            this.close();
+            return;
+        }
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            this.swipeReset();
+            return;
+        }
+        this.getEl("root")
+            .removeClass(this.selectors.rootDragging.substring(1))
+            .addClass(this.selectors.rootSwipeSettle.substring(1));
+        this.dragRender(0, 0);
+        swipe.timer = setTimeout(function () {
+            if (_this.swipe === swipe) {
+                _this.swipeReset();
+            }
+        }, this.swipeDuration);
+    },
     swipeEnd: function (e) {
         var swipe = this.swipe;
-        if (swipe === null || swipe.timer) {
+        if (swipe === null || swipe.timer || swipe.closing) {
+            return;
+        }
+        if (swipe.isVertical) {
+            this.dragEnd(e);
             return;
         }
         var _this = this;
@@ -11227,9 +11398,11 @@ CHV.fn.listingViewer = {
             $peek.remove();
         });
         swipe.$content.css("transform", "");
-        this.getEl("root").removeClass(
-            this.selectors.rootSwiping.substring(1) + " " + this.selectors.rootSwipeSettle.substring(1)
-        );
+        this.getEl("root").removeClass([
+            this.selectors.rootSwiping.substring(1),
+            this.selectors.rootSwipeSettle.substring(1),
+            this.selectors.rootDragging.substring(1),
+        ].join(" "));
     },
     scrollToItem: function ($item) {
         if ($item === null || !$item.exists()) {
@@ -11272,7 +11445,9 @@ CHV.fn.listingViewer = {
     },
     close: function (instant) {
         var _this = this;
-        this.swipeReset();
+        if (this.swipe !== null && !this.swipe.closing) {
+            this.swipeReset();
+        }
         var $item = this.getItem();
         var bodyShownClass = this.selectors.bodyShown.substring(1);
         $("html").attr("data-scroll-lock", "1");
@@ -11280,6 +11455,7 @@ CHV.fn.listingViewer = {
             this.zoomOut($item, null, null, function () {
                 _this.remove();
                 $("body").removeClass(bodyShownClass);
+                CHV.fn.syncThemeColor();
                 _this.toggleIdle(false, false);
             });
             return;
@@ -11288,6 +11464,7 @@ CHV.fn.listingViewer = {
             .removeClass(this.selectors.rootShow.substring(1))
             .addClass(this.selectors.rootHide.substring(1));
         $("body").removeClass(bodyShownClass);
+        CHV.fn.syncThemeColor();
         this.toggleIdle(false, false);
         this.scrollToItem($item);
         setTimeout(function () {
@@ -11312,6 +11489,7 @@ CHV.fn.listingViewer = {
         }
         this.setItem($item);
         this.filler(true);
+        this.preload(direction);
         var $loadMore = $(PF.obj.listing.selectors.content_listing_visible).find(
             "[data-action=load-more]"
         );
@@ -11373,6 +11551,8 @@ CHV.fn.slideshow = {
     remaining: 0,
     waits: 0,
     token: 0,
+    fullImage: null,
+    preloader: CHV.fn.media.preloader(),
     isShown: function () {
         return this.$root !== null;
     },
@@ -11405,6 +11585,7 @@ CHV.fn.slideshow = {
         this.restoreMuted();
         this.restoreSettings();
         $("html").addClass("--slideshow-shown");
+        CHV.fn.syncThemeColor();
         this.bind();
         this.requestFullscreen();
         this.wake();
@@ -11514,8 +11695,17 @@ CHV.fn.slideshow = {
         });
         if (typeof Hammer !== "undefined") {
             this.hammer = new Hammer(this.$root.get(0));
+            this.hammer.get("swipe").set({ direction: Hammer.DIRECTION_ALL });
             this.hammer.on("swipeleft swiperight", function (e) {
                 _this.go(e.type === "swipeleft" ? "next" : "prev", false);
+            });
+            this.hammer.on("swipedown", function (e) {
+                if (e.pointerType === "mouse"
+                    || (window.visualViewport && window.visualViewport.scale > 1.01)
+                ) {
+                    return;
+                }
+                _this.close();
             });
         }
     },
@@ -11735,6 +11925,7 @@ CHV.fn.slideshow = {
         if (object === null) {
             return;
         }
+        PF.fn.setMediaSessionMetadata(object);
         this.savePosition();
         this.$item = $item;
         this.$shuffled = null;
@@ -11744,6 +11935,8 @@ CHV.fn.slideshow = {
         this.stopTimer();
         this.remaining = this.interval;
         var token = ++this.token;
+        CHV.fn.media.cancel(this.fullImage);
+        this.fullImage = null;
         var isVideo = object.type === "video";
         var $media = isVideo
             ? $('<video class="slideshow-media" playsinline></video>').prop("muted", this.muted)
@@ -11772,7 +11965,7 @@ CHV.fn.slideshow = {
             .text(decoder.value);
         if (this.transition === "random") {
             // Media still leaving would jump under a different transition
-            this.$root.find(".slideshow-media.--out").remove();
+            this.discard(this.$root.find(".slideshow-media.--out"));
             this.setEffect(this.pickEffect());
         }
         // Show right away (like the listing viewer), never wait for the load
@@ -11786,7 +11979,7 @@ CHV.fn.slideshow = {
         void $media.get(0).offsetWidth;
         $media.addClass("--in");
         setTimeout(function () {
-            $old.remove();
+            _this.discard($old);
         }, 800);
         this.preload();
         this.holdIfSlow($media, isVideo, token);
@@ -11807,6 +12000,12 @@ CHV.fn.slideshow = {
             this.schedule(this.interval);
         }
         this.upgrade($media, object, token);
+    },
+    discard: function ($media) {
+        $media.each(function () {
+            CHV.fn.media.cancel(this);
+        });
+        $media.remove();
     },
     holdIfSlow: function ($media, isVideo, token) {
         // Spinner + progress hold only when the media takes noticeably long
@@ -11843,18 +12042,11 @@ CHV.fn.slideshow = {
             if (token !== _this.token) {
                 return;
             }
-            var full = new Image();
-            var swap = function () {
+            _this.fullImage = CHV.fn.media.load(src, function () {
                 if (token === _this.token) {
                     $media.attr("src", src);
                 }
-            };
-            full.src = src;
-            if (typeof full.decode === "function") {
-                full.decode().then(swap, function () {});
-            } else {
-                full.onload = swap;
-            }
+            });
         };
         // Don't compete with the md download
         var el = $media.get(0);
@@ -11890,10 +12082,11 @@ CHV.fn.slideshow = {
         if (direction === "shuffle") {
             $upcoming = this.$shuffled = this.pickShuffled();
         }
-        var object = $upcoming.exists() ? this.getObject($upcoming.first()) : null;
-        if (object !== null && object.type !== "video") {
-            (new Image()).src = object.display.url;
-        }
+        this.preloader.preload(this.$root.find(".slideshow-media.--in").get(0), [
+            this.getObject($upcoming.first()),
+            this.getObject(this.$item.nextAll(PF.obj.listing.selectors.list_item).first()),
+            this.getObject(this.$item.prevAll(PF.obj.listing.selectors.list_item).first()),
+        ]);
     },
     runProgress: function () {
         var $progress = this.$root.find(this.selectors.progress);
@@ -12026,6 +12219,9 @@ CHV.fn.slideshow = {
         this.closing = true;
         this.savePosition();
         this.token++;
+        CHV.fn.media.cancel(this.fullImage);
+        this.fullImage = null;
+        this.preloader.clear();
         clearTimeout(this.timer);
         clearTimeout(this.idleTimer);
         cancelAnimationFrame(this.frame);
@@ -12039,7 +12235,7 @@ CHV.fn.slideshow = {
         // Hold the current media, still, while the fullscreen exit goes on
         this.setEffect("none");
         this.$root.removeClass("--loading --settings").addClass("--closing");
-        this.$root.find(".slideshow-media.--out").remove();
+        this.discard(this.$root.find(".slideshow-media.--out"));
         this.$root.find("video").each(function () {
             this.pause();
         });
@@ -12098,10 +12294,12 @@ CHV.fn.slideshow = {
         var $item = this.$item;
         var hasItem = $item !== null && $item.exists();
         var remove = function () {
+            _this.discard(_this.$root.find(".slideshow-media"));
             _this.$root.remove();
             _this.$root = null;
             _this.closing = false;
             $("html").removeClass("--slideshow-shown");
+            CHV.fn.syncThemeColor();
             // Play the listing GIFs now in view (skipped while shown)
             $(window).trigger("scroll");
         };
@@ -19042,6 +19240,22 @@ $(function () {
         return;
     });
 
+    $(document).on("click", "#fullscreen-modal [data-action=load-image]", function (e) {
+        e.preventDefault();
+        var $button = $(this).addClass("list-item-play-gif--loading");
+        var $image = $button.siblings("img");
+        var src = $image.attr("src").replace(/\.(md|th)(?=\.[^.]+$)/, "");
+        $("<img>").attr("src", src).imagesLoaded(function () {
+            $image.attr("src", src);
+            $button.remove();
+            $(PF.obj.listing.selectors.list_item + $button.attr("data-list-item"))
+                .find("[data-action=load-image]:not(.list-item-play-gif--loading)")
+                .each(function () {
+                    loadImageListing($(this));
+                });
+        });
+    });
+
     function loadImageListing($this) {
         $this.addClass("list-item-play-gif--loading");
         var $parent = $this.closest(PF.obj.listing.selectors.list_item);
@@ -19202,6 +19416,15 @@ $(function () {
         e.stopPropagation();
     }
     var selectableItemSelector = PF.obj.listing.selectors.list_item + ", .image-container";
+    $(document).on("mousedown", PF.obj.listing.selectors.list_item, function (e) {
+        if (e.button !== 2
+            || !$(".list-selection:visible").exists()
+            || $(this).closest(CHV.fn.listingViewer.selectors.root).exists()
+        ) {
+            return;
+        }
+        e.preventDefault();
+    });
     $(document).on("contextmenu click", selectableItemSelector, function (e) {
         if (!$(".list-selection:visible").exists()
             || $(e.target).closest(".list-item-desc").exists()

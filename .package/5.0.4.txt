@@ -1,0 +1,26 @@
+Chevereto 5.0.4 (2026-12-29)
+
+- Added download button to listing items
+- Added GIF load button to share modal preview
+- Added listing items hover effect
+- Added swipe down to close listing viewer and slideshow on touch devices
+- Changed embed code fields to read-only
+- Changed listing items "by" user label to user icon
+- Changed listing items share button to the options menu
+- Changed listing items to show title, buttons and badges on hover (desktop)
+- Fixed copy button causing the page to scroll on touch devices
+- Fixed embed code fields opening the virtual keyboard on touch devices
+- Fixed Flickr palette top bar background transparency
+- Fixed generator meta tag reporting Chevereto 4
+- Fixed listing buttons overlapping on short images when using fluid sizing
+- Fixed listing viewer and slideshow not cancelling pending media loads when browsing away or closing
+- Fixed listing viewer and slideshow preloading of the previous and next items
+- Fixed listing viewer bottom controls being clipped by the screen corners in mobile PWA
+- Fixed media session metadata being set for images
+- Fixed media session metadata not updating in listing slideshow
+- Fixed Microsoft Graph email provider not working
+- Fixed PWA links bug causing listing viewer to open as a normal link
+- Fixed PWA top bar color not matching the black background of the listing viewer and slideshow
+- Fixed right-click selecting text when selecting listing items
+- Fixed share modal preview not showing animated GIF
+- Improved GIF load button display

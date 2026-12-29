@@ -47,18 +47,6 @@ $(function () {
     };
     window.addEventListener('beforeunload', beforeUnloadListener);
 
-    if(("standalone" in window.navigator) && window.navigator.standalone) {
-        $(document).on("click", "a", function(e) {
-            var new_location = $(this).attr('href');
-            if (new_location != undefined && new_location.substr(0, 1) != '#' && $(this).attr('data-method') == undefined) {
-                e.preventDefault();
-                new_location = new_location.replace(PF.obj.config.public_url, PF.obj.config.base_url);
-                window.location = new_location;
-                return false;
-            }
-        });
-    }
-
     var previousScrollPosition = 0;
     const supportPageOffset = window.pageXOffset !== undefined;
     const isCSS1Compat = (document.compatMode || "") === "CSS1Compat";
@@ -1299,7 +1287,10 @@ $(function () {
         var $target = $(e.trigger.getAttribute("data-action-target"));
         e.clearSelection();
         $target.highlight();
-        if ($target.is(":input")) {
+        // On touch devices focus/select scrolls the page and may open the virtual keyboard
+        if (window.matchMedia("(pointer: coarse)").matches) {
+            // Highlight is enough feedback
+        } else if ($target.is(":input")) {
             $target.trigger("focus");
             $target[0].select();
         } else if ($target.exists()) {
@@ -2087,6 +2078,10 @@ Array.prototype.array_unique = function () {
 
 PF.fn.setMediaSessionMetadata = function(object) {
     if (!('mediaSession' in navigator) || !object) return;
+    if (object.type === "image") {
+        navigator.mediaSession.metadata = null;
+        return;
+    }
     navigator.mediaSession.metadata = new MediaMetadata({
         title: object.display.title,
         artwork: [
@@ -4857,9 +4852,14 @@ PF.fn.listing.columnizer = function (forced, animation_time, hard_forced) {
             } else {
                 // Fluid height, follows the column width
                 image.w = col.w;
+                // Min height fits three stacked tool buttons (2.2em each)
+                var fluid_min_height = 6.6 * parseFloat($list_item_img.css("font-size"));
                 image.h = empty
                     ? col.w
-                    : Math.min(col.w / image.ratio, col.w * PF.obj.config.listing.fluid_max_ratio);
+                    : Math.max(
+                        fluid_min_height,
+                        Math.min(col.w / image.ratio, col.w * PF.obj.config.listing.fluid_max_ratio)
+                    );
                 $list_item_img.css({ height: image.h }); // Fill some gaps
             }
 

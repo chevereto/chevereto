@@ -27,6 +27,7 @@ use Chevereto\Encryption\Key;
 use Chevereto\Legacy\Classes\AssetStorage;
 use Chevereto\Legacy\Classes\Cache;
 use Chevereto\Legacy\Classes\DB;
+use Chevereto\Legacy\Classes\EmailApis;
 use Chevereto\Legacy\Classes\ImageService;
 use Chevereto\Legacy\Classes\KeyValue;
 use Chevereto\Legacy\Classes\KeyValueNull;
@@ -68,7 +69,6 @@ use PDO;
 use Redis;
 use RuntimeException;
 use Symfony\Component\Mailer\Mailer;
-use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Process\Exception\ProcessSignaledException;
@@ -234,51 +234,9 @@ function send_mail($to, $subject, $body): bool
     } else {
         $email->text($body);
     }
-    $dsn = match ($emailMode) {
-        'smtp' => (function (): string {
-            $username = urlencode(getSetting('email_smtp_server_username') ?? '');
-            $password = urlencode(getSetting('email_smtp_server_password') ?? '');
-            $host = getSetting('email_smtp_server') ?? 'localhost';
-            $port = getSetting('email_smtp_server_port') ?? 25;
-            $security = getSetting('email_smtp_server_security');
-            $scheme = $security === 'ssl' ? 'smtps' : 'smtp';
-            $auth = ($username !== '' || $password !== '') ? "{$username}:{$password}@" : '';
-            $dsn = "{$scheme}://{$auth}{$host}:{$port}";
-            if ($security === 'tls') {
-                $dsn .= '?encryption=tls';
-            } elseif (! in_array($security, ['ssl', 'tls'], true)) {
-                $dsn .= '?verify_peer=false';
-            }
-
-            return $dsn;
-        })(),
-        'ahasend' => 'ahasend+api://' . urlencode(getSetting('email_ahasend_api_key') ?? '') . '@default',
-        'ses' => 'ses+api://' . urlencode(getSetting('email_ses_access_key') ?? '') . ':' . urlencode(getSetting('email_ses_secret_key') ?? '') . '@default',
-        'azure' => 'azure+api://' . urlencode(getSetting('email_azure_resource_name') ?? '') . ':' . urlencode(getSetting('email_azure_key') ?? '') . '@default',
-        'brevo' => 'brevo+api://' . urlencode(getSetting('email_brevo_api_key') ?? '') . '@default',
-        'infobip' => 'infobip+api://' . urlencode(getSetting('email_infobip_api_key') ?? '') . '@' . urlencode(getSetting('email_infobip_base_url') ?? 'default'),
-        'mailgun' => 'mailgun+api://' . urlencode(getSetting('email_mailgun_api_key') ?? '') . ':' . urlencode(getSetting('email_mailgun_domain') ?? '') . '@default',
-        'mailjet' => 'mailjet+api://' . urlencode(getSetting('email_mailjet_access_key') ?? '') . ':' . urlencode(getSetting('email_mailjet_secret_key') ?? '') . '@default',
-        'mailomat' => 'mailomat+api://' . urlencode(getSetting('email_mailomat_api_key') ?? '') . '@default',
-        'mailpace' => 'mailpace+api://' . urlencode(getSetting('email_mailpace_api_token') ?? '') . '@default',
-        'mailersend' => 'mailersend+api://' . urlencode(getSetting('email_mailersend_api_key') ?? '') . '@default',
-        'mailtrap' => 'mailtrap+api://' . urlencode(getSetting('email_mailtrap_api_token') ?? '') . '@default',
-        'mandrill' => 'mandrill+api://' . urlencode(getSetting('email_mandrill_api_key') ?? '') . '@default',
-        'microsoftgraph' => 'microsoftgraph+api://' . urlencode(getSetting('email_microsoftgraph_client_id') ?? '') . ':' . urlencode(getSetting('email_microsoftgraph_client_secret') ?? '') . '@default?tenantId=' . urlencode(getSetting('email_microsoftgraph_tenant_id') ?? ''),
-        'postal' => 'postal+api://' . urlencode(getSetting('email_postal_api_key') ?? '') . '@' . urlencode(getSetting('email_postal_base_url') ?? 'default'),
-        'postmark' => 'postmark+api://' . urlencode(getSetting('email_postmark_api_token') ?? '') . '@default',
-        'resend' => 'resend+api://' . urlencode(getSetting('email_resend_api_key') ?? '') . '@default',
-        'scaleway' => 'scaleway+api://' . urlencode(getSetting('email_scaleway_project_id') ?? '') . ':' . urlencode(getSetting('email_scaleway_api_key') ?? '') . '@default',
-        'sendgrid' => 'sendgrid+api://' . urlencode(getSetting('email_sendgrid_api_key') ?? '') . '@default',
-        'sweego' => 'sweego+api://' . urlencode(getSetting('email_sweego_api_key') ?? '') . '@default',
-        'null' => (env()['CHEVERETO_ENVIRONMENT'] ?? '') === 'dev'
-            ? 'null://null'
-            : throw new RuntimeException('Null email API is only available in dev environment', 403),
-        default => 'sendmail://default',
-    };
 
     try {
-        $transport = Transport::fromDsn($dsn);
+        $transport = EmailApis::getTransport($emailMode, getSettings());
         $mailer = new Mailer($transport);
         $mailer->send($email);
     } catch (\Throwable $e) {

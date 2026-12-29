@@ -21,6 +21,8 @@ use Chevereto\Legacy\G\Handler;
                         }
                     ?>
 					<li class="with-icon"><a data-action="slideshow"><span class="btn-icon fas fa-play-circle"></span><?php echo _s('Start slideshow'); ?></a></li>
+					%tpl_list_item/item_image_download%
+					%tpl_list_item/item_share%
 				</ul>
 				<?php if (Handler::cond('allowed_to_delete_content')) { ?>
 				<div class="or-separator margin-top-5 margin-bottom-5"></div>

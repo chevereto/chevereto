@@ -251,7 +251,7 @@ $settings_updates = [
     '3.5.12' => [
         'theme_download_button' => true, // @5.0.0 Migrated to strict typeset
         'theme_nsfw_upload_checkbox' => true, // @5.0.0 Migrated to strict typeset
-        'theme_image_listing_sizing' => 'fixed',
+        // 'theme_image_listing_sizing' => 'fixed', // @5.0.4 Fluid by default
     ],
     '3.5.13' => null,
     '3.5.14' => null,
@@ -550,7 +550,7 @@ $settings_updates = [
     '4.0.8' => null,
     '4.0.9' => null,
     '4.0.10' => [
-        'listing_viewer' => false, // @5.0.0 Migrated to strict typeset
+        // 'listing_viewer' => false, // @5.0.4 Enabled by default
     ],
     '4.0.11' => null,
     '4.0.12' => null,
@@ -664,6 +664,10 @@ $settings_updates = [
     '5.0.1' => null,
     '5.0.2' => null,
     '5.0.3' => null,
+    '5.0.4' => [
+        'listing_viewer' => true,
+        'theme_image_listing_sizing' => 'fluid',
+    ],
 ];
 /**
  * The following settings are for enabling backwards compatibility

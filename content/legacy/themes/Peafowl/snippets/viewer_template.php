@@ -40,14 +40,6 @@ if (!defined('ACCESS') || !ACCESS) {
 			<div class="btn-icon btn-lock fas fa-eye-slash"></div>
 		</div>
         <div class="list-item-image-tools --bottom --right">
-		<?php
-            if (getSetting('theme_show_social_share')) {
-                ?>
-            <div class="list-item-share" data-action="share" title="<?php echo _s('Share'); ?> (S)">
-                <span class="btn-icon btn-share fa-solid fa-share"></span>
-            </div>
-        <?php
-            } ?>
         <?php
             if (getSetting('enable_likes')) {
                 ?>

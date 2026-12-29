@@ -242,7 +242,7 @@ CSS;
     --colorAccent: #128fdc;
     --colorAccentStrong: #1c9be9;
     --linkText: #006dac;
-    --topBarBackground: rgb(0 0 0 / 90%);
+    --topBarBackground: #000;
     --topSubBarBackground: var(--bodyBackground);
     --topBarText: #FFF;
     --viewerBackground: #212124;

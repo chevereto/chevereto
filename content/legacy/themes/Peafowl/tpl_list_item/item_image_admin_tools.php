@@ -22,6 +22,11 @@ use Chevereto\Legacy\G\Handler;
                         }
                     ?>
 					<li class="with-icon"><a data-action="slideshow"><span class="btn-icon fas fa-play-circle"></span><?php echo _s('Start slideshow'); ?></a></li>
+					%tpl_list_item/item_image_download%
+					%tpl_list_item/item_share%
+				</ul>
+				<div class="or-separator margin-top-5 margin-bottom-5"></div>
+				<ul>
 					<li class="with-icon"><a data-action="delete"><span class="btn-icon fas fa-trash-alt"></span><?php echo _s('Delete'); ?></a></li>
 				</ul>
 			</div>

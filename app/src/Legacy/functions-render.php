@@ -364,7 +364,7 @@ function is_rich_text_editor_needed(): bool
 
 function include_peafowl_head()
 {
-    echo '<meta name="generator" content="Chevereto 4">' . "\n" .
+    echo '<meta name="generator" content="Chevereto ' . strstr(APP_VERSION, '.', true) . '">' . "\n" .
         '<link rel="stylesheet" href="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB . 'peafowl.min.css') . '">' . "\n" .
         '<link rel="stylesheet" href="' . get_theme_file_url('style.min.css') . '">' . "\n\n" .
         '<link rel="stylesheet" href="' . get_static_url(PATH_PUBLIC_CONTENT_LEGACY_THEMES_PEAFOWL_LIB . 'font-awesome-7/css/all.min.css') . '">' . "\n" .
@@ -518,6 +518,7 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
     }
     if (! getSetting('theme_show_social_share')) {
         $conditional_replaces['tpl_list_item/item_share'] = null;
+        $conditional_replaces['tpl_list_item/item_album_guest_tools'] = null;
     }
     if (isset($item['user'])
         && ($item['user']['is_private'] ?? false)
@@ -544,6 +545,9 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
         $hasImageCover = isset($item['file_resource']['chain']['file']);
         $conditional_replaces['tpl_list_item/item_cover_type'] = $hasImageCover ? '--media' : '--bodyEmpty';
         $conditional_replaces['tpl_list_item/' . (! $hasImageCover ? 'image_cover_image' : 'image_cover_empty')] = null;
+        if (! $hasImageCover || ! getSetting('theme_download_button')) {
+            $conditional_replaces['tpl_list_item/item_image_download'] = null;
+        }
     }
     if ($stock_tpl === 'ALBUM') {
         if ($item['privacy'] !== 'password'
@@ -613,7 +617,7 @@ function get_peafowl_item_list($item, $template, $tools, $tpl = 'image', array $
         if ($show_tools
             && str_contains($filled_template, "%tpl_list_item/item_{$stock_tpl_lower}_{$tools_type}_tools%")
         ) {
-            $conditional_replaces['tpl_list_item/item_image_guest_tools'] = null;
+            $conditional_replaces["tpl_list_item/item_{$stock_tpl_lower}_guest_tools"] = null;
         }
     }
     if (! $show_item_public_tools) {
